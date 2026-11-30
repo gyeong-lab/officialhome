@@ -115,6 +115,7 @@ RAW_CHAEON_SIGNATURES = [
     {"id": "248", "title": "나랑사귈래", "clip": "https://vod.sooplive.com/player/180616337"},
     {"id": "252", "title": "라라리라라"},
     {"id": "253", "title": "레디올낫"},
+    {"id": "255", "title": "사랑받을준비완료"},
     {"id": "256", "title": "센세"},
     {"id": "258", "title": "오빠바이러스", "clip": "https://vod.sooplive.com/player/180616471"},
     {"id": "262", "title": "우유", "clip": "https://vod.sooplive.com/player/192847897"},
