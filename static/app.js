@@ -1,4 +1,5 @@
 (() => {
+  const _initNow = new Date();
   const state = {
     user: null,
     csrfToken: null,
@@ -12,8 +13,8 @@
     sigSort: "asc",
     sigKeyword: "",
     allSignatures: [],
-    calYear: 2026,
-    calMonth: 11, // 1-12
+    calYear: _initNow.getFullYear(),
+    calMonth: _initNow.getMonth() + 1, // 1-12
     streamStatus: null,
   };
 
@@ -556,10 +557,13 @@
 
   // Home
   async function loadHome() {
+    const homeNow = new Date();
+    const homeYear = homeNow.getFullYear();
+    const homeMonth = homeNow.getMonth() + 1;
     const [stream, notices, cal, vodsRes] = await Promise.all([
       api("/api/stream/status"),
       api("/api/soop/notices"),
-      api(`/api/calendar?month=${state.calYear}-${String(state.calMonth).padStart(2, "0")}`),
+      api(`/api/calendar?month=${homeYear}-${String(homeMonth).padStart(2, "0")}`),
       api("/api/soop/vods"),
     ]);
     const liveLink = document.getElementById("home-live-link");
@@ -605,7 +609,7 @@
 
     const evWrap = document.getElementById("home-events");
     clear(evWrap);
-    const ym = `${state.calYear}-${String(state.calMonth).padStart(2, "0")}`;
+    const ym = `${homeYear}-${String(homeMonth).padStart(2, "0")}`;
     const evByDay = {};
     (cal.events || []).forEach((ev) => {
       const dNum = Number(ev.event_date.split("-")[2]);
@@ -613,16 +617,16 @@
       evByDay[dNum].push(ev);
     });
 
-    evWrap.appendChild(el("div", { className: "mini-cal-header", textContent: `${state.calYear}년 ${state.calMonth}월` }));
+    evWrap.appendChild(el("div", { className: "mini-cal-header", textContent: `${homeYear}년 ${homeMonth}월` }));
     evWrap.appendChild(
       el("div", { className: "mini-cal-weekdays" }, ["일", "월", "화", "수", "목", "금", "토"].map((w) => el("div", { textContent: w })))
     );
 
     const miniGrid = el("div", { className: "mini-cal-grid" });
-    const firstWd = new Date(state.calYear, state.calMonth - 1, 1).getDay();
-    const totalDays = new Date(state.calYear, state.calMonth, 0).getDate();
+    const firstWd = new Date(homeYear, homeMonth - 1, 1).getDay();
+    const totalDays = new Date(homeYear, homeMonth, 0).getDate();
     const nowDate = new Date();
-    const isCurMonth = nowDate.getFullYear() === state.calYear && nowDate.getMonth() + 1 === state.calMonth;
+    const isCurMonth = nowDate.getFullYear() === homeYear && nowDate.getMonth() + 1 === homeMonth;
     const todayDay = nowDate.getDate();
 
     for (let i = 0; i < firstWd; i++) {
