@@ -142,10 +142,36 @@ async def _run_collector_loop(on_chat_message: Callable[[str, str], dict]) -> No
                 collector_state["last_updated"] = time.time()
 
                 last_ping = time.monotonic()
+                last_live_check = time.monotonic()
+                live_check_failures = 0
                 while collector_state["enabled"]:
-                    if time.monotonic() - last_ping >= 45:
-                        await ws.send(_make_packet("0000", SOOP_F))
-                        last_ping = time.monotonic()
+                    now_mono = time.monotonic()
+                    if now_mono - last_ping >= 45:
+                        await asyncio.wait_for(ws.send(_make_packet("0000", SOOP_F)), timeout=10)
+                        last_ping = now_mono
+
+                    if now_mono - last_live_check >= 60:
+                        last_live_check = now_mono
+                        try:
+                            latest_creds = await asyncio.to_thread(_fetch_live_chat_creds, channel_id)
+                            live_check_failures = 0
+                            if not latest_creds:
+                                collector_state["connected"] = False
+                                collector_state["status_text"] = f"방송 종료 감지 ({channel_id}) — 대기 중"
+                                break
+                            if (
+                                latest_creds["chat_no"] != creds["chat_no"]
+                                or latest_creds["ch_domain"] != creds["ch_domain"]
+                            ):
+                                collector_state["connected"] = False
+                                collector_state["status_text"] = f"새 방송 채팅방 전환 중 ({channel_id})..."
+                                break
+                        except Exception:
+                            live_check_failures += 1
+                            if live_check_failures >= 3:
+                                collector_state["connected"] = False
+                                collector_state["status_text"] = f"방송 상태 재확인 중 ({channel_id})..."
+                                break
 
                     try:
                         frame = await asyncio.wait_for(ws.recv(), timeout=15)
