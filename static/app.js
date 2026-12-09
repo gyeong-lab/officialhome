@@ -4393,10 +4393,18 @@
 
     const isStandalone =
       window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-    const dismissed = localStorage.getItem("chaeon_install_dismissed_v1") === "1";
-    if (!isStandalone && !dismissed) {
-      banner.classList.remove("hidden");
-    }
+    const isDismissed = () => localStorage.getItem("chaeon_install_dismissed_v1") === "1";
+
+    const checkBottomAndShow = () => {
+      if (state.page !== "home" || isStandalone || isDismissed()) return;
+      const reachedBottom =
+        window.scrollY > 40 &&
+        window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 160;
+      if (reachedBottom) {
+        banner.classList.remove("hidden");
+      }
+    };
+    window.addEventListener("scroll", checkBottomAndShow, { passive: true });
 
     let deferredPrompt = null;
     window.addEventListener("beforeinstallprompt", (e) => {
