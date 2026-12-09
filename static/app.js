@@ -4393,18 +4393,11 @@
 
     const isStandalone =
       window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-    const isDismissed = () => localStorage.getItem("chaeon_install_dismissed_v1") === "1";
+    const isDismissed = () => localStorage.getItem("chaeon_install_dismissed_v2") === "1";
 
-    const checkBottomAndShow = () => {
-      if (state.page !== "home" || isStandalone || isDismissed()) return;
-      const reachedBottom =
-        window.scrollY > 40 &&
-        window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 160;
-      if (reachedBottom) {
-        banner.classList.remove("hidden");
-      }
-    };
-    window.addEventListener("scroll", checkBottomAndShow, { passive: true });
+    if (!isStandalone && !isDismissed()) {
+      banner.classList.remove("hidden");
+    }
 
     let deferredPrompt = null;
     window.addEventListener("beforeinstallprompt", (e) => {
@@ -4419,7 +4412,7 @@
         deferredPrompt = null;
         if (choice && choice.outcome === "accepted") {
           banner.classList.add("hidden");
-          localStorage.setItem("chaeon_install_dismissed_v1", "1");
+          localStorage.setItem("chaeon_install_dismissed_v2", "1");
         }
         return;
       }
@@ -4439,7 +4432,7 @@
 
     dismissBtn.addEventListener("click", () => {
       banner.classList.add("hidden");
-      localStorage.setItem("chaeon_install_dismissed_v1", "1");
+      localStorage.setItem("chaeon_install_dismissed_v2", "1");
     });
   }
 
