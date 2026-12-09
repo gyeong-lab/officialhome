@@ -50,7 +50,31 @@ from app.security import (
     verify_password,
     verify_soop_signature,
 )
+from app.push import PUSH_SUPPORTED, get_vapid_keys, send_push_notification
 from app.soop_collector import collector_state, get_collector_status, start_collector
+
+
+def _on_soop_live_started(channel_id: str, chat_no: str) -> None:
+    now = utc_now_iso()
+    with transaction() as conn:
+        row = conn.execute("SELECT value FROM site_settings WHERE key = 'last_live_push_chat_no'").fetchone()
+        if row and row["value"] == str(chat_no):
+            return
+        conn.execute(
+            """
+            INSERT INTO site_settings (key, value, updated_at)
+            VALUES ('last_live_push_chat_no', ?, ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+            """,
+            (str(chat_no), now),
+        )
+    send_push_notification(
+        title="🔴 체온 방송 시작!",
+        body=f"체온({channel_id}) 생방송이 시작되었습니다. 지금 바로 시청해 보세요!",
+        url="/",
+        category="live",
+    )
+
 
 app = FastAPI(title="체온 공홈", docs_url=None, redoc_url=None)
 
@@ -62,7 +86,10 @@ STATIC_DIR.mkdir(parents=True, exist_ok=True)
 async def on_startup() -> None:
     init_db()
     if not os.environ.get("VERCEL"):
-        start_collector(lambda sid, msg: _process_soop_chat_event(sid, msg))
+        start_collector(
+            lambda sid, msg: _process_soop_chat_event(sid, msg),
+            on_live_started=_on_soop_live_started,
+        )
 
 
 def _is_https_request(request: Request) -> bool:
@@ -234,6 +261,27 @@ class EmoticonBatchBody(BaseModel):
     pack_name: str = Field(default="체온이모티콘(1)", max_length=40)
     gift_cost: int = Field(default=1000, ge=0, le=1000000)
     items: list[EmoticonCreateBody] = Field(min_length=1, max_length=100)
+
+
+class EmoticonPackPurchaseBody(BaseModel):
+    pack_name: str = Field(min_length=1, max_length=40)
+
+
+class PushKeysBody(BaseModel):
+    p256dh: str = Field(min_length=10, max_length=300)
+    auth: str = Field(min_length=6, max_length=200)
+
+
+class PushSubscribeBody(BaseModel):
+    endpoint: str = Field(min_length=10, max_length=1000)
+    keys: PushKeysBody
+    notify_live: bool = True
+    notify_notice: bool = True
+    notify_personal: bool = True
+
+
+class PushUnsubscribeBody(BaseModel):
+    endpoint: str = Field(min_length=10, max_length=1000)
 
 
 class SoopSdkConfigBody(BaseModel):
@@ -1498,6 +1546,33 @@ def toggle_post_like(post_id: int, session: dict = Depends(require_csrf)):
         return {"liked": liked, "like_count": cnt}
 
 
+def _validate_emoticon_usage(conn: Any, user_id: int, text_val: str) -> None:
+    em_ids = sorted({int(m) for m in re.findall(r"\[\[이모티콘:(\d+)\]\]", text_val or "")})
+    if not em_ids:
+        return
+    placeholders = ",".join("?" for _ in em_ids)
+    rows = conn.execute(
+        f"SELECT id, pack_name, gift_cost FROM emoticons WHERE id IN ({placeholders})",
+        tuple(em_ids),
+    ).fetchall()
+    if not rows:
+        return
+    owned = {
+        r["pack_name"]
+        for r in conn.execute(
+            "SELECT pack_name FROM user_emoticon_packs WHERE user_id = ?",
+            (user_id,),
+        ).fetchall()
+    }
+    for r in rows:
+        cost = int(r["gift_cost"] if r["gift_cost"] is not None else 1000)
+        if cost > 0 and r["pack_name"] not in owned:
+            raise HTTPException(
+                status_code=403,
+                detail=f"보유하지 않은 이모티콘({r['pack_name']})이 포함되어 있습니다. 이모티콘 탭에서 구매 후 이용해 주세요.",
+            )
+
+
 @app.post("/api/posts")
 def create_post(body: PostCreateBody, session: dict = Depends(require_csrf)):
     if not rate_limiter.allow(f"post:{session['id']}", limit=10, window_seconds=300):
@@ -1516,6 +1591,7 @@ def create_post(body: PostCreateBody, session: dict = Depends(require_csrf)):
 
     now = utc_now_iso()
     with transaction() as conn:
+        _validate_emoticon_usage(conn, session["id"], content)
         cur = conn.execute(
             """
             INSERT INTO posts (tab, title, content, author_id, is_pinned, is_anonymous, attachments, views, created_at, updated_at)
@@ -1548,7 +1624,18 @@ def create_post(body: PostCreateBody, session: dict = Depends(require_csrf)):
                 idempotency_key=f"post:{post_id}",
             )
 
+        _maybe_notify_notice(body.tab, title)
         return {"id": post_id, "awarded": awarded}
+
+
+def _maybe_notify_notice(tab: str, title: str) -> None:
+    if tab == "notice":
+        send_push_notification(
+            title="📢 새 공지사항",
+            body=title,
+            url="/notice",
+            category="notice",
+        )
 
 
 @app.put("/api/posts/{post_id}")
@@ -1604,9 +1691,10 @@ def create_comment(post_id: int, body: CommentCreateBody, session: dict = Depend
         raise HTTPException(status_code=400, detail="댓글 내용을 입력해 주세요.")
 
     with transaction() as conn:
-        exists = conn.execute("SELECT id FROM posts WHERE id = ?", (post_id,)).fetchone()
+        exists = conn.execute("SELECT id, author_id, title FROM posts WHERE id = ?", (post_id,)).fetchone()
         if not exists:
             raise HTTPException(status_code=404, detail="게시글이 존재하지 않습니다.")
+        _validate_emoticon_usage(conn, session["id"], content)
         cur = conn.execute(
             """
             INSERT INTO comments (post_id, author_id, content, created_at)
@@ -1614,7 +1702,17 @@ def create_comment(post_id: int, body: CommentCreateBody, session: dict = Depend
             """,
             (post_id, session["id"], content, utc_now_iso()),
         )
-        return {"id": cur.lastrowid}
+        comment_id = cur.lastrowid
+    if int(exists["author_id"]) != int(session["id"]):
+        preview = re.sub(r"\[\[이모티콘:\d+\]\]", "[이모티콘]", content)[:60]
+        send_push_notification(
+            title="💬 내 글에 새 댓글이 달렸어요!",
+            body=f"{session['nickname']}: {preview}",
+            url="/board",
+            category="personal",
+            user_ids=[int(exists["author_id"])],
+        )
+    return {"id": comment_id}
 
 
 @app.put("/api/comments/{comment_id}")
@@ -1767,7 +1865,14 @@ def create_calendar_event(body: CalendarCreateBody, admin: dict = Depends(requir
                 utc_now_iso(),
             ),
         )
-        return {"id": cur.lastrowid}
+        event_id = cur.lastrowid
+    send_push_notification(
+        title="📅 새 방송일정 등록",
+        body=f"{body.event_date} {body.start_time} · {clean_text(body.title, 80)}",
+        url="/calendar",
+        category="notice",
+    )
+    return {"id": event_id}
 
 
 @app.put("/api/calendar/{event_id}")
@@ -2352,7 +2457,23 @@ def send_gift(body: GiftSendBody, session: dict = Depends(require_csrf)):
             """,
             (session["id"], recipient["id"], body.gift_type, title, cost, msg, now),
         )
-        return {"balance": new_balance, "title": title, "recipient": recipient["nickname"]}
+        if body.gift_type == "emoticon" and title:
+            conn.execute(
+                """
+                INSERT INTO user_emoticon_packs (user_id, pack_name, purchased_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(user_id, pack_name) DO NOTHING
+                """,
+                (recipient["id"], title, now),
+            )
+    send_push_notification(
+        title="🎁 선물이 도착했어요!",
+        body=f"{session['nickname']}님이 {title}을(를) 보냈습니다.",
+        url="/gift",
+        category="personal",
+        user_ids=[int(recipient["id"])],
+    )
+    return {"balance": new_balance, "title": title, "recipient": recipient["nickname"]}
 
 
 @app.get("/api/vouchers/me")
@@ -2977,15 +3098,81 @@ def serve_uploaded_file(filename: str):
 
 
 @app.get("/api/emoticons")
-def list_emoticons():
+def list_emoticons(session: dict | None = Depends(get_current_session)):
     conn = get_connection()
     try:
         rows = conn.execute(
             "SELECT id, name, pack_name, glyph, image_url, gift_cost, created_at FROM emoticons ORDER BY pack_name ASC, id ASC"
         ).fetchall()
-        return {"emoticons": [dict(r) for r in rows]}
+        owned_packs: list[str] = []
+        if session:
+            owned_rows = conn.execute(
+                "SELECT pack_name FROM user_emoticon_packs WHERE user_id = ?",
+                (session["id"],),
+            ).fetchall()
+            owned_packs = [r["pack_name"] for r in owned_rows]
+        owned_set = set(owned_packs)
+        packs_map: dict[str, dict] = {}
+        for r in rows:
+            pname = (r["pack_name"] or "체온이모티콘(1)").strip() or "체온이모티콘(1)"
+            cost = int(r["gift_cost"] if r["gift_cost"] is not None else 1000)
+            if pname not in packs_map:
+                packs_map[pname] = {
+                    "pack_name": pname,
+                    "gift_cost": cost,
+                    "item_count": 0,
+                    "owned": (cost == 0 or pname in owned_set),
+                }
+            packs_map[pname]["item_count"] += 1
+        return {
+            "emoticons": [dict(r) for r in rows],
+            "owned_packs": owned_packs,
+            "packs": list(packs_map.values()),
+        }
     finally:
         conn.close()
+
+
+@app.post("/api/emoticons/packs/purchase")
+def purchase_emoticon_pack(body: EmoticonPackPurchaseBody, session: dict = Depends(require_csrf)):
+    pack_name = clean_text(body.pack_name, 40)
+    if not pack_name:
+        raise HTTPException(status_code=400, detail="구매할 이모티콘 묶음을 선택해 주세요.")
+    now = utc_now_iso()
+    with transaction() as conn:
+        pack_row = conn.execute(
+            "SELECT pack_name, MAX(gift_cost) AS gift_cost FROM emoticons WHERE pack_name = ? GROUP BY pack_name",
+            (pack_name,),
+        ).fetchone()
+        if not pack_row:
+            raise HTTPException(status_code=404, detail="존재하지 않는 이모티콘 묶음입니다.")
+        already = conn.execute(
+            "SELECT 1 FROM user_emoticon_packs WHERE user_id = ? AND pack_name = ?",
+            (session["id"], pack_name),
+        ).fetchone()
+        if already:
+            raise HTTPException(status_code=409, detail="이미 보유 중인 이모티콘입니다.")
+
+        cost = int(pack_row["gift_cost"] if pack_row["gift_cost"] is not None else 1000)
+        if cost > 0:
+            try:
+                _, new_balance = apply_point_delta(
+                    conn,
+                    session["id"],
+                    -cost,
+                    f"이모티콘 구매 ({pack_name})",
+                    "shop",
+                )
+            except ValueError as e:
+                raise HTTPException(status_code=400, detail=str(e))
+        else:
+            new_balance = session["points"]
+
+        conn.execute(
+            "INSERT INTO user_emoticon_packs (user_id, pack_name, purchased_at) VALUES (?, ?, ?)",
+            (session["id"], pack_name, now),
+        )
+        return {"ok": True, "pack_name": pack_name, "cost": cost, "balance": new_balance}
 
 
 @app.post("/api/emoticons", status_code=201)
@@ -4293,6 +4480,98 @@ def finish_memory_game(body: MemoryFinishBody, session: dict = Depends(require_c
         "day_kst": run["day_kst"],
         "my_rank": my_rank,
     }
+
+
+@app.get("/sw.js")
+def serve_service_worker():
+    return FileResponse(str(STATIC_DIR / "sw.js"), media_type="application/javascript")
+
+
+@app.get("/api/push/vapid-public-key")
+def push_vapid_public_key():
+    pub, _ = get_vapid_keys()
+    return {"public_key": pub, "supported": bool(PUSH_SUPPORTED and pub)}
+
+
+@app.get("/api/push/me")
+def get_my_push_status(endpoint: str = "", session: dict | None = Depends(get_current_session)):
+    conn = get_connection()
+    try:
+        row = None
+        if endpoint.strip():
+            row = conn.execute(
+                "SELECT notify_live, notify_notice, notify_personal FROM push_subscriptions WHERE endpoint = ?",
+                (endpoint.strip(),),
+            ).fetchone()
+        elif session:
+            row = conn.execute(
+                "SELECT notify_live, notify_notice, notify_personal FROM push_subscriptions WHERE user_id = ? ORDER BY id DESC LIMIT 1",
+                (session["id"],),
+            ).fetchone()
+        if not row:
+            return {"subscribed": False, "notify_live": True, "notify_notice": True, "notify_personal": True}
+        return {
+            "subscribed": True,
+            "notify_live": bool(row["notify_live"]),
+            "notify_notice": bool(row["notify_notice"]),
+            "notify_personal": bool(row["notify_personal"]),
+        }
+    finally:
+        conn.close()
+
+
+@app.post("/api/push/subscribe")
+def subscribe_push(body: PushSubscribeBody, session: dict | None = Depends(get_current_session)):
+    now = utc_now_iso()
+    user_id = session["id"] if session else None
+    with transaction() as conn:
+        existing = conn.execute("SELECT id FROM push_subscriptions WHERE endpoint = ?", (body.endpoint,)).fetchone()
+        if existing:
+            conn.execute(
+                """
+                UPDATE push_subscriptions
+                SET user_id = COALESCE(?, user_id), p256dh = ?, auth = ?,
+                    notify_live = ?, notify_notice = ?, notify_personal = ?, updated_at = ?
+                WHERE endpoint = ?
+                """,
+                (
+                    user_id,
+                    body.keys.p256dh,
+                    body.keys.auth,
+                    1 if body.notify_live else 0,
+                    1 if body.notify_notice else 0,
+                    1 if body.notify_personal else 0,
+                    now,
+                    body.endpoint,
+                ),
+            )
+        else:
+            conn.execute(
+                """
+                INSERT INTO push_subscriptions
+                (user_id, endpoint, p256dh, auth, notify_live, notify_notice, notify_personal, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    user_id,
+                    body.endpoint,
+                    body.keys.p256dh,
+                    body.keys.auth,
+                    1 if body.notify_live else 0,
+                    1 if body.notify_notice else 0,
+                    1 if body.notify_personal else 0,
+                    now,
+                    now,
+                ),
+            )
+    return {"ok": True}
+
+
+@app.post("/api/push/unsubscribe")
+def unsubscribe_push(body: PushUnsubscribeBody):
+    with transaction() as conn:
+        conn.execute("DELETE FROM push_subscriptions WHERE endpoint = ?", (body.endpoint,))
+    return {"ok": True}
 
 
 @app.get("/")

@@ -26,6 +26,7 @@ _TABLES_WITH_ID = {
     "omok_rooms",
     "memory_runs",
     "memory_daily_settlements",
+    "push_subscriptions",
 }
 
 _INSERT_TABLE_RE = re.compile(r"^\s*INSERT\s+INTO\s+([a-zA-Z_][a-zA-Z0-9_]*)\b", re.IGNORECASE)
@@ -553,6 +554,28 @@ _PG_SCHEMA_STATEMENTS = [
         winners_json TEXT NOT NULL DEFAULT '[]'
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS user_emoticon_packs (
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        pack_name TEXT NOT NULL,
+        purchased_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, pack_name)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS push_subscriptions (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        endpoint TEXT NOT NULL UNIQUE,
+        p256dh TEXT NOT NULL,
+        auth TEXT NOT NULL,
+        notify_live INTEGER NOT NULL DEFAULT 1,
+        notify_notice INTEGER NOT NULL DEFAULT 1,
+        notify_personal INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """,
 ]
 
 
@@ -920,6 +943,26 @@ def init_db() -> None:
                 day_kst TEXT NOT NULL UNIQUE,
                 settled_at TEXT NOT NULL,
                 winners_json TEXT NOT NULL DEFAULT '[]'
+            );
+
+            CREATE TABLE IF NOT EXISTS user_emoticon_packs (
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                pack_name TEXT NOT NULL,
+                purchased_at TEXT NOT NULL,
+                PRIMARY KEY (user_id, pack_name)
+            );
+
+            CREATE TABLE IF NOT EXISTS push_subscriptions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+                endpoint TEXT NOT NULL UNIQUE,
+                p256dh TEXT NOT NULL,
+                auth TEXT NOT NULL,
+                notify_live INTEGER NOT NULL DEFAULT 1,
+                notify_notice INTEGER NOT NULL DEFAULT 1,
+                notify_personal INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
             );
             """
         )

@@ -1214,15 +1214,24 @@
   }
 
   const EMOTICON_MAP = {};
+  const EMOTICON_PACKS_META = {};
+  const OWNED_EMOTICON_PACKS = new Set();
 
   async function loadEmoticons() {
     try {
       const data = await api("/api/emoticons");
       const list = data.emoticons || [];
       Object.keys(EMOTICON_MAP).forEach((k) => delete EMOTICON_MAP[k]);
+      Object.keys(EMOTICON_PACKS_META).forEach((k) => delete EMOTICON_PACKS_META[k]);
+      OWNED_EMOTICON_PACKS.clear();
       list.forEach((em) => {
         EMOTICON_MAP[String(em.id)] = em;
       });
+      (data.packs || []).forEach((p) => {
+        EMOTICON_PACKS_META[p.pack_name] = p;
+        if (p.owned) OWNED_EMOTICON_PACKS.add(p.pack_name);
+      });
+      (data.owned_packs || []).forEach((pn) => OWNED_EMOTICON_PACKS.add(pn));
       return list;
     } catch {
       return [];
@@ -1413,18 +1422,24 @@
         });
         clear(emojiGrid);
         (packs.get(activePack) || []).forEach((em) => {
+          const packMeta = EMOTICON_PACKS_META[activePack];
+          const isOwned = !packMeta || packMeta.gift_cost === 0 || OWNED_EMOTICON_PACKS.has(activePack);
           const iconEl = em.image_url
-            ? el("img", { src: em.image_url, alt: em.name })
-            : el("span", { textContent: em.glyph || "😊" });
-          const labelEl = el("span", { className: "emoji-btn-label", textContent: em.name || "" });
+            ? el("img", { src: em.image_url, alt: em.name, style: isOwned ? "" : "opacity:0.45" })
+            : el("span", { textContent: em.glyph || "😊", style: isOwned ? "" : "opacity:0.45" });
+          const labelEl = el("span", { className: "emoji-btn-label", textContent: isOwned ? (em.name || "") : `🔒 ${em.name || ""}` });
           emojiGrid.appendChild(
             el(
               "button",
               {
                 type: "button",
                 className: "emoji-btn",
-                title: em.name,
+                title: isOwned ? em.name : `${activePack} 구매 후 사용 가능 (${packMeta ? packMeta.gift_cost.toLocaleString() : 1000}P)`,
                 onClick: () => {
+                  if (!isOwned) {
+                    showToast(`🔒 '${activePack}' 이모티콘을 이모티콘 탭에서 구매 후 사용할 수 있습니다.`);
+                    return;
+                  }
                   if (targetInput.isContentEditable) {
                     const count = targetInput.querySelectorAll("[data-emoticon-id]").length;
                     if (count >= maxCount) return showToast(`이모티콘은 최대 ${maxCount}개까지 넣을 수 있습니다.`);
@@ -1544,9 +1559,41 @@
     gridWrap.style.gap = "18px";
 
     groups.forEach((items, packName) => {
+      const packMeta = EMOTICON_PACKS_META[packName];
+      const packCost = packMeta ? Number(packMeta.gift_cost ?? 1000) : Number(items[0]?.gift_cost ?? 1000);
+      const isOwned = packCost === 0 || OWNED_EMOTICON_PACKS.has(packName);
+      const headerRight = el("div", { className: "row-gap" }, [
+        el("span", { className: "badge-pink", textContent: `${items.length}개` }),
+        packCost > 0
+          ? el("span", { className: "badge-pink", textContent: `${packCost.toLocaleString()}P` })
+          : el("span", { className: "badge-pink", textContent: "무료" }),
+        isOwned
+          ? el("span", { className: "badge-pink", style: "background:#d1fae5; color:#065f46", textContent: "✅ 보유 중" })
+          : el("button", {
+              type: "button",
+              className: "btn btn-pink btn-sm",
+              textContent: `🛒 ${packCost.toLocaleString()}P 구매하기`,
+              onClick: async () => {
+                if (!state.user) return showToast("로그인 후 구매할 수 있습니다.");
+                try {
+                  const res = await api("/api/emoticons/packs/purchase", {
+                    method: "POST",
+                    body: { pack_name: packName },
+                  });
+                  state.user.points = res.balance;
+                  renderAuthArea();
+                  renderHomeUserBox();
+                  showToast(`🎉 '${packName}' 이모티콘을 구매했습니다! 이제 게시글/댓글에서 사용할 수 있어요.`);
+                  await loadEmoticonsPage();
+                } catch (err) {
+                  showToast(err.message);
+                }
+              },
+            }),
+      ]);
       const packHeader = el("div", { className: "row-between" }, [
         el("h3", { textContent: `📦 ${packName}`, style: "margin:0" }),
-        el("span", { className: "badge-pink", textContent: `${items.length}개` }),
+        headerRight,
       ]);
       const packGrid = el("div", { className: "emoticon-grid" });
 
@@ -4311,8 +4358,126 @@
     });
   }
 
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+    return outputArray;
+  }
+
+  let swRegPromise = null;
+  function getServiceWorkerReg() {
+    if (!("serviceWorker" in navigator)) return Promise.resolve(null);
+    if (!swRegPromise) {
+      swRegPromise = navigator.serviceWorker.register("/sw.js").catch(() => null);
+    }
+    return swRegPromise;
+  }
+
+  async function openPushSettingsModal() {
+    if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+      return showToast("현재 브라우저에서는 푸시 알림을 지원하지 않습니다. (아이폰은 '홈 화면에 추가' 후 이용)");
+    }
+    const reg = await getServiceWorkerReg();
+    const keyRes = await api("/api/push/vapid-public-key").catch(() => ({ supported: false }));
+    if (!reg || !keyRes.supported || !keyRes.public_key) {
+      return showToast("서버 푸시 알림 설정이 준비되지 않았습니다.");
+    }
+    const curSub = await reg.pushManager.getSubscription();
+    const meRes = await api(`/api/push/me?endpoint=${encodeURIComponent(curSub ? curSub.endpoint : "")}`).catch(() => ({
+      subscribed: false,
+      notify_live: true,
+      notify_notice: true,
+      notify_personal: true,
+    }));
+
+    const liveChk = el("input", { type: "checkbox" });
+    liveChk.checked = Boolean(meRes.notify_live);
+    const noticeChk = el("input", { type: "checkbox" });
+    noticeChk.checked = Boolean(meRes.notify_notice);
+    const personalChk = el("input", { type: "checkbox" });
+    personalChk.checked = Boolean(meRes.notify_personal);
+
+    const permText = Notification.permission === "granted"
+      ? "✅ 브라우저 알림 허용됨"
+      : Notification.permission === "denied"
+        ? "⛔ 브라우저 알림 차단됨 (브라우저 주소창 자물쇠에서 알림 허용 필요)"
+        : "🔔 알림 권한 미설정 (아래 저장 시 권한 요청됨)";
+
+    const box = el("div", { className: "form-stack" }, [
+      el("div", { className: "info-box small", textContent: permText }),
+      el("label", { className: "row-gap" }, [liveChk, "🔴 체온 방송 시작(LIVE) 알림"]),
+      el("label", { className: "row-gap" }, [noticeChk, "📢 새 공지사항 / 방송일정 등록 알림"]),
+      el("label", { className: "row-gap" }, [personalChk, "🎁 선물 / 내 글 댓글 도착 알림 (로그인 시)"]),
+      el("p", {
+        className: "muted small",
+        textContent: "💡 아이폰(iOS)은 Safari 공유 버튼 → '홈 화면에 추가'로 설치한 앱에서 알림 신청을 누르셔야 알림이 울립니다.",
+      }),
+      el("div", { className: "row-gap" }, [
+        el("button", {
+          type: "button",
+          className: "btn btn-pink btn-sm",
+          textContent: curSub ? "💾 알림 설정 저장" : "🔔 알림 켜기",
+          onClick: async () => {
+            try {
+              const perm = await Notification.requestPermission();
+              if (perm !== "granted") {
+                return showToast("알림 권한이 허용되지 않았습니다.");
+              }
+              let sub = await reg.pushManager.getSubscription();
+              if (!sub) {
+                sub = await reg.pushManager.subscribe({
+                  userVisibleOnly: true,
+                  applicationServerKey: urlBase64ToUint8Array(keyRes.public_key),
+                });
+              }
+              const subJson = sub.toJSON();
+              await api("/api/push/subscribe", {
+                method: "POST",
+                body: {
+                  endpoint: sub.endpoint,
+                  keys: { p256dh: subJson.keys.p256dh, auth: subJson.keys.auth },
+                  notify_live: liveChk.checked,
+                  notify_notice: noticeChk.checked,
+                  notify_personal: personalChk.checked,
+                },
+              });
+              closeModal();
+              showToast("🔔 푸시 알림이 설정되었습니다!");
+            } catch (err) {
+              showToast(err.message || "알림 설정 중 오류가 발생했습니다.");
+            }
+          },
+        }),
+        curSub
+          ? el("button", {
+              type: "button",
+              className: "btn btn-outline btn-sm",
+              textContent: "🔕 알림 끄기",
+              onClick: async () => {
+                try {
+                  await api("/api/push/unsubscribe", { method: "POST", body: { endpoint: curSub.endpoint } });
+                  await curSub.unsubscribe();
+                  closeModal();
+                  showToast("푸시 알림이 해제되었습니다.");
+                } catch (err) {
+                  showToast(err.message || "알림 해제 중 오류가 발생했습니다.");
+                }
+              },
+            })
+          : null,
+      ]),
+    ]);
+    openModal("🔔 폰 · PC 푸시 알림 신청", box);
+  }
+
   async function init() {
     initInstallBanner();
+    getServiceWorkerReg();
+    const pushBtn = document.getElementById("open-push-btn");
+    if (pushBtn) pushBtn.addEventListener("click", openPushSettingsModal);
     bindEvents();
     window.addEventListener("popstate", () => {
       syncFromLocation();

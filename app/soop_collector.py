@@ -103,7 +103,10 @@ def _parse_chat_frame(raw: bytes | str) -> tuple[str, str] | None:
     return sender_id, message
 
 
-async def _run_collector_loop(on_chat_message: Callable[[str, str], dict]) -> None:
+async def _run_collector_loop(
+    on_chat_message: Callable[[str, str], dict],
+    on_live_started: Callable[[str, str], None] | None = None,
+) -> None:
     while True:
         channel_id = collector_state["channel_id"]
         if not collector_state["enabled"]:
@@ -140,6 +143,11 @@ async def _run_collector_loop(on_chat_message: Callable[[str, str], dict]) -> No
                 collector_state["connected"] = True
                 collector_state["status_text"] = f"🟢 실시간 채팅 수집 중 ({channel_id})"
                 collector_state["last_updated"] = time.time()
+                if on_live_started:
+                    try:
+                        await asyncio.to_thread(on_live_started, channel_id, creds["chat_no"])
+                    except Exception:
+                        pass
 
                 last_ping = time.monotonic()
                 last_live_check = time.monotonic()
@@ -207,10 +215,13 @@ async def _run_collector_loop(on_chat_message: Callable[[str, str], dict]) -> No
             await asyncio.sleep(10)
 
 
-def start_collector(on_chat_message: Callable[[str, str], dict]) -> None:
+def start_collector(
+    on_chat_message: Callable[[str, str], dict],
+    on_live_started: Callable[[str, str], None] | None = None,
+) -> None:
     global _collector_task
     if _collector_task is None or _collector_task.done():
-        _collector_task = asyncio.create_task(_run_collector_loop(on_chat_message))
+        _collector_task = asyncio.create_task(_run_collector_loop(on_chat_message, on_live_started))
 
 
 def get_collector_status(soop_id: str | None = None) -> dict:
