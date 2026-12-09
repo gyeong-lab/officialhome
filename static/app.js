@@ -383,6 +383,82 @@
       const myComments = data.comments || [];
       const ROLE_LABEL = { admin: "방송인(주인)", staff: "관리자(매니저)", user: "일반팬" };
 
+      const pushRow = el("div", { className: "row-gap mt-12", style: "justify-content:space-between" });
+      const renderProfilePushRow = async () => {
+        clear(pushRow);
+        let isSub = false;
+        let curSub = null;
+        let reg = null;
+        if ("serviceWorker" in navigator && "PushManager" in window) {
+          reg = await getServiceWorkerReg();
+          if (reg) curSub = await reg.pushManager.getSubscription().catch(() => null);
+          isSub = Boolean(curSub);
+        }
+        pushRow.appendChild(
+          el("span", {
+            className: "small",
+            textContent: isSub ? "🔔 푸시 알림: 켜짐" : "🔕 푸시 알림: 꺼짐",
+            style: isSub ? "font-weight:700; color:#059669" : "color:#6b7280",
+          })
+        );
+        const btnGroup = el("div", { className: "row-gap" }, [
+          el("button", {
+            type: "button",
+            className: isSub ? "btn btn-outline btn-sm" : "btn btn-pink btn-sm",
+            textContent: isSub ? "🔕 알림 끄기" : "🔔 알림 켜기",
+            onClick: async () => {
+              if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+                return showToast("현재 브라우저에서는 푸시 알림을 지원하지 않습니다. (아이폰은 '홈 화면에 추가' 후 이용)");
+              }
+              try {
+                if (isSub && curSub) {
+                  await api("/api/push/unsubscribe", { method: "POST", body: { endpoint: curSub.endpoint } });
+                  await curSub.unsubscribe();
+                  showToast("🔕 푸시 알림이 꺼졌습니다.");
+                } else {
+                  const keyRes = await api("/api/push/vapid-public-key");
+                  if (!reg || !keyRes.supported || !keyRes.public_key) {
+                    return showToast("서버 푸시 알림 설정이 준비되지 않았습니다.");
+                  }
+                  const perm = await Notification.requestPermission();
+                  if (perm !== "granted") {
+                    return showToast("브라우저 알림 권한을 허용해 주세요.");
+                  }
+                  const sub = await reg.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: urlBase64ToUint8Array(keyRes.public_key),
+                  });
+                  const subJson = sub.toJSON();
+                  await api("/api/push/subscribe", {
+                    method: "POST",
+                    body: {
+                      endpoint: sub.endpoint,
+                      keys: { p256dh: subJson.keys.p256dh, auth: subJson.keys.auth },
+                      notify_live: true,
+                      notify_notice: true,
+                      notify_personal: true,
+                    },
+                  });
+                  showToast("🔔 푸시 알림이 켜졌습니다!");
+                }
+                await renderProfilePushRow();
+              } catch (err) {
+                showToast(err.message || "알림 설정 변경 중 오류가 발생했습니다.");
+              }
+            },
+          }),
+          el("button", {
+            type: "button",
+            className: "btn btn-outline btn-sm",
+            textContent: "⚙️ 세부",
+            title: "알림 항목 세부 설정",
+            onClick: () => openPushSettingsModal(),
+          }),
+        ]);
+        pushRow.appendChild(btnGroup);
+      };
+      renderProfilePushRow();
+
       const summaryCard = el("div", { className: "info-box" }, [
         el("div", { className: "row-gap", style: "justify-content:space-between" }, [
           el("strong", { style: "font-size:1.05rem", textContent: `${u.nickname} (${u.username})` }),
@@ -392,6 +468,7 @@
           el("span", { textContent: `보유 포인트: ${u.points.toLocaleString()} P`, style: "font-weight:800; color:#db2777" }),
           el("span", { className: "muted small", textContent: `SOOP 연동: ${u.soop_verified ? u.soop_id : "미연동"}` }),
         ]),
+        pushRow,
       ]);
 
       const postsWrap = el("div", { className: "list-stack mt-12" });
