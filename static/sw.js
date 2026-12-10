@@ -1,3 +1,15 @@
+self.addEventListener("install", () => {
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
+self.addEventListener("fetch", () => {
+  // Network pass-through; ensures Android Chrome PWA installability
+});
+
 self.addEventListener("push", (event) => {
   let data = { title: "체온 공홈", body: "새 알림이 도착했습니다.", url: "/" };
   try {
