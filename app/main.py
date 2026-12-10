@@ -284,6 +284,11 @@ class PushUnsubscribeBody(BaseModel):
     endpoint: str = Field(min_length=10, max_length=1000)
 
 
+class MarqueeBody(BaseModel):
+    label: str = Field(default="📢 공지", max_length=24)
+    text: str = Field(default="", max_length=300)
+
+
 class SoopSdkConfigBody(BaseModel):
     client_id: str = Field(min_length=1, max_length=120)
     client_secret: str = Field(default="", max_length=200)
@@ -4572,6 +4577,40 @@ def unsubscribe_push(body: PushUnsubscribeBody):
     with transaction() as conn:
         conn.execute("DELETE FROM push_subscriptions WHERE endpoint = ?", (body.endpoint,))
     return {"ok": True}
+
+
+@app.get("/api/marquee")
+def get_marquee():
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            "SELECT key, value FROM site_settings WHERE key IN ('marquee_label', 'marquee_text')"
+        ).fetchall()
+        vals = {r["key"]: r["value"] for r in rows}
+        return {
+            "label": (vals.get("marquee_label") or "📢 공지").strip() or "📢 공지",
+            "text": (vals.get("marquee_text") or "").strip(),
+        }
+    finally:
+        conn.close()
+
+
+@app.put("/api/admin/marquee")
+def update_marquee(body: MarqueeBody, admin: dict = Depends(require_admin)):
+    label = clean_text(body.label, 24) or "📢 공지"
+    text = clean_text(body.text, 300)
+    now = utc_now_iso()
+    with transaction() as conn:
+        for k, v in (("marquee_label", label), ("marquee_text", text)):
+            conn.execute(
+                """
+                INSERT INTO site_settings (key, value, updated_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+                """,
+                (k, v, now),
+            )
+    return {"ok": True, "label": label, "text": text}
 
 
 @app.get("/")

@@ -11,7 +11,7 @@
   <link rel="icon" type="image/jpeg" href="/static/images/logo.jpg?v=20261120b" />
   <link rel="apple-touch-icon" href="/static/images/logo.jpg?v=20261120b" />
   <link rel="manifest" href="/static/manifest.webmanifest" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261127a" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261211a" />
 </head>
 <body>
   <header class="navbar">
@@ -51,6 +51,13 @@
     <section id="page-home" class="page active">
       <div class="home-banner-wrap">
         <img src="/static/images/banner.jpg" alt="체온 공식 배너" class="home-banner-img" />
+      </div>
+
+      <div id="home-marquee-bar" class="marquee-bar hidden">
+        <div class="marquee-badge" id="home-marquee-badge">📢 공지</div>
+        <div class="marquee-viewport">
+          <div class="marquee-track" id="home-marquee-track"></div>
+        </div>
       </div>
 
       <div class="home-attendance-row">
@@ -770,6 +777,23 @@
       </div>
 
       <div id="admin-tab-overview">
+      <div class="card mb-12" style="margin-bottom:16px">
+        <h3>📣 상단 전광판 (흐르는 안내) 설정</h3>
+        <form id="admin-marquee-form" class="form-stack mt-12">
+          <div class="grid-2">
+            <label>왼쪽 라벨 문구
+              <input type="text" id="adm-marquee-label" value="📢 공지" placeholder="예: 📢 공지" maxlength="24" />
+            </label>
+            <label>전광판 흐르는 글자 (비워두면 전광판 숨김)
+              <input type="text" id="adm-marquee-text" placeholder="예: 오늘 밤 9시 합방 진행합니다! 많은 시청 부탁드려요 💖" maxlength="300" />
+            </label>
+          </div>
+          <div>
+            <button type="submit" class="btn btn-pink btn-sm">💾 전광판 저장</button>
+          </div>
+        </form>
+      </div>
+
       <div class="grid-2">
         <div class="card">
           <h3>📺 방송 상태 설정</h3>
@@ -951,6 +975,6 @@
   <script src="/static/suika.js?v=20261123a"></script>
   <script src="/static/omok.js?v=20261122d"></script>
   <script src="/static/memory.js?v=20261127a"></script>
-  <script src="/static/app.js?v=20261210a"></script>
+  <script src="/static/app.js?v=20261211a"></script>
 </body>
 </html>

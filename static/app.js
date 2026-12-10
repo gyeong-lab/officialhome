@@ -632,17 +632,40 @@
     else if (pageName === "admin") loadAdminPage();
   }
 
+  function renderHomeMarquee(marquee) {
+    const bar = document.getElementById("home-marquee-bar");
+    const badge = document.getElementById("home-marquee-badge");
+    const track = document.getElementById("home-marquee-track");
+    if (!bar || !badge || !track) return;
+    const text = (marquee?.text || "").trim();
+    const label = (marquee?.label || "📢 공지").trim() || "📢 공지";
+    if (!text) {
+      bar.classList.add("hidden");
+      clear(track);
+      return;
+    }
+    badge.textContent = label;
+    clear(track);
+    const items = [text, text, text];
+    [...items, ...items].forEach((t) => {
+      track.appendChild(el("span", { className: "marquee-item", textContent: t }));
+    });
+    bar.classList.remove("hidden");
+  }
+
   // Home
   async function loadHome() {
     const homeNow = new Date();
     const homeYear = homeNow.getFullYear();
     const homeMonth = homeNow.getMonth() + 1;
-    const [stream, notices, cal, vodsRes] = await Promise.all([
+    const [stream, notices, cal, vodsRes, marquee] = await Promise.all([
       api("/api/stream/status"),
       api("/api/soop/notices"),
       api(`/api/calendar?month=${homeYear}-${String(homeMonth).padStart(2, "0")}`),
       api("/api/soop/vods"),
+      api("/api/marquee").catch(() => ({ label: "📢 공지", text: "" })),
     ]);
+    renderHomeMarquee(marquee);
     const liveLink = document.getElementById("home-live-link");
     const liveText = document.getElementById("home-live-text");
     if (liveLink && liveText) {
@@ -3070,6 +3093,13 @@
     document.getElementById("adm-stream-title").value = stream.title || "";
     document.getElementById("adm-stream-cat").value = stream.category || "";
     document.getElementById("adm-stream-banner").value = stream.notice_banner || "";
+    try {
+      const mq = await api("/api/marquee");
+      const mqLabel = document.getElementById("adm-marquee-label");
+      const mqText = document.getElementById("adm-marquee-text");
+      if (mqLabel) mqLabel.value = mq.label || "📢 공지";
+      if (mqText) mqText.value = mq.text || "";
+    } catch (_) {}
 
     state.adminUsers = usersRes.users || [];
     renderAdminBalances(state.adminUsers);
@@ -4147,6 +4177,26 @@
         showToast(err.message);
       }
     });
+
+    const marqueeForm = document.getElementById("admin-marquee-form");
+    if (marqueeForm) {
+      marqueeForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const res = await api("/api/admin/marquee", {
+            method: "PUT",
+            body: {
+              label: document.getElementById("adm-marquee-label").value,
+              text: document.getElementById("adm-marquee-text").value,
+            },
+          });
+          renderHomeMarquee(res);
+          showToast(res.text ? "📣 상단 전광판이 저장되었습니다!" : "📣 전광판 문구가 비워져 숨김 처리되었습니다.");
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    }
 
     document.getElementById("admin-points-form").addEventListener("submit", async (e) => {
       e.preventDefault();
