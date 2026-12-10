@@ -287,6 +287,8 @@ class PushUnsubscribeBody(BaseModel):
 class MarqueeBody(BaseModel):
     label: str = Field(default="📢 공지", max_length=24)
     text: str = Field(default="", max_length=300)
+    text_color: str = Field(default="#9d174d", max_length=24)
+    font_family: str = Field(default="default", max_length=60)
 
 
 class SoopSdkConfigBody(BaseModel):
@@ -4584,12 +4586,14 @@ def get_marquee():
     conn = get_connection()
     try:
         rows = conn.execute(
-            "SELECT key, value FROM site_settings WHERE key IN ('marquee_label', 'marquee_text')"
+            "SELECT key, value FROM site_settings WHERE key IN ('marquee_label', 'marquee_text', 'marquee_color', 'marquee_font')"
         ).fetchall()
         vals = {r["key"]: r["value"] for r in rows}
         return {
             "label": (vals.get("marquee_label") or "📢 공지").strip() or "📢 공지",
             "text": (vals.get("marquee_text") or "").strip(),
+            "text_color": (vals.get("marquee_color") or "#9d174d").strip() or "#9d174d",
+            "font_family": (vals.get("marquee_font") or "default").strip() or "default",
         }
     finally:
         conn.close()
@@ -4599,9 +4603,18 @@ def get_marquee():
 def update_marquee(body: MarqueeBody, admin: dict = Depends(require_admin)):
     label = clean_text(body.label, 24) or "📢 공지"
     text = clean_text(body.text, 300)
+    raw_color = (body.text_color or "").strip()
+    text_color = raw_color if re.match(r"^#[0-9a-fA-F]{3,8}$", raw_color) else "#9d174d"
+    allowed_fonts = {"default", "Jua", "Gaegu", "Noto Sans KR", "Nanum Myeongjo"}
+    font_family = body.font_family if body.font_family in allowed_fonts else "default"
     now = utc_now_iso()
     with transaction() as conn:
-        for k, v in (("marquee_label", label), ("marquee_text", text)):
+        for k, v in (
+            ("marquee_label", label),
+            ("marquee_text", text),
+            ("marquee_color", text_color),
+            ("marquee_font", font_family),
+        ):
             conn.execute(
                 """
                 INSERT INTO site_settings (key, value, updated_at)
@@ -4610,7 +4623,7 @@ def update_marquee(body: MarqueeBody, admin: dict = Depends(require_admin)):
                 """,
                 (k, v, now),
             )
-    return {"ok": True, "label": label, "text": text}
+    return {"ok": True, "label": label, "text": text, "text_color": text_color, "font_family": font_family}
 
 
 @app.get("/")

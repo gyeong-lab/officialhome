@@ -632,6 +632,14 @@
     else if (pageName === "admin") loadAdminPage();
   }
 
+  const MARQUEE_FONT_MAP = {
+    default: "inherit",
+    Jua: "'Jua', sans-serif",
+    Gaegu: "'Gaegu', cursive",
+    "Noto Sans KR": "'Noto Sans KR', sans-serif",
+    "Nanum Myeongjo": "'Nanum Myeongjo', serif",
+  };
+
   function renderHomeMarquee(marquee) {
     const bar = document.getElementById("home-marquee-bar");
     const badge = document.getElementById("home-marquee-badge");
@@ -639,12 +647,17 @@
     if (!bar || !badge || !track) return;
     const text = (marquee?.text || "").trim();
     const label = (marquee?.label || "📢 공지").trim() || "📢 공지";
+    const textColor = (marquee?.text_color || "#9d174d").trim() || "#9d174d";
+    const fontKey = (marquee?.font_family || "default").trim() || "default";
+    const fontCss = MARQUEE_FONT_MAP[fontKey] || "inherit";
     if (!text) {
       bar.classList.add("hidden");
       clear(track);
       return;
     }
     badge.textContent = label;
+    track.style.color = textColor;
+    track.style.fontFamily = fontCss;
     clear(track);
     const items = [text, text, text];
     [...items, ...items].forEach((t) => {
@@ -3097,8 +3110,12 @@
       const mq = await api("/api/marquee");
       const mqLabel = document.getElementById("adm-marquee-label");
       const mqText = document.getElementById("adm-marquee-text");
+      const mqColor = document.getElementById("adm-marquee-color");
+      const mqFont = document.getElementById("adm-marquee-font");
       if (mqLabel) mqLabel.value = mq.label || "📢 공지";
       if (mqText) mqText.value = mq.text || "";
+      if (mqColor) mqColor.value = mq.text_color || "#9d174d";
+      if (mqFont) mqFont.value = mq.font_family || "default";
     } catch (_) {}
 
     state.adminUsers = usersRes.users || [];
@@ -4188,6 +4205,8 @@
             body: {
               label: document.getElementById("adm-marquee-label").value,
               text: document.getElementById("adm-marquee-text").value,
+              text_color: document.getElementById("adm-marquee-color")?.value || "#9d174d",
+              font_family: document.getElementById("adm-marquee-font")?.value || "default",
             },
           });
           renderHomeMarquee(res);

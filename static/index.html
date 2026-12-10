@@ -11,7 +11,8 @@
   <link rel="icon" type="image/jpeg" href="/static/images/logo.jpg?v=20261120b" />
   <link rel="apple-touch-icon" href="/static/images/logo.jpg?v=20261120b" />
   <link rel="manifest" href="/static/manifest.webmanifest" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261211a" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=Nanum+Myeongjo:wght@700&family=Noto+Sans+KR:wght@600;700&display=swap" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261211b" />
 </head>
 <body>
   <header class="navbar">
@@ -788,6 +789,20 @@
               <input type="text" id="adm-marquee-text" placeholder="예: 오늘 밤 9시 합방 진행합니다! 많은 시청 부탁드려요 💖" maxlength="300" />
             </label>
           </div>
+          <div class="grid-2">
+            <label>글자색
+              <input type="color" id="adm-marquee-color" value="#9d174d" style="height:40px; padding:4px; cursor:pointer" />
+            </label>
+            <label>글자 폰트
+              <select id="adm-marquee-font">
+                <option value="default">기본 폰트</option>
+                <option value="Jua">둥글둥글 귀여운체 (Jua)</option>
+                <option value="Gaegu">부드러운 손글씨 (Gaegu)</option>
+                <option value="Noto Sans KR">깔끔한 고딕 (Noto Sans KR)</option>
+                <option value="Nanum Myeongjo">감성 명조체 (Nanum Myeongjo)</option>
+              </select>
+            </label>
+          </div>
           <div>
             <button type="submit" class="btn btn-pink btn-sm">💾 전광판 저장</button>
           </div>
@@ -975,6 +990,6 @@
   <script src="/static/suika.js?v=20261123a"></script>
   <script src="/static/omok.js?v=20261122d"></script>
   <script src="/static/memory.js?v=20261127a"></script>
-  <script src="/static/app.js?v=20261211a"></script>
+  <script src="/static/app.js?v=20261211b"></script>
 </body>
 </html>
