@@ -659,11 +659,25 @@
     track.style.color = textColor;
     track.style.fontFamily = fontCss;
     clear(track);
-    const items = [text, text, text];
-    [...items, ...items].forEach((t) => {
-      track.appendChild(el("span", { className: "marquee-item", textContent: t }));
-    });
     bar.classList.remove("hidden");
+
+    const viewport = track.parentElement;
+    const targetWidth = Math.max(viewport ? viewport.clientWidth : 0, 900);
+    const group1 = el("div", { className: "marquee-group" });
+    group1.appendChild(el("span", { className: "marquee-item", textContent: text }));
+    track.appendChild(group1);
+
+    // Repeat items until one half is wider than the viewport so -50% loops seamlessly
+    while (group1.scrollWidth < targetWidth + 160 && group1.children.length < 30) {
+      group1.appendChild(el("span", { className: "marquee-item", textContent: text }));
+    }
+    const group2 = group1.cloneNode(true);
+    track.appendChild(group2);
+
+    const durationSec = Math.max(12, Math.round(group1.scrollWidth / 55));
+    track.style.animation = "none";
+    void track.offsetWidth;
+    track.style.animation = `marqueeScroll ${durationSec}s linear infinite`;
   }
 
   // Home

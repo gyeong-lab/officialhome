@@ -1812,12 +1812,19 @@ html, body {
 }
 
 .marquee-track {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  width: max-content;
   white-space: nowrap;
   will-change: transform;
   color: #9d174d;
   animation: marqueeScroll 24s linear infinite;
+}
+
+.marquee-group {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
 }
 
 .marquee-bar:hover .marquee-track {
