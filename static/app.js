@@ -4490,7 +4490,8 @@
         el("div", { className: "info-box small" }, [
           el("div", { textContent: "📱 Android (Chrome): 우측 상단 ⋮ 메뉴 → '앱 설치' 또는 '홈 화면에 추가'" }),
           el("div", { className: "mt-12", textContent: "🍎 iPhone (Safari): 하단 공유 버튼(⬆️) → '홈 화면에 추가'" }),
-          el("div", { className: "mt-12", textContent: "💻 PC (Chrome / Edge): 주소창 오른쪽 '앱 설치(⊕)' 아이콘 클릭" }),
+          el("div", { className: "mt-12", textContent: "💻 PC (Chrome): 우측 상단 ⋮ → '전송, 저장 및 공유' → '페이지 앱으로 설치...'" }),
+          el("div", { className: "mt-12", textContent: "💻 PC (Edge): 우측 상단 ⋯ → '앱' → '이 사이트를 앱으로 설치'" }),
         ]),
         el("div", { className: "modal-footer-end" }, [
           el("button", { type: "button", className: "btn btn-pink btn-sm", textContent: "확인", onClick: closeModal }),
