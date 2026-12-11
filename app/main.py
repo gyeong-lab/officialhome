@@ -1162,12 +1162,16 @@ def get_soop_vods():
     vod_page_url = f"https://www.sooplive.com/station/{SOOP_NOTICE_STATION_ID}/vod"
     now = time.time()
     if _soop_vod_cache["vods"] and now - _soop_vod_cache["ts"] < 60:
-        return {"vods": _soop_vod_cache["vods"], "vod_page_url": vod_page_url}
+        return {
+            "vods": _soop_vod_cache["vods"],
+            "broadcast_days": _soop_vod_cache.get("broadcast_days", []),
+            "vod_page_url": vod_page_url,
+        }
 
     try:
         items = []
         for ep in ("all", "review"):
-            api_url = f"https://chapi.sooplive.com/api/{SOOP_NOTICE_STATION_ID}/vods/{ep}?page=1&per_page=8"
+            api_url = f"https://chapi.sooplive.com/api/{SOOP_NOTICE_STATION_ID}/vods/{ep}?page=1&per_page=30"
             req = urllib.request.Request(
                 api_url,
                 headers={
@@ -1182,6 +1186,7 @@ def get_soop_vods():
             if items:
                 break
         vods = []
+        broadcast_days = []
         for item in items:
             title_no = item.get("title_no")
             if not title_no:
@@ -1193,24 +1198,52 @@ def get_soop_vods():
             if not thumb.startswith("https://"):
                 thumb = ""
             counts = item.get("count") or {}
+            reg_date_str = str(item.get("reg_date") or "").strip()
+            duration_ms = int(ucc.get("total_file_duration") or 0)
+            started_date = reg_date_str[:10]
+            started_time = reg_date_str[11:16] if len(reg_date_str) >= 16 else ""
+            if reg_date_str:
+                try:
+                    reg_dt = datetime.strptime(reg_date_str[:19], "%Y-%m-%d %H:%M:%S")
+                    start_dt = reg_dt - timedelta(milliseconds=duration_ms) if duration_ms > 0 else reg_dt
+                    started_date = start_dt.strftime("%Y-%m-%d")
+                    started_time = start_dt.strftime("%H:%M")
+                except Exception:
+                    pass
+            title = item.get("title_name") or "(제목 없음)"
+            vod_url = f"https://vod.sooplive.com/player/{title_no}"
             vods.append(
                 {
                     "title_no": title_no,
-                    "title": item.get("title_name") or "(제목 없음)",
-                    "reg_date": item.get("reg_date") or "",
+                    "title": title,
+                    "reg_date": reg_date_str,
+                    "started_date": started_date,
+                    "started_time": started_time,
                     "thumb": thumb,
                     "read_cnt": counts.get("read_cnt", 0),
-                    "url": f"https://vod.sooplive.com/player/{title_no}",
+                    "url": vod_url,
                 }
             )
+            if started_date:
+                broadcast_days.append(
+                    {
+                        "date": started_date,
+                        "start_time": started_time,
+                        "title": title,
+                        "url": vod_url,
+                    }
+                )
         vods.sort(key=lambda v: v["reg_date"], reverse=True)
+        broadcast_days.sort(key=lambda b: f"{b['date']} {b['start_time']}", reverse=True)
         vods = vods[:8]
         _soop_vod_cache["ts"] = now
         _soop_vod_cache["vods"] = vods
-        return {"vods": vods, "vod_page_url": vod_page_url}
+        _soop_vod_cache["broadcast_days"] = broadcast_days
+        return {"vods": vods, "broadcast_days": broadcast_days, "vod_page_url": vod_page_url}
     except Exception:
         return {
             "vods": _soop_vod_cache["vods"],
+            "broadcast_days": _soop_vod_cache.get("broadcast_days", []),
             "vod_page_url": vod_page_url,
             "error": "SOOP 다시보기를 불러오는 중 일시적인 오류가 발생했습니다.",
         }

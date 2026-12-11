@@ -743,6 +743,14 @@
       if (!evByDay[dNum]) evByDay[dNum] = [];
       evByDay[dNum].push(ev);
     });
+    const vodByDay = {};
+    (vodsRes.broadcast_days || []).forEach((b) => {
+      if ((b.date || "").startsWith(ym + "-")) {
+        const dNum = Number(b.date.split("-")[2]);
+        if (!vodByDay[dNum]) vodByDay[dNum] = [];
+        vodByDay[dNum].push(b);
+      }
+    });
 
     evWrap.appendChild(el("div", { className: "mini-cal-header", textContent: `${homeYear}년 ${homeMonth}월` }));
     evWrap.appendChild(
@@ -761,6 +769,7 @@
     }
     for (let d = 1; d <= totalDays; d++) {
       const dayEvs = evByDay[d] || [];
+      const dayVods = vodByDay[d] || [];
       const dots = dayEvs.length
         ? el(
             "div",
@@ -768,15 +777,25 @@
             dayEvs.slice(0, 3).map((ev) => el("span", { className: "mini-cal-dot", style: `background:${ev.color || "#ec4899"}` }))
           )
         : null;
+      const onBadge = dayVods.length
+        ? el("span", {
+            className: "mini-cal-on",
+            textContent: dayVods[0].start_time ? `ON ${dayVods[0].start_time}` : "방송ON",
+          })
+        : null;
+      const tipLines = [
+        ...dayVods.map((v) => `📺 ${v.start_time || ""} 방송 ON · ${v.title}`),
+        ...dayEvs.map((ev) => `📅 ${ev.start_time} ${ev.title}`),
+      ];
       miniGrid.appendChild(
         el(
           "div",
           {
-            className: `mini-cal-day${isCurMonth && d === todayDay ? " today" : ""}`,
-            title: dayEvs.map((ev) => `${ev.start_time} ${ev.title}`).join("\n") || `${ym}-${String(d).padStart(2, "0")}`,
+            className: `mini-cal-day${isCurMonth && d === todayDay ? " today" : ""}${dayVods.length ? " has-vod" : ""}`,
+            title: tipLines.join("\n") || `${ym}-${String(d).padStart(2, "0")}`,
             onClick: () => switchPage("calendar"),
           },
-          [el("span", { textContent: String(d) }), dots]
+          [el("span", { textContent: String(d) }), onBadge, dots]
         )
       );
     }

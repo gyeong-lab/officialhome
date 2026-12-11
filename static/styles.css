@@ -1187,6 +1187,21 @@ input[type="color"] {
   height: 6px;
   border-radius: 999px;
 }
+.mini-cal-on {
+  font-size: 0.58rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #047857;
+  background: #d1fae5;
+  border-radius: 999px;
+  padding: 1px 4px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.mini-cal-day.today .mini-cal-on {
+  color: #ffffff;
+  background: rgba(16, 185, 129, 0.9);
+}
 
 /* Emoticons */
 .inline-sticker-img {
