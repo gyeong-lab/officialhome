@@ -9,21 +9,21 @@
       label: "💃 시그니처 댄스형",
       desc: "화려한 리액션과 퍼포먼스로 별풍선 수익을 극대화하는 스타일",
       tags: ["리액션 +8", "별풍선 보너스"],
-      base: { dance: 48, talk: 36, charm: 44, mental: 64 },
+      base: { dance: 52, talk: 40, charm: 48, gameSkill: 40 },
     },
     {
       id: "talk",
       label: "💬 소통 여왕형",
       desc: "재치 있는 입담과 드립으로 시청자 유입과 고정 팬을 모으는 스타일",
       tags: ["입담 +8", "시청자 보너스"],
-      base: { dance: 36, talk: 48, charm: 44, mental: 64 },
+      base: { dance: 40, talk: 52, charm: 48, gameSkill: 40 },
     },
     {
       id: "game",
       label: "🎮 예능·합방형",
-      desc: "단단한 멘탈과 합방 케미로 대형 크루와 장기전을 노리는 스타일",
-      tags: ["멘탈 +8", "합방 보너스"],
-      base: { dance: 40, talk: 44, charm: 38, mental: 70 },
+      desc: "뛰어난 게임실력과 합방 케미로 대형 크루와 장기전을 노리는 스타일",
+      tags: ["게임실력 +8", "합방 보너스"],
+      base: { dance: 42, talk: 46, charm: 40, gameSkill: 56 },
     },
   ];
 
@@ -31,7 +31,7 @@
     { id: "dance", label: "리액션", icon: "💃", color: "#ec4899", max: 120 },
     { id: "talk", label: "입담", icon: "💬", color: "#8b5cf6", max: 120 },
     { id: "charm", label: "매력", icon: "✨", color: "#f59e0b", max: 120 },
-    { id: "mental", label: "멘탈", icon: "🧠", color: "#10b981", max: 100 },
+    { id: "gameSkill", label: "게임실력", icon: "🎮", color: "#10b981", max: 120 },
   ];
 
   const UPGRADES = [
@@ -42,8 +42,7 @@
       charm: 8,
       dance: 0,
       viewers: 140,
-      mental: -4,
-      msg: "피부과 & 쁘띠 시술 대성공! 캠빨이 미쳤습니다 (매력 +8, 시청자 +140명, 멘탈 -4)",
+      msg: "피부과 & 쁘띠 시술 대성공! 캠빨이 미쳤습니다 (매력 +8, 시청자 +140명)",
     },
     {
       id: "surgery",
@@ -52,8 +51,7 @@
       charm: 18,
       dance: 2,
       viewers: 380,
-      mental: -10,
-      msg: "성형 대성공! 레전드 비주얼로 커뮤니티가 뒤집어졌습니다 (매력 +18, 시청자 +380명, 멘탈 -10)",
+      msg: "성형 대성공! 레전드 비주얼로 커뮤니티가 뒤집어졌습니다 (매력 +18, 시청자 +380명)",
     },
     {
       id: "remodel",
@@ -62,20 +60,19 @@
       charm: 32,
       dance: 6,
       viewers: 850,
-      mental: -14,
-      msg: "여신 강림! 풀페이스 리모델링으로 플랫폼 대표 미녀 등극 (매력 +32, 리액션 +6, 시청자 +850명, 멘탈 -14)",
+      msg: "여신 강림! 풀페이스 리모델링으로 플랫폼 대표 미녀 등극 (매력 +32, 리액션 +6, 시청자 +850명)",
     },
   ];
 
   const SHOP_CATALOG = [
     { id: "ringlight", icon: "💡", name: "프로 링라이트 세트", stat: "charm", boost: 3, price: 3000000, desc: "매력 +3 상승" },
     { id: "mic", icon: "🎙️", name: "스튜디오 콘덴서 마이크", stat: "talk", boost: 3, price: 4500000, desc: "입담 +3 상승" },
-    { id: "scooter", icon: "🛴", name: "전동 킥보드", stat: "mental", boost: 5, price: 7000000, desc: "멘탈 +5 상승" },
+    { id: "pc", icon: "🖥️", name: "커스텀 하이엔드 게이밍 PC", stat: "gameSkill", boost: 5, price: 7000000, desc: "게임실력 +5 상승" },
     { id: "camera", icon: "📷", name: "4K 미러리스 캠 세팅", stat: "charm", boost: 5, price: 15000000, desc: "매력 +5 상승" },
     { id: "bag", icon: "👜", name: "한정판 명품 미니백", stat: "charm", boost: 7, price: 32000000, desc: "매력 +7 상승" },
     { id: "studio", icon: "🪞", name: "방음 댄스 스튜디오", stat: "dance", boost: 7, price: 55000000, desc: "리액션 +7 상승" },
     { id: "car", icon: "🚙", name: "드림 오픈카", stat: "charm", boost: 10, price: 180000000, desc: "매력 +10 상승" },
-    { id: "officetel", icon: "🏢", name: "강남 방송 오피스텔", stat: "mental", boost: 12, price: 650000000, desc: "멘탈 +12 상승" },
+    { id: "officetel", icon: "🏢", name: "강남 방송 오피스텔", stat: "gameSkill", boost: 12, price: 650000000, desc: "게임실력 +12 상승" },
     { id: "villa", icon: "🏝️", name: "한강뷰 펜트하우스", stat: "dance", boost: 14, price: 2500000000, desc: "리액션 +14 상승" },
   ];
 
@@ -84,8 +81,8 @@
       title: "🎬 숏츠/클립 알고리즘 떡상!",
       desc: "어제 춘 시그니처 댄스 클립이 알고리즘을 타기 시작했습니다!",
       choices: [
-        { label: "🔥 바로 후속 릴스/쇼츠 3연타 올리기", fx: (g) => { g.viewers += Math.round(180 + g.charm * 4); g.balloons += 140000; g.money += 140000 * 70; g.mental -= 8; return "알고리즘 연타 성공! 신규 유입이 폭발했습니다 (+시청자, +140,000개, 멘탈 -8)"; } },
-        { label: "💬 생방에서 팬들과 함께 리액션 보기", fx: (g) => { g.viewers += Math.round(110 + g.talk * 3); g.talk += 4; g.mental += 4; return "따뜻한 소통으로 팬심이 단단해졌습니다 (입담 +4, 멘탈 +4)"; } },
+        { label: "🔥 바로 후속 릴스/쇼츠 3연타 올리기", fx: (g) => { g.viewers += Math.round(180 + g.charm * 4); g.balloons += 140000; g.money += 140000 * 70; return "알고리즘 연타 성공! 신규 유입이 폭발했습니다 (+시청자, +140,000개)"; } },
+        { label: "💬 생방에서 팬들과 함께 리액션 보기", fx: (g) => { g.viewers += Math.round(110 + g.talk * 3); g.talk += 4; return "따뜻한 소통으로 팬심이 단단해졌습니다 (입담 +4)"; } },
       ],
     },
     {
@@ -95,7 +92,7 @@
         { label: "💃 자신 있게 시그니처 풀세트로 승부", fx: (g) => {
           const ok = (g.dance + g.charm + Math.random() * 40) >= 65;
           if (ok) { g.viewers += 420; g.balloons += 320000; g.money += 320000 * 70; g.crew = "온나인"; return "대성공! 온나인 멤버들과 케미 폭발 (+시청자 420, +320,000개)!"; }
-          g.mental -= 10; g.dance += 5; return "긴장해서 살짝 삐끗했지만 좋은 경험을 쌓았습니다 (리액션 +5, 멘탈 -10)";
+          g.dance += 5; return "긴장해서 살짝 삐끗했지만 좋은 경험을 쌓았습니다 (리액션 +5)";
         } },
         { label: "🗣️ 재치 있는 입담으로 분위기 잡기", fx: (g) => {
           g.viewers += 220; g.talk += 6; g.balloons += 120000; g.money += 120000 * 70; return "예능감으로 분량을 뽑아냈습니다! (입담 +6, +120,000개)";
@@ -106,7 +103,7 @@
       title: "💖 큰손 열혈팬 등장!",
       desc: "닉네임부터 심상치 않은 팬이 시그니처를 연속으로 쏘기 시작했습니다.",
       choices: [
-        { label: "🎉 리액션 혼을 갈아 넣어 춤추기", fx: (g) => { const gain = (2500 + g.dance * 45) * 100; g.balloons += gain; g.money += gain * 70; g.mental -= 12; g.dance += 3; return `역대급 텐션! 별풍선 +${gain.toLocaleString()}개 달성 (멘탈 -12)`; } },
+        { label: "🎉 리액션 혼을 갈아 넣어 춤추기", fx: (g) => { const gain = (2500 + g.dance * 45) * 100; g.balloons += gain; g.money += gain * 70; g.dance += 3; return `역대급 텐션! 별풍선 +${gain.toLocaleString()}개 달성`; } },
         { label: "💌 진심 어린 영상 방셀 & 프사, 배너 만들기", fx: (g) => { g.balloons += 160000; g.money += 160000 * 70; g.viewers += 160; g.charm += 4; return "정성 가득 영상 방셀 & 프사·배너 선물로 장기 충성 열혈팬이 되었습니다! (+160,000개, 매력 +4)"; } },
       ],
     },
@@ -114,8 +111,8 @@
       title: "😈 악플러 도배 & 억까 발생",
       desc: "방송 중 갑자기 어그로 채팅이 몰려와 분위기가 어수선해졌습니다.",
       choices: [
-        { label: "🛡️ 매니저 블랙 처리 후 쿨하게 넘기기", fx: (g) => { g.mental += 5; g.talk += 3; return "의연한 대처에 팬들이 박수를 보냈습니다! (멘탈 +5, 입담 +3)"; } },
-        { label: "😤 참지 않고 사이다 일침 날리기", fx: (g) => { g.viewers += 140; g.mental -= 8; g.talk += 5; return "사이다 클립이 화제가 됐지만 조금 지쳤습니다 (입담 +5, 멘탈 -8)"; } },
+        { label: "🛡️ 매니저 블랙 처리 후 쿨하게 넘기기", fx: (g) => { g.talk += 3; return "의연한 대처에 팬들이 박수를 보냈습니다! (입담 +3)"; } },
+        { label: "😤 참지 않고 사이다 일침 날리기", fx: (g) => { g.viewers += 140; g.talk += 5; return "사이다 클립이 화제가 됐습니다! (입담 +5, 시청자 +140)"; } },
       ],
     },
     {
@@ -123,31 +120,31 @@
       desc: "오랜 팬들을 위해 특별한 이벤트를 열자는 의견이 나왔습니다.",
       choices: [
         { label: "🎀 포토카드 & 굿즈 풀세트 제작", fx: (g) => { g.charm += 6; g.viewers += 210; g.balloons += 180000; g.money += 180000 * 70; return "팬들 만족도 200%! 단골 시청자가 크게 늘었습니다 (+180,000개)"; } },
-        { label: "🍗 치킨 기프티콘 100마리 쏘기", fx: (g) => { g.mental += 8; g.viewers += 260; return "통 큰 역조공으로 커뮤니티 민심 떡상! (+시청자 260, 멘탈 +8)"; } },
+        { label: "🍗 치킨 기프티콘 100마리 쏘기", fx: (g) => { g.gameSkill += 4; g.viewers += 260; return "통 큰 역조공으로 커뮤니티 민심 떡상! (+시청자 260, 게임실력 +4)"; } },
       ],
     },
     {
       title: "😤 방셀 누락 & 지각 항의 폭주!",
       desc: "밀린 영상 방셀이 누락됐다거나 너무 늦었다는 팬들의 항의 글이 올라왔습니다!",
       choices: [
-        { label: "🎬 밤새서 밀린 방셀 풀영상 + 사과 공지 올리기", fx: (g) => { g.mental -= 10; g.viewers += 160; g.charm += 4; return "진정성 있는 야근 방셀로 민심을 회복했습니다! (매력 +4, 시청자 +160, 멘탈 -10)"; } },
-        { label: "☕ 늦은 대신 사비로 커피 기프티콘 역조공하기", fx: (g) => { g.money = Math.max(0, g.money - 500000); g.mental += 4; g.viewers += 220; return "통 큰 커피 역조공으로 원성이 환호로 바뀌었습니다! (보유자금 -50만 원, 시청자 +220, 멘탈 +4)"; } },
+        { label: "🎬 밤새서 밀린 방셀 풀영상 + 사과 공지 올리기", fx: (g) => { g.viewers += 160; g.charm += 4; return "진정성 있는 야근 방셀로 민심을 회복했습니다! (매력 +4, 시청자 +160)"; } },
+        { label: "☕ 늦은 대신 사비로 커피 기프티콘 역조공하기", fx: (g) => { g.money = Math.max(0, g.money - 500000); g.viewers += 220; return "통 큰 커피 역조공으로 원성이 환호로 바뀌었습니다! (보유자금 -50만 원, 시청자 +220)"; } },
       ],
     },
     {
       title: "🎂 스트리머 생일 축하 방송!",
       desc: "오늘은 기다리던 생일! 방송 시작부터 축하 도네와 별풍선이 쏟아집니다.",
       choices: [
-        { label: "🎉 생일 기념 리액션 풀코스 & 케이크 먹방", fx: (g) => { const gain = (2200 + g.charm * 35) * 100; g.balloons += gain; g.money += gain * 70; g.viewers += 240; g.mental += 6; return `최고의 생일 파티! 별풍선 +${gain.toLocaleString()}개 달성 (시청자 +240, 멘탈 +6)`; } },
-        { label: "💌 팬들과 도란도란 생일 Q&A + 손편지 낭독", fx: (g) => { g.balloons += 150000; g.money += 150000 * 70; g.talk += 5; g.mental += 12; return "감동적인 생일 방송으로 팬심이 깊어졌습니다! (+150,000개, 입담 +5, 멘탈 +12)"; } },
+        { label: "🎉 생일 기념 리액션 풀코스 & 케이크 먹방", fx: (g) => { const gain = (2200 + g.charm * 35) * 100; g.balloons += gain; g.money += gain * 70; g.viewers += 240; return `최고의 생일 파티! 별풍선 +${gain.toLocaleString()}개 달성 (시청자 +240)`; } },
+        { label: "💌 팬들과 도란도란 생일 Q&A + 손편지 낭독", fx: (g) => { g.balloons += 150000; g.money += 150000 * 70; g.talk += 5; return "감동적인 생일 방송으로 팬심이 깊어졌습니다! (+150,000개, 입담 +5)"; } },
       ],
     },
     {
       title: "🚨 커뮤 인기글 박제! 해명방송 긴급 편성",
       desc: "어디 커뮤니티에 어제 방송 장면이 왜곡돼서 인기글로 올라갔습니다! 빨리 입장을 밝혀야 해요.",
       choices: [
-        { label: "🎙️ 풀영상 타임라인 까고 정면 돌파 해명방송 켜기", fx: (g) => { g.viewers += 300; g.talk += 6; g.mental -= 12; return "팩트로 깔끔하게 종결! 오히려 신규 유입이 폭발했습니다 (입담 +6, 시청자 +300, 멘탈 -12)"; } },
-        { label: "🙇‍♀️ 진심 어린 사과문 + 매니저 공지로 쿨하게 정리하기", fx: (g) => { g.mental += 4; g.charm += 3; g.viewers += 120; return "빠른 대처로 논란이 훈훈하게 마무리됐습니다 (매력 +3, 시청자 +120, 멘탈 +4)"; } },
+        { label: "🎙️ 풀영상 타임라인 까고 정면 돌파 해명방송 켜기", fx: (g) => { g.viewers += 300; g.talk += 6; return "팩트로 깔끔하게 종결! 오히려 신규 유입이 폭발했습니다 (입담 +6, 시청자 +300)"; } },
+        { label: "🙇‍♀️ 진심 어린 사과문 + 매니저 공지로 쿨하게 정리하기", fx: (g) => { g.charm += 3; g.viewers += 120; return "빠른 대처로 논란이 훈훈하게 마무리됐습니다 (매력 +3, 시청자 +120)"; } },
       ],
     },
   ];
@@ -164,8 +161,7 @@
             g.balloons += gain;
             g.money += gain * 70;
             g.viewers += 280 + annivYear * 50;
-            g.mental -= 10;
-            return `${annivYear}주년 레전드 방송 대성공! (+${gain.toLocaleString()}개, 시청자 +${280 + annivYear * 50}명, 멘탈 -10)`;
+            return `${annivYear}주년 레전드 방송 대성공! (+${gain.toLocaleString()}개, 시청자 +${280 + annivYear * 50}명)`;
           },
         },
         {
@@ -175,8 +171,7 @@
             g.money += 180000 * 70;
             g.talk += 5;
             g.charm += 4;
-            g.mental += 10;
-            return `눈물과 감동의 ${annivYear}주년! (+180,000개, 입담 +5, 매력 +4, 멘탈 +10)`;
+            return `눈물과 감동의 ${annivYear}주년! (+180,000개, 입담 +5, 매력 +4)`;
           },
         },
       ],
@@ -197,8 +192,7 @@
             g.balloons += gain;
             g.money += gain * 70;
             g.viewers += 320;
-            g.mental -= 14;
-            return `${targetCrew} 일일 용병 레전드 활약! 엑셀 정산 +${gain.toLocaleString()}개 (시청자 +320, 멘탈 -14)`;
+            return `${targetCrew} 일일 용병 레전드 활약! 엑셀 정산 +${gain.toLocaleString()}개 (시청자 +320)`;
           },
         },
         {
@@ -208,8 +202,7 @@
             g.money += 150000 * 70;
             g.talk += 5;
             g.viewers += 180;
-            g.mental -= 6;
-            return `${targetCrew} 용병 방송 무사 완료! (+150,000개, 입담 +5, 시청자 +180, 멘탈 -6)`;
+            return `${targetCrew} 용병 방송 무사 완료! (+150,000개, 입담 +5, 시청자 +180)`;
           },
         },
       ],
@@ -415,7 +408,7 @@
   }
 
   function calcScore(g) {
-    const statSum = g.dance + g.talk + g.charm + g.mental;
+    const statSum = g.dance + g.talk + g.charm + g.gameSkill;
     return Math.round(g.peakViewers * 4 + g.balloons * 0.0025 + g.awards * 3000 + statSum * 25);
   }
 
@@ -428,7 +421,7 @@
   }
 
   function calcOvr(g) {
-    return Math.min(99, Math.max(30, Math.round(((g.dance || 0) + (g.talk || 0) + (g.charm || 0) + (g.mental || 0)) / 4)));
+    return Math.min(99, Math.max(30, Math.round(((g.dance || 0) + (g.talk || 0) + (g.charm || 0) + (g.gameSkill || 0)) / 4)));
   }
 
   function startNewCareerFromWizard() {
@@ -449,7 +442,7 @@
       dance: cMeta.base.dance,
       talk: cMeta.base.talk,
       charm: cMeta.base.charm,
-      mental: cMeta.base.mental,
+      gameSkill: cMeta.base.gameSkill,
     });
 
     game = {
@@ -464,7 +457,7 @@
       dance: cMeta.base.dance,
       talk: cMeta.base.talk,
       charm: cMeta.base.charm,
-      mental: cMeta.base.mental,
+      gameSkill: cMeta.base.gameSkill,
       viewers: 18,
       peakViewers: 18,
       peakOvr: initOvr,
@@ -496,7 +489,7 @@
         dance: cMeta.base.dance,
         talk: cMeta.base.talk,
         charm: cMeta.base.charm,
-        mental: cMeta.base.mental,
+        gameSkill: cMeta.base.gameSkill,
         balloons: 0,
         money: 0,
         awards: 0,
@@ -551,9 +544,9 @@
         "합방에서 존재감 확실하네 신규 유입 엄청 들어온다!",
         "아 합방 텐션 개웃기네 ㅋㅋㅋㅋ 클립 각이다",
       ],
-      rest: [
-        "푹 쉬고 와요!! 건강 챙기면서 오래 방송하자 💖",
-        "휴방 공지 착실하게 올리는 거 호감이네 푹 쉬다 와",
+      game: [
+        "와 피지컬 미쳤다 ㄷㄷ 티어 바로 떡상하겠는데??",
+        "솔랭 캐리력 실화냐 ㅋㅋㅋ 게임 방송도 개재밌네 🎮",
       ],
       upgrade: [
         "헐 비주얼 업그레이드 실화?? 분위기 확 달라져서 더 예뻐짐 ㄷㄷ",
@@ -608,8 +601,7 @@
       game.balloons += bal;
       game.money += bal * 70;
       game.viewers += Math.round(25 + game.charm * 0.9);
-      game.mental = clamp(game.mental - 10, 0, 100);
-      addLog(`💃 시그니처 댄스 방송! 리액션 +${gain}, 별풍선 +${bal.toLocaleString()}개 (멘탈 -10)`);
+      addLog(`💃 시그니처 댄스 방송! 리액션 +${gain}, 별풍선 +${bal.toLocaleString()}개`);
       pushChatReaction("dance");
     } else if (actionId === "talk") {
       const gain = focusBonus("talk", Math.round((5 + Math.random() * 4) * talkMult));
@@ -619,53 +611,47 @@
       game.viewers += vGain;
       game.balloons += bal;
       game.money += bal * 70;
-      game.mental = clamp(game.mental - 7, 0, 100);
       addLog(`💬 소통 방송! 입담 +${gain}, 시청자 +${vGain}명, 별풍선 +${bal.toLocaleString()}개`);
       pushChatReaction("talk");
     } else if (actionId === "charm") {
       const gain = focusBonus("charm", Math.round(5 + Math.random() * 4));
       game.charm = clamp(game.charm + gain, 0, 120);
-      game.mental = clamp(game.mental + 6, 0, 100);
       game.viewers += Math.round(20 + game.charm * 0.8);
-      addLog(`✨ 캠 세팅 & 비주얼 관리! 매력 +${gain}, 멘탈 +6`);
+      addLog(`✨ 캠 세팅 & 비주얼 관리! 매력 +${gain}`);
       pushChatReaction("charm");
     } else if (actionId === "collab") {
-      const chance = clamp(0.45 + (game.talk + game.charm) / 300 + (game.conceptId === "game" ? 0.12 : 0), 0.35, 0.9);
+      const chance = clamp(0.45 + (game.talk + game.charm + game.gameSkill) / 360 + (game.conceptId === "game" ? 0.12 : 0), 0.35, 0.9);
       if (Math.random() < chance) {
         const vGain = Math.round((140 + game.viewers * 0.18) * gameMult);
         const bal = Math.round((900 + game.dance * 20 + game.viewers * 1.6) * gameMult * 100);
         game.viewers += vGain;
         game.balloons += bal;
         game.money += bal * 70;
-        game.mental = clamp(game.mental - 14, 0, 100);
         addLog(`🤝 대형 합방 대성공! 시청자 +${vGain}명, 별풍선 +${bal.toLocaleString()}개!`);
       } else {
-        game.mental = clamp(game.mental - 16, 0, 100);
         game.talk = clamp(game.talk + 3, 0, 120);
-        addLog("😅 합방에서 조금 묻혔지만 경험치를 얻었습니다 (입담 +3, 멘탈 -16)");
+        addLog("😅 합방에서 조금 묻혔지만 경험치를 얻었습니다 (입담 +3)");
       }
       pushChatReaction("collab");
-    } else if (actionId === "rest") {
-      const rec = focusBonus("mental", 26 + Math.round(Math.random() * 8));
-      game.mental = clamp(game.mental + rec, 0, 100);
-      addLog(`🛌 달콤한 휴방 & 멘탈 케어! 멘탈 +${rec}`);
-      pushChatReaction("rest");
+    } else if (actionId === "game") {
+      const gain = focusBonus("gameSkill", Math.round((6 + Math.random() * 4) * gameMult));
+      const bal = Math.round((160 + game.gameSkill * 14 + game.viewers * 0.8) * gameMult * 100);
+      game.gameSkill = clamp(game.gameSkill + gain, 0, 120);
+      game.balloons += bal;
+      game.money += bal * 70;
+      game.viewers += Math.round(30 + game.gameSkill * 0.8);
+      addLog(`🎮 솔랭 & 게임 실력 연마! 게임실력 +${gain}, 별풍선 +${bal.toLocaleString()}개`);
+      pushChatReaction("game");
     } else if (actionId === "upgrade" && upgradeMeta) {
       if (game.balloons < upgradeMeta.cost) return;
       game.balloons -= upgradeMeta.cost;
       game.charm = clamp(game.charm + upgradeMeta.charm, 0, 120);
       game.dance = clamp(game.dance + upgradeMeta.dance, 0, 120);
       game.viewers += upgradeMeta.viewers;
-      game.mental = clamp(game.mental + upgradeMeta.mental, 0, 100);
       game.upgradeCount += 1;
       game.pendingUpgrade = false;
       addLog(`💉 ${upgradeMeta.msg}`);
       pushChatReaction("upgrade");
-    }
-
-    if (game.mental <= 15) {
-      game.viewers = Math.max(10, Math.round(game.viewers * 0.85));
-      addLog("⚠️ 번아웃이 와서 시청자가 일부 이탈했습니다! 휴방으로 멘탈을 챙기세요.");
     }
 
     if (game.half === 2 && game.year >= 4) {
@@ -755,7 +741,7 @@
         danceDelta: game.dance - snap.dance,
         talkDelta: game.talk - snap.talk,
         charmDelta: game.charm - snap.charm,
-        mentalDelta: game.mental - snap.mental,
+        gameSkillDelta: game.gameSkill - snap.gameSkill,
         awardsGained: game.awards - snap.awards,
         crewRank: yearCrewRank,
       };
@@ -770,7 +756,7 @@
         dance: game.dance,
         talk: game.talk,
         charm: game.charm,
-        mental: game.mental,
+        gameSkill: game.gameSkill,
         balloons: game.balloons,
         money: game.money,
         awards: game.awards,
@@ -785,7 +771,6 @@
     const ch = game.pendingEvent.choices[choiceIdx];
     if (ch) {
       const msg = ch.fx(game);
-      game.mental = clamp(game.mental, 0, 100);
       game.peakViewers = Math.max(game.peakViewers, game.viewers);
       const curOvr = calcOvr(game);
       if (curOvr > game.peakOvr) {
@@ -804,7 +789,7 @@
     const item = (game.shopItems || []).find((x) => x.id === itemId);
     if (!item || game.money < item.price) return;
     game.money -= item.price;
-    const maxVal = item.stat === "mental" ? 100 : 120;
+    const maxVal = 120;
     game[item.stat] = clamp((game[item.stat] || 0) + item.boost, 0, maxVal);
     game.shopBoughtThisSeason = true;
     game.ownedItems.push(item);
@@ -1295,7 +1280,7 @@
       const endYr = startYr + game.year - 1;
       const conceptShort = game.conceptId === "dance" ? "DANCE" : game.conceptId === "talk" ? "TALK" : "GAME";
       const rankNum = game.resultSaved ? game.resultSaved.rank : "-";
-      const statTotal = game.dance + game.talk + game.charm + game.mental;
+      const statTotal = game.dance + game.talk + game.charm + game.gameSkill;
 
       const trophyIcons = [
         ...Array(game.awards).fill("🏆"),
@@ -1466,9 +1451,9 @@
             <div class="sk-stat-tile-delta">${s.charmDelta >= 0 ? `+${s.charmDelta}` : s.charmDelta}</div>
           </div>
           <div class="sk-stat-tile">
-            <div class="sk-stat-tile-lbl">멘탈</div>
-            <div class="sk-stat-tile-val">${game.mental}</div>
-            <div class="sk-stat-tile-delta">${s.mentalDelta >= 0 ? `+${s.mentalDelta}` : s.mentalDelta}</div>
+            <div class="sk-stat-tile-lbl">게임실력</div>
+            <div class="sk-stat-tile-val">${game.gameSkill}</div>
+            <div class="sk-stat-tile-delta">${s.gameSkillDelta >= 0 ? `+${s.gameSkillDelta}` : s.gameSkillDelta}</div>
           </div>
         </div>
 
@@ -1584,11 +1569,11 @@
           </div>
         `;
         [
-          { id: "dance", icon: "💃", bg: "#fdf2f8", title: "시그니처 댄스 연습", sub: "리액션 성장 · 별풍선 수익 중심 · 멘탈 -10" },
-          { id: "talk", icon: "💬", bg: "#f5f3ff", title: "소통/노가리 방송", sub: "입담 성장 · 시청자 유입 중심 · 멘탈 -7" },
-          { id: "charm", icon: "✨", bg: "#fffbeb", title: "캠 & 비주얼 관리", sub: "매력 성장 · 시청자 유입 · 멘탈 +6" },
-          { id: "collab", icon: "🤝", bg: "#eff6ff", title: "대형 크루 합방 도전", sub: "성공 시 별풍선·시청자 대박 · 멘탈 -14" },
-          { id: "rest", icon: "🛌", bg: "#ecfdf5", title: "휴방 & 멘탈 케어", sub: "멘탈 대폭 회복 · 번아웃 방지" },
+          { id: "dance", icon: "💃", bg: "#fdf2f8", title: "시그니처 댄스 연습", sub: "리액션 성장 · 별풍선 수익 중심" },
+          { id: "talk", icon: "💬", bg: "#f5f3ff", title: "소통/노가리 방송", sub: "입담 성장 · 시청자 유입 중심" },
+          { id: "charm", icon: "✨", bg: "#fffbeb", title: "캠 & 비주얼 관리", sub: "매력 성장 · 시청자 유입" },
+          { id: "collab", icon: "🤝", bg: "#eff6ff", title: "대형 크루 합방 도전", sub: "성공 시 별풍선·시청자 대박" },
+          { id: "game", icon: "🎮", bg: "#ecfdf5", title: "솔랭 & 게임 실력 연마", sub: "게임실력 성장 · 합방 성공률 상승" },
         ].forEach((a) => {
           const row = document.createElement("button");
           row.type = "button";
