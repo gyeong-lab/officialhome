@@ -209,6 +209,35 @@
     };
   }
 
+  function buildCrewOfferEvent() {
+    const crews = ["온나인", "블랙라벨 크루", "로얄 엑셀", "스타즈 크루"];
+    const targetCrew = crews[Math.floor(Math.random() * crews.length)];
+    return {
+      title: `🏢 ${targetCrew} 정식 입사 제안!`,
+      desc: `${targetCrew} 대표에게 정식 크루 멤버 영입 제안이 왔습니다! 입사 시 엑셀 직급전과 크루 합방에 고정 참여할 수 있습니다.`,
+      choices: [
+        {
+          label: `🤝 ${targetCrew} 정식 입사 수락! (계약금 +200,000개 · 직급전 합류)`,
+          fx: (g) => {
+            g.crew = targetCrew;
+            g.crewRank = "🎀 시녀";
+            g.balloons += 200000;
+            g.money += 200000 * 70;
+            g.viewers += 350;
+            return `${targetCrew} 정식 멤버 합류!! 계약금 +200,000개 및 시청자 +350명 유입!`;
+          },
+        },
+        {
+          label: "🙅‍♀️ 지금은 개인 방송에 집중하기 (입사 거절)",
+          fx: (g) => {
+            g.viewers += 60;
+            return "제안을 정중히 거절하고 개인 방송 팬덤을 다졌습니다 (+시청자 60)";
+          },
+        },
+      ],
+    };
+  }
+
   function calcCrewRank(g, seasonBal) {
     const power = seasonBal / 10000 + g.dance * 1.4 + g.charm * 1.3 + g.viewers * 0.08;
     if (power >= 320) return "👑 여왕";
@@ -730,15 +759,19 @@
       badges: [...game.turnBadges],
     });
 
+    const noCrew = game.crew === "개인 방송" || game.crew === "신인 크루";
     if (game.half === 1) {
-      const noCrew = game.crew === "개인 방송" || game.crew === "신인 크루";
-      if (game.year === 2 || game.year === 3 || (game.year >= 4 && Math.random() < 0.35)) {
+      if (noCrew && (game.viewers >= 120 || game.year >= 2) && Math.random() < 0.42) {
+        game.pendingEvent = buildCrewOfferEvent();
+      } else if (game.year === 2 || game.year === 3 || (game.year >= 4 && Math.random() < 0.35)) {
         game.pendingEvent = buildAnniversaryEvent(game.year - 1);
-      } else if (noCrew && Math.random() < 0.45) {
+      } else if (noCrew && Math.random() < 0.35) {
         game.pendingEvent = buildMercenaryEvent();
-      } else if (Math.random() < 0.48) {
+      } else if (Math.random() < 0.5) {
         game.pendingEvent = EVENTS[Math.floor(Math.random() * EVENTS.length)];
       }
+    } else if (noCrew && game.year >= 2 && Math.random() < 0.4) {
+      game.pendingEvent = buildCrewOfferEvent();
     }
 
     if (game.half < TURNS_PER_YEAR) {
@@ -1338,6 +1371,9 @@
         "파트너 BJ": "✨",
         "메이저 크루": "🏢",
         "온나인": "🏢",
+        "블랙라벨 크루": "🖤",
+        "로얄 엑셀": "👑",
+        "스타즈 크루": "🌟",
         "베스트 BJ": "💎",
         "SOOP 대상 후보": "🌟",
         "SOOP 대상": "🏆",
