@@ -420,6 +420,7 @@
       pendingEvent: null,
       pendingBroadcast: false,
       pendingUpgrade: false,
+      pendingCrewMove: false,
       upgradeCount: 0,
       finished: false,
       resultSaved: null,
@@ -653,6 +654,48 @@
     if (game.half === 1) {
       if (noCrew && (game.viewers >= 120 || game.year >= 2) && Math.random() < 0.42) {
         game.pendingEvent = buildCrewOfferEvent();
+      } else if (!noCrew && game.year >= 3 && Math.random() < 0.22) {
+        const otherCrews = ["온나인", "메이저 크루", "스타즈 크루"].filter((c) => c !== game.crew);
+        const nextCrew = otherCrews[Math.floor(Math.random() * otherCrews.length)] || "메이저 크루";
+        game.pendingEvent = {
+          title: `🔄 ${game.crew} 재계약 · 이적 시즌!`,
+          desc: `현재 ${game.crew}에서 활동 중입니다. 타 크루 스카우트 제의도 들어왔는데, 앞으로의 진로를 선택할까요?`,
+          choices: [
+            {
+              label: `🔄 ${nextCrew}로 전격 이적하기 (이적료 +180,000개)`,
+              fx: (g) => {
+                const old = g.crew;
+                g.crew = nextCrew;
+                g.crewRank = "🎀 시녀";
+                g.balloons += 180000;
+                g.money += 180000 * 70;
+                g.viewers += 220;
+                return `${old} → ${nextCrew} 전격 이적! (+180,000개, 시청자 +220명)`;
+              },
+            },
+            {
+              label: `🎓 ${game.crew} 명예 졸업하고 개인 방송 복귀하기 (+150,000개)`,
+              fx: (g) => {
+                const old = g.crew;
+                g.crew = "개인 방송";
+                g.crewRank = "";
+                g.balloons += 150000;
+                g.money += 150000 * 70;
+                g.viewers += 180;
+                return `${old} 명예 졸업! 개인 방송으로 홀로서기를 시작합니다 (+150,000개, 시청자 +180명)`;
+              },
+            },
+            {
+              label: `🤝 ${game.crew} 잔류하고 의리 지키기 (+100,000개)`,
+              fx: (g) => {
+                g.balloons += 100000;
+                g.money += 100000 * 70;
+                g.charm += 3;
+                return `${game.crew} 잔류 결정! 팬들의 호감도가 상승했습니다 (+100,000개, 매력 +3)`;
+              },
+            },
+          ],
+        };
       } else if (game.year === 2 || game.year === 3 || (game.year >= 4 && Math.random() < 0.35)) {
         game.pendingEvent = buildAnniversaryEvent(game.year - 1);
       } else if (noCrew && Math.random() < 0.35) {
@@ -1510,6 +1553,65 @@
         chWrap.appendChild(backBtn);
         upgBox.appendChild(chWrap);
         dash.appendChild(upgBox);
+      } else if (game.pendingCrewMove) {
+        const cmBox = document.createElement("div");
+        cmBox.className = "sk-dash-card";
+        cmBox.innerHTML = `<h4>🏢 크루 진로 결정 (${game.crew})</h4><p class="small muted">현재 소속 크루를 명예 졸업하거나, 다른 크루로 이적할 수 있습니다.</p>`;
+        const chWrap = document.createElement("div");
+        chWrap.className = "form-stack mt-12";
+
+        const gradBtn = document.createElement("button");
+        gradBtn.type = "button";
+        gradBtn.className = "btn btn-pink btn-sm";
+        gradBtn.textContent = `🎓 ${game.crew} 명예 졸업 (개인 방송 복귀 · +150,000개)`;
+        gradBtn.addEventListener("click", () => {
+          const old = game.crew;
+          game.crew = "개인 방송";
+          game.crewRank = "";
+          game.balloons += 150000;
+          game.money += 150000 * 70;
+          game.viewers += 180;
+          game.pendingCrewMove = false;
+          pushChatReaction("event");
+          addLog(`🎓 ${old} 명예 졸업! 개인 방송으로 복귀했습니다 (+150,000개)`);
+          renderStage();
+        });
+        chWrap.appendChild(gradBtn);
+
+        ["온나인", "메이저 크루", "스타즈 크루"]
+          .filter((c) => c !== game.crew)
+          .forEach((nextCrew) => {
+            const trBtn = document.createElement("button");
+            trBtn.type = "button";
+            trBtn.className = "btn btn-outline btn-sm";
+            trBtn.textContent = `🔄 ${nextCrew}로 이적하기 (계약금 +180,000개)`;
+            trBtn.addEventListener("click", () => {
+              const old = game.crew;
+              game.crew = nextCrew;
+              game.crewRank = "🎀 시녀";
+              game.balloons += 180000;
+              game.money += 180000 * 70;
+              game.viewers += 220;
+              game.pendingCrewMove = false;
+              pushChatReaction("event");
+              addLog(`🔄 ${old} → ${nextCrew} 전격 이적!! (+180,000개)`);
+              renderStage();
+            });
+            chWrap.appendChild(trBtn);
+          });
+
+        const stayBtn = document.createElement("button");
+        stayBtn.type = "button";
+        stayBtn.className = "btn btn-outline btn-sm";
+        stayBtn.textContent = "↩️ 현재 크루 잔류하기";
+        stayBtn.addEventListener("click", () => {
+          game.pendingCrewMove = false;
+          renderStage();
+        });
+        chWrap.appendChild(stayBtn);
+
+        cmBox.appendChild(chWrap);
+        dash.appendChild(cmBox);
       } else if (game.pendingBroadcast) {
         const introCard = document.createElement("div");
         introCard.className = "sk-dash-card";
@@ -1619,6 +1721,23 @@
         todoCard.appendChild(actItem);
         todoCard.appendChild(focusItem);
         todoCard.appendChild(upgItem);
+        if (game.crew && game.crew !== "개인 방송") {
+          const crewItem = document.createElement("button");
+          crewItem.type = "button";
+          crewItem.className = "sk-todo-item";
+          crewItem.innerHTML = `
+            <div class="sk-todo-left">
+              <div class="sk-todo-icon" style="background:#f0f9ff; color:#0284c7">🏢</div>
+              <div><div style="font-weight:800; color:#0f172a">크루 졸업 / 이적하기</div><div class="muted small">현재 소속: ${game.crew}</div></div>
+            </div>
+            <span class="muted">›</span>
+          `;
+          crewItem.addEventListener("click", () => {
+            game.pendingCrewMove = true;
+            renderStage();
+          });
+          todoCard.appendChild(crewItem);
+        }
         dash.appendChild(todoCard);
 
         // Shop Card (Image 3)
