@@ -110,6 +110,7 @@
       viewers: 18,
       peakViewers: 18,
       peakOvr: 45,
+      peakOvrYear: new Date().getFullYear(),
       balloons: 0,
       awards: 0,
       viralCount: 0,
@@ -118,6 +119,10 @@
       crew: "개인 방송",
       crewSeasons: { "개인 방송": 1 },
       trophies: [],
+      awardRecords: [],
+      seasonHistory: [],
+      turnBalloons: 0,
+      turnBadges: [],
       pendingEvent: null,
       finished: false,
       resultSaved: null,
@@ -139,6 +144,9 @@
     const conceptMult = game.conceptId === "dance" ? 1.15 : 1.0;
     const talkMult = game.conceptId === "talk" ? 1.15 : 1.0;
     const gameMult = game.conceptId === "game" ? 1.15 : 1.0;
+
+    const prevBalloons = game.balloons;
+    game.turnBadges = [];
 
     if (actionId === "dance") {
       const gain = Math.round((5 + Math.random() * 4) * conceptMult);
@@ -196,16 +204,35 @@
         game.awards += 1;
         game.balloons += 5000;
         game.trophies.push("🏆");
+        const calYear = new Date().getFullYear() + game.year - 1;
+        game.awardRecords.push({ name: "SOOP 연말 시상식 대상/인기상", year: calYear });
+        game.turnBadges.push("🏆 SOOP 대상");
         addLog(`🏆 ${game.year}년차 SOOP 연말 시상식 대상/인기상 수상!! (+5,000개)`);
       }
     }
 
     game.turnsPlayed += 1;
+    const gainedBalloons = Math.max(0, game.balloons - prevBalloons);
+    game.turnBalloons = gainedBalloons;
     game.peakViewers = Math.max(game.peakViewers, game.viewers);
-    game.peakOvr = Math.max(game.peakOvr, calcOvr(game));
+    const curOvr = calcOvr(game);
+    const calYearNow = new Date().getFullYear() + game.year - 1;
+    if (curOvr > game.peakOvr) {
+      game.peakOvr = curOvr;
+      game.peakOvrYear = calYearNow;
+    }
     const curCrew = calcTier(game).replace(/^[^\s]+\s/, "");
     game.crew = curCrew;
     game.crewSeasons[curCrew] = (game.crewSeasons[curCrew] || 0) + 1;
+    game.seasonHistory.push({
+      label: `${calYearNow} ${game.half === 1 ? "상" : "하"}반기`,
+      age: game.age,
+      crew: curCrew,
+      viewers: game.viewers,
+      balloons: gainedBalloons,
+      ovr: curOvr,
+      badges: [...game.turnBadges],
+    });
 
     // Random event chance (45%) if not last turn
     const isLastTurn = game.year === MAX_YEARS && game.half === TURNS_PER_YEAR;
@@ -431,6 +458,83 @@
       });
       resCard.appendChild(replayBtn);
       playEl.appendChild(resCard);
+
+      // Persona Match + Career Records + Crew History + Season Timeline + Trophies
+      const persona =
+        game.dance >= game.talk && game.dance >= game.charm
+          ? { title: "시그니처 댄스 퀸", sub: "화려한 리액션과 퍼포먼스로 시대를 지배한 슈퍼스타", pct: Math.min(99, 82 + Math.round(game.dance / 8)) }
+          : game.talk >= game.charm
+            ? { title: "입담 만렙 토크 여왕", sub: "재치 있는 소통과 예능감으로 팬심을 사로잡은 올라운더", pct: Math.min(99, 82 + Math.round(game.talk / 8)) }
+            : { title: "비주얼 센터 아이돌형", sub: "압도적 매력과 팬서비스로 알고리즘을 점령한 스타", pct: Math.min(99, 82 + Math.round(game.charm / 8)) };
+
+      const wonApprox = Math.round(game.balloons * 70);
+      const wonLabel = wonApprox >= 100000000 ? `${(wonApprox / 100000000).toFixed(1)}억 원` : `${Math.round(wonApprox / 10000).toLocaleString()}만 원`;
+      const bestSeason = (game.seasonHistory || []).reduce(
+        (best, cur) => (!best || cur.balloons > best.balloons ? cur : best),
+        null
+      );
+
+      const extraWrap = document.createElement("div");
+      extraWrap.className = "form-stack mt-12";
+      extraWrap.innerHTML = `
+        <div class="sk-section-card">
+          <div class="muted small">가장 닮은 스트리머 유형</div>
+          <div class="row-between mt-12">
+            <div>
+              <strong style="font-size:1.08rem">${persona.title}</strong>
+              <div class="muted small">${persona.sub}</div>
+            </div>
+            <span class="badge-pink">${persona.pct}% 일치</span>
+          </div>
+        </div>
+
+        <div class="sk-section-card">
+          <h4>📊 커리어 상세 기록</h4>
+          <div class="sk-detail-list mt-12">
+            <div class="row-between"><span class="muted small">최고 능력치</span><strong>${game.peakOvr} · ${game.peakOvrYear}년</strong></div>
+            <div class="row-between"><span class="muted small">누적 수익 (추정)</span><strong>${wonLabel} (${game.balloons.toLocaleString()}개)</strong></div>
+            <div class="row-between"><span class="muted small">최고의 시즌</span><strong>${bestSeason ? `${bestSeason.label} · 🎈 ${bestSeason.balloons.toLocaleString()}개` : "-"}</strong></div>
+            <div class="row-between"><span class="muted small">최종 등급 / 티어</span><strong>${grade}등급 · ${tier}</strong></div>
+          </div>
+        </div>
+
+        <div class="sk-section-card">
+          <h4>🏢 활동했던 단계 (${crewEntries.length}곳)</h4>
+          <div class="sk-detail-list mt-12">
+            ${crewEntries.map(([cName, cnt]) => `<div class="row-between"><span>${crewIconMap[cName] || "🎤"} ${cName}</span><strong>${cnt}시즌</strong></div>`).join("")}
+          </div>
+        </div>
+
+        <div class="sk-section-card">
+          <h4>🏆 지금까지 모은 트로피 · 수상</h4>
+          <div class="sk-detail-list mt-12">
+            ${
+              game.awardRecords.length
+                ? game.awardRecords.map((a) => `<div class="row-between"><span>🏆 ${a.name}</span><span class="badge-pink">${a.year}</span></div>`).join("")
+                : `<div class="muted small">시상식 수상 기록이 없습니다. 다음 회귀에서 SOOP 대상에 도전해 보세요!</div>`
+            }
+          </div>
+        </div>
+
+        <div class="sk-section-card">
+          <h4>📜 커리어 히스토리 (${game.seasonHistory.length}시즌)</h4>
+          <div class="sk-history-list mt-12">
+            ${game.seasonHistory
+              .map(
+                (s) => `
+              <div class="sk-history-row">
+                <div>
+                  <strong>${s.label} · ${s.age}세</strong> <span class="muted small">(${s.crew})</span>
+                  ${s.badges.length ? `<span class="badge-pink" style="margin-left:4px">${s.badges.join(" ")}</span>` : ""}
+                </div>
+                <div class="muted small">👥 ${s.viewers.toLocaleString()}명 · 🎈 +${s.balloons.toLocaleString()}개 · OVR ${s.ovr}</div>
+              </div>`
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+      playEl.appendChild(extraWrap);
     } else if (game.pendingEvent) {
       const evBox = document.createElement("div");
       evBox.className = "streamer-event-box mt-12";
