@@ -399,7 +399,7 @@
       resCard.className = "streamer-kickru-card mt-12";
       resCard.innerHTML = `
         <div class="sk-top-meta">
-          <span>하꼬에서 SOOP 대상까지</span>
+          <span>하꼬에서 100만 여캠까지</span>
           <span>${startYr}–${endYr}</span>
         </div>
         <div class="sk-hero-row">
