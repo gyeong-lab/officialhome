@@ -107,7 +107,7 @@
       desc: "닉네임부터 심상치 않은 팬이 시그니처를 연속으로 쏘기 시작했습니다.",
       choices: [
         { label: "🎉 리액션 혼을 갈아 넣어 춤추기", fx: (g) => { const gain = (2500 + g.dance * 45) * 100; g.balloons += gain; g.money += gain * 70; g.mental -= 12; g.dance += 3; return `역대급 텐션! 별풍선 +${gain.toLocaleString()}개 달성 (멘탈 -12)`; } },
-        { label: "💌 진심 어린 감사 편지 & 팬닉 달아주기", fx: (g) => { g.balloons += 160000; g.money += 160000 * 70; g.viewers += 160; g.charm += 4; return "장기 충성 열혈팬이 되었습니다! (+160,000개, 매력 +4)"; } },
+        { label: "💌 진심 어린 영상 방셀 & 프사, 배너 만들기", fx: (g) => { g.balloons += 160000; g.money += 160000 * 70; g.viewers += 160; g.charm += 4; return "정성 가득 영상 방셀 & 프사·배너 선물로 장기 충성 열혈팬이 되었습니다! (+160,000개, 매력 +4)"; } },
       ],
     },
     {
