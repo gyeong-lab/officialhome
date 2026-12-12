@@ -56,9 +56,90 @@
     },
   ];
 
+  const AVATARS = [
+    { id: "av1", name: "체온 핑크 리본", desc: "긴 생머리 · 핑크 리본 & 크롭 가디건", hairStyle: "long", hair: "#2b213a", hairHi: "#4c3b63", outfit: "#ec4899", outfitSub: "#fbcfe8", acc: "ribbon", eye: "#3b2338", bg: "#fff1f2" },
+    { id: "av2", name: "금발 트윈테일", desc: "양갈래 트윈테일 · 스카이 아이돌룩", hairStyle: "twintail", hair: "#eab308", hairHi: "#fde047", outfit: "#38bdf8", outfitSub: "#e0f2fe", acc: "star", eye: "#1d4ed8", bg: "#f0f9ff" },
+    { id: "av3", name: "토끼귀 스트리머", desc: "애쉬 브라운 웨이브 · 바니 머리띠", hairStyle: "wavy", hair: "#7c584c", hairHi: "#a67c6e", outfit: "#f43f5e", outfitSub: "#ffe4e6", acc: "bunny", eye: "#581c87", bg: "#fff1f2" },
+    { id: "av4", name: "라벤더 단발", desc: "상큼한 보브컷 · 베레모 패션", hairStyle: "bob", hair: "#9333ea", hairHi: "#c084fc", outfit: "#1e293b", outfitSub: "#e9d5ff", acc: "beret", eye: "#4c1d95", bg: "#faf5ff" },
+    { id: "av5", name: "딸기우유 핑크", desc: "핑크 롱 웨이브 · 하트 핀", hairStyle: "wavy", hair: "#f472b6", hairHi: "#fbcfe8", outfit: "#ffffff", outfitSub: "#f9a8d4", acc: "heart", eye: "#be185d", bg: "#fdf2f8" },
+    { id: "av6", name: "고양이귀 게이머", desc: "흑발 포니테일 · 캣이어 헤드셋", hairStyle: "ponytail", hair: "#1e293b", hairHi: "#475569", outfit: "#6366f1", outfitSub: "#c7d2fe", acc: "cat", eye: "#0f766e", bg: "#eef2ff" },
+    { id: "av7", name: "체스넛 히메컷", desc: "단정한 히메컷 · 진주 헤어핀", hairStyle: "hime", hair: "#5c3a21", hairHi: "#8b5a36", outfit: "#be123c", outfitSub: "#fecdd3", acc: "pearl", eye: "#431407", bg: "#fff1f2" },
+    { id: "av8", name: "만두머리 큐티", desc: "귀여운 뿌까 만두머리 · 체리 니트", hairStyle: "buns", hair: "#334155", hairHi: "#64748b", outfit: "#fb7185", outfitSub: "#ffe4e6", acc: "ribbon", eye: "#1e293b", bg: "#fff5f5" },
+    { id: "av9", name: "실버 아이돌", desc: "은발 롱 헤어 · 미니 왕관", hairStyle: "long", hair: "#94a3b8", hairHi: "#e2e8f0", outfit: "#0f172a", outfitSub: "#fde68a", acc: "crown", eye: "#0284c7", bg: "#f8fafc" },
+    { id: "av10", name: "코랄 단발 여신", desc: "코랄 숏단발 · 플라워 핀", hairStyle: "bob", hair: "#ea580c", hairHi: "#fdba74", outfit: "#10b981", outfitSub: "#d1fae5", acc: "star", eye: "#7c2d12", bg: "#ecfdf5" },
+    { id: "av11", name: "민트 하이포니", desc: "민트 포니테일 · 스포티 후드", hairStyle: "ponytail", hair: "#0d9488", hairHi: "#5eead4", outfit: "#ec4899", outfitSub: "#fce7f3", acc: "headset", eye: "#115e59", bg: "#f0fdfa" },
+    { id: "av12", name: "여왕님 골드", desc: "로즈골드 웨이브 · 티아라", hairStyle: "wavy", hair: "#d97706", hairHi: "#fcd34d", outfit: "#7e22ce", outfitSub: "#f3e8ff", acc: "crown", eye: "#701a75", bg: "#faf5ff" },
+  ];
+
+  function buildFemaleAvatarSvg(preset) {
+    const p = preset || AVATARS[0];
+    let backHair = "";
+    let frontHair = `<path d="M25 36 Q32 22 50 22 Q68 22 75 36 Q71 29 63 31 Q55 26 50 32 Q45 26 37 31 Q29 29 25 36 Z" fill="${p.hair}" stroke="#1e293b" stroke-width="2" stroke-linejoin="round"/>`;
+    if (p.hairStyle === "long") {
+      backHair = `<path d="M23 34 Q20 62 24 84 L35 84 L35 55 L65 55 L65 84 L76 84 Q80 62 77 34 Q74 14 50 14 Q26 14 23 34 Z" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>`;
+    } else if (p.hairStyle === "wavy") {
+      backHair = `<path d="M22 34 Q16 50 21 66 Q17 78 24 86 L36 86 L36 55 L64 55 L64 86 L76 86 Q83 78 79 66 Q84 50 78 34 Q73 14 50 14 Q27 14 22 34 Z" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>`;
+    } else if (p.hairStyle === "twintail") {
+      backHair = `<path d="M23 32 Q10 38 11 66 Q12 80 21 82 Q26 68 27 46 Z" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/><path d="M77 32 Q90 38 89 66 Q88 80 79 82 Q74 68 73 46 Z" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/><circle cx="50" cy="36" r="26" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/>`;
+    } else if (p.hairStyle === "bob") {
+      backHair = `<path d="M22 36 Q20 56 26 62 L74 62 Q80 56 78 36 Q75 15 50 15 Q25 15 22 36 Z" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/>`;
+    } else if (p.hairStyle === "ponytail") {
+      backHair = `<path d="M62 18 Q84 18 84 48 Q84 68 74 74 Q69 58 66 40 Z" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/><circle cx="50" cy="36" r="26" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/>`;
+    } else if (p.hairStyle === "hime") {
+      backHair = `<path d="M23 34 L23 82 L33 82 L33 56 L67 56 L67 82 L77 82 L77 34 Q74 14 50 14 Q26 14 23 34 Z" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/>`;
+      frontHair += `<rect x="24" y="34" width="7" height="24" rx="2" fill="${p.hair}" stroke="#1e293b" stroke-width="1.8"/><rect x="69" y="34" width="7" height="24" rx="2" fill="${p.hair}" stroke="#1e293b" stroke-width="1.8"/>`;
+    } else if (p.hairStyle === "buns") {
+      backHair = `<circle cx="24" cy="24" r="10" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/><circle cx="76" cy="24" r="10" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/><circle cx="50" cy="36" r="26" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/>`;
+    }
+
+    let accessory = "";
+    if (p.acc === "ribbon") {
+      accessory = `<path d="M36 17 L46 21 L36 25 Z M56 17 L46 21 L56 25 Z" fill="${p.outfit}" stroke="#1e293b" stroke-width="1.6"/><circle cx="46" cy="21" r="2.6" fill="#fff" stroke="#1e293b" stroke-width="1.4"/>`;
+    } else if (p.acc === "bunny") {
+      accessory = `<ellipse cx="38" cy="11" rx="5" ry="10" transform="rotate(-12 38 11)" fill="#fff" stroke="#1e293b" stroke-width="2"/><ellipse cx="62" cy="11" rx="5" ry="10" transform="rotate(12 62 11)" fill="#fff" stroke="#1e293b" stroke-width="2"/><ellipse cx="38" cy="12" rx="2.4" ry="6" transform="rotate(-12 38 12)" fill="#fda4af"/><ellipse cx="62" cy="12" rx="2.4" ry="6" transform="rotate(12 62 12)" fill="#fda4af"/>`;
+    } else if (p.acc === "beret") {
+      accessory = `<ellipse cx="52" cy="17" rx="20" ry="7.5" transform="rotate(-8 52 17)" fill="${p.outfit}" stroke="#1e293b" stroke-width="2"/>`;
+    } else if (p.acc === "cat" || p.acc === "headset") {
+      accessory = `<path d="M25 34 Q25 11 50 11 Q75 11 75 34" fill="none" stroke="#1e293b" stroke-width="3"/><rect x="20" y="31" width="7" height="13" rx="3.5" fill="${p.outfit}" stroke="#1e293b" stroke-width="1.8"/><rect x="73" y="31" width="7" height="13" rx="3.5" fill="${p.outfit}" stroke="#1e293b" stroke-width="1.8"/>${p.acc === "cat" ? `<polygon points="28,17 34,6 40,15" fill="${p.outfit}" stroke="#1e293b" stroke-width="1.6"/><polygon points="72,17 66,6 60,15" fill="${p.outfit}" stroke="#1e293b" stroke-width="1.6"/>` : ""}`;
+    } else if (p.acc === "crown") {
+      accessory = `<polygon points="38,18 41,8 46,14 50,6 54,14 59,8 62,18" fill="#fbbf24" stroke="#1e293b" stroke-width="1.8" stroke-linejoin="round"/>`;
+    } else if (p.acc === "heart") {
+      accessory = `<path d="M64 21 C64 18 68 18 68 21 C68 18 72 18 72 21 C72 24 68 27 68 27 C68 27 64 24 64 21 Z" fill="#ec4899" stroke="#1e293b" stroke-width="1.4"/>`;
+    } else if (p.acc === "star") {
+      accessory = `<circle cx="31" cy="23" r="3.5" fill="#fde047" stroke="#1e293b" stroke-width="1.4"/><circle cx="69" cy="23" r="3.5" fill="#fde047" stroke="#1e293b" stroke-width="1.4"/>`;
+    } else if (p.acc === "pearl") {
+      accessory = `<circle cx="32" cy="26" r="2.4" fill="#fff" stroke="#1e293b" stroke-width="1.2"/><circle cx="36" cy="24" r="2.4" fill="#fff" stroke="#1e293b" stroke-width="1.2"/>`;
+    }
+
+    return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${p.name}">
+      <rect width="100" height="100" rx="18" fill="${p.bg}"/>
+      ${backHair}
+      <path d="M35 66 Q35 60 50 60 Q65 60 65 66 L69 92 L31 92 Z" fill="${p.outfit}" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M43 61 L50 69 L57 61 Z" fill="${p.outfitSub}" stroke="#1e293b" stroke-width="1.6" stroke-linejoin="round"/>
+      <rect x="46" y="55" width="8" height="7" rx="2" fill="#ffe4d6"/>
+      <circle cx="50" cy="40" r="19" fill="#ffe4d6" stroke="#1e293b" stroke-width="2.2"/>
+      <ellipse cx="38" cy="44" rx="3.8" ry="2.2" fill="#fda4af" opacity="0.7"/>
+      <ellipse cx="62" cy="44" rx="3.8" ry="2.2" fill="#fda4af" opacity="0.7"/>
+      <ellipse cx="42" cy="40" rx="3.1" ry="4" fill="${p.eye}"/>
+      <ellipse cx="58" cy="40" rx="3.1" ry="4" fill="${p.eye}"/>
+      <circle cx="41" cy="38.5" r="1.2" fill="#ffffff"/>
+      <circle cx="57" cy="38.5" r="1.2" fill="#ffffff"/>
+      <path d="M46 47 Q50 51 54 47" fill="none" stroke="#be123c" stroke-width="1.8" stroke-linecap="round"/>
+      ${frontHair}
+      <path d="M34 25 Q50 18 66 25" fill="none" stroke="${p.hairHi}" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
+      ${accessory}
+    </svg>`;
+  }
+
+  function renderAvatarSvg(avatarId) {
+    const preset = AVATARS.find((a) => a.id === avatarId) || AVATARS[0];
+    return buildFemaleAvatarSvg(preset);
+  }
+
   let ctx = null;
   let game = null;
   let selectedConcept = "dance";
+  let selectedAvatarId = "av1";
   let bound = false;
 
   function clamp(v, lo, hi) {
@@ -98,6 +179,7 @@
     const cMeta = CONCEPTS.find((c) => c.id === selectedConcept) || CONCEPTS[0];
     game = {
       name,
+      avatarId: selectedAvatarId,
       conceptId: cMeta.id,
       conceptLabel: cMeta.label,
       year: 1,
@@ -332,9 +414,12 @@
     headCard.className = "info-box";
     headCard.innerHTML = `
       <div class="row-between">
-        <div>
-          <strong style="font-size:1.1rem">🎤 ${game.name} (${game.age}세)</strong>
-          <span class="badge-pink" style="margin-left:6px">${tier}</span>
+        <div style="display:flex; align-items:center; gap:10px">
+          <div class="streamer-play-avatar">${renderAvatarSvg(game.avatarId)}</div>
+          <div>
+            <strong style="font-size:1.1rem">🎤 ${game.name} (${game.age}세)</strong>
+            <span class="badge-pink" style="margin-left:6px">${tier}</span>
+          </div>
         </div>
         <span class="badge-pink">${game.year}/${MAX_YEARS}년차 ${game.half === 1 ? "상반기" : "하반기"}</span>
       </div>
@@ -411,7 +496,7 @@
             <div class="sk-num">${grade}등급</div>
           </div>
           <div class="sk-avatar-frame">
-            <img src="/static/images/logo.jpg?v=20261120b" alt="${game.name}" />
+            ${renderAvatarSvg(game.avatarId)}
           </div>
           <div class="sk-hero-side">
             <div class="sk-big-gold">${game.awards}</div>
@@ -645,6 +730,34 @@
     ctx = gameCtx;
     if (!bound) {
       bound = true;
+      const avatarGrid = document.getElementById("streamer-avatar-grid");
+      const avatarPreview = document.getElementById("streamer-avatar-preview");
+      const avatarLabel = document.getElementById("streamer-avatar-label");
+      const avatarDesc = document.getElementById("streamer-avatar-desc");
+      function updateAvatarPreview() {
+        const preset = AVATARS.find((a) => a.id === selectedAvatarId) || AVATARS[0];
+        if (avatarPreview) avatarPreview.innerHTML = buildFemaleAvatarSvg(preset);
+        if (avatarLabel) avatarLabel.textContent = preset.name;
+        if (avatarDesc) avatarDesc.textContent = preset.desc;
+      }
+      if (avatarGrid) {
+        avatarGrid.innerHTML = "";
+        AVATARS.forEach((av) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `streamer-avatar-opt${av.id === selectedAvatarId ? " active" : ""}`;
+          btn.title = av.name;
+          btn.innerHTML = buildFemaleAvatarSvg(av);
+          btn.addEventListener("click", () => {
+            selectedAvatarId = av.id;
+            Array.from(avatarGrid.children).forEach((elBtn) => elBtn.classList.remove("active"));
+            btn.classList.add("active");
+            updateAvatarPreview();
+          });
+          avatarGrid.appendChild(btn);
+        });
+        updateAvatarPreview();
+      }
       const conceptsWrap = document.getElementById("streamer-concept-list");
       if (conceptsWrap) {
         conceptsWrap.innerHTML = "";
