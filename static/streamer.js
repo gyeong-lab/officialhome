@@ -7,6 +7,39 @@
     { id: "game", label: "🎮 종합게임/합방형", desc: "멘탈 +8 · 합방 성공률 보너스", bonus: { dance: 2, talk: 4, charm: 0, mental: 8 } },
   ];
 
+  const UPGRADES = [
+    {
+      id: "petit",
+      label: "✨ 피부과 & 쁘띠 시술 (🎈 50,000개)",
+      cost: 50000,
+      charm: 8,
+      dance: 0,
+      viewers: 140,
+      mental: -4,
+      msg: "피부과 & 쁘띠 시술 대성공! 캠빨이 미쳤습니다 (매력 +8, 시청자 +140명, 멘탈 -4)",
+    },
+    {
+      id: "surgery",
+      label: "💖 눈·코 풀업그레이드 성형 (🎈 200,000개)",
+      cost: 200000,
+      charm: 18,
+      dance: 2,
+      viewers: 380,
+      mental: -10,
+      msg: "성형 대성공! 레전드 비주얼로 커뮤니티가 뒤집어졌습니다 (매력 +18, 시청자 +380명, 멘탈 -10)",
+    },
+    {
+      id: "remodel",
+      label: "👑 풀페이스 여신 리모델링 (🎈 500,000개)",
+      cost: 500000,
+      charm: 32,
+      dance: 6,
+      viewers: 850,
+      mental: -14,
+      msg: "여신 강림! 풀페이스 리모델링으로 플랫폼 대표 미녀 등극 (매력 +32, 리액션 +6, 시청자 +850명, 멘탈 -14)",
+    },
+  ];
+
   const EVENTS = [
     {
       title: "🎬 숏츠/클립 알고리즘 떡상!",
@@ -206,6 +239,8 @@
       turnBalloons: 0,
       turnBadges: [],
       pendingEvent: null,
+      pendingUpgrade: false,
+      upgradeCount: 0,
       finished: false,
       resultSaved: null,
       logs: [`🎬 20세 신입 스트리머 '${name}' (${cMeta.label}) 방송 데뷔!`],
@@ -220,7 +255,7 @@
     if (game.logs.length > 30) game.logs.pop();
   }
 
-  function advanceTurn(actionId) {
+  function advanceTurn(actionId, upgradeMeta) {
     if (!game || game.finished || game.pendingEvent) return;
 
     const conceptMult = game.conceptId === "dance" ? 1.15 : 1.0;
@@ -271,6 +306,16 @@
       const rec = 26 + Math.round(Math.random() * 8);
       game.mental = clamp(game.mental + rec, 0, 100);
       addLog(`🛌 달콤한 휴방 & 멘탈 케어! 멘탈 +${rec}`);
+    } else if (actionId === "upgrade" && upgradeMeta) {
+      if (game.balloons < upgradeMeta.cost) return;
+      game.balloons -= upgradeMeta.cost;
+      game.charm = clamp(game.charm + upgradeMeta.charm, 0, 120);
+      game.dance = clamp(game.dance + upgradeMeta.dance, 0, 120);
+      game.viewers += upgradeMeta.viewers;
+      game.mental = clamp(game.mental + upgradeMeta.mental, 0, 100);
+      game.upgradeCount += 1;
+      game.pendingUpgrade = false;
+      addLog(`💉 ${upgradeMeta.msg}`);
     }
 
     // Burnout check
@@ -876,6 +921,33 @@
       });
       evBox.appendChild(chWrap);
       playEl.appendChild(evBox);
+    } else if (game.pendingUpgrade) {
+      const upgBox = document.createElement("div");
+      upgBox.className = "streamer-event-box mt-12";
+      upgBox.innerHTML = `<h4>💉 성형 & 비주얼 업그레이드</h4><p class="small">보유 별풍선을 사용해 비주얼과 시청자 유입을 한 단계 끌어올립니다. (현재 보유: 🎈 ${game.balloons.toLocaleString()}개)</p>`;
+      const chWrap = document.createElement("div");
+      chWrap.className = "form-stack mt-12";
+      UPGRADES.forEach((u, idx) => {
+        const canAfford = game.balloons >= u.cost;
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = idx === 0 ? "btn btn-pink btn-sm" : "btn btn-outline btn-sm";
+        b.disabled = !canAfford;
+        b.textContent = canAfford ? u.label : `${u.label} · 별풍선 부족`;
+        b.addEventListener("click", () => advanceTurn("upgrade", u));
+        chWrap.appendChild(b);
+      });
+      const backBtn = document.createElement("button");
+      backBtn.type = "button";
+      backBtn.className = "btn btn-outline btn-sm";
+      backBtn.textContent = "↩️ 돌아가기";
+      backBtn.addEventListener("click", () => {
+        game.pendingUpgrade = false;
+        renderStage();
+      });
+      chWrap.appendChild(backBtn);
+      upgBox.appendChild(chWrap);
+      playEl.appendChild(upgBox);
     } else {
       const actWrap = document.createElement("div");
       actWrap.className = "streamer-actions mt-12";
@@ -883,6 +955,7 @@
         { id: "dance", label: "💃 시그니처 댄스 연습", cls: "btn btn-pink btn-sm" },
         { id: "talk", label: "💬 소통/노가리 방송", cls: "btn btn-pink btn-sm" },
         { id: "charm", label: "✨ 캠 & 비주얼 관리", cls: "btn btn-outline btn-sm" },
+        { id: "upgrade", label: "💉 성형 & 비주얼 업그레이드", cls: "btn btn-outline btn-sm" },
         { id: "collab", label: "🤝 대형 크루 합방 도전", cls: "btn btn-challenge btn-sm" },
         { id: "rest", label: "🛌 휴방 & 멘탈 케어", cls: "btn btn-outline btn-sm" },
       ];
@@ -891,7 +964,14 @@
         b.type = "button";
         b.className = a.cls;
         b.textContent = a.label;
-        b.addEventListener("click", () => advanceTurn(a.id));
+        b.addEventListener("click", () => {
+          if (a.id === "upgrade") {
+            game.pendingUpgrade = true;
+            renderStage();
+            return;
+          }
+          advanceTurn(a.id);
+        });
         actWrap.appendChild(b);
       });
       if (game.year >= 3) {
