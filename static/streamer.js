@@ -1387,6 +1387,71 @@
       btnRow.appendChild(replayBtn);
       resCard.appendChild(btnRow);
       playEl.appendChild(resCard);
+
+      // Career Story / Biography Card
+      const debutAge = Math.max(18, game.age - (game.year - 1));
+      const crewList = Object.keys(game.crewSeasons || {}).filter((k) => k !== "개인 방송");
+      const crewDesc = crewList.length
+        ? `방송 도중 <strong>${crewList.join(", ")}</strong> 소속으로 크루 활동에 뛰어들며 합방과 엑셀 직급전을 경험했고${game.queenCount > 0 ? `, 특히 치열한 직급전에서 <span class="sk-story-hl">👑 여왕 ${game.queenCount}회</span>에 오르며 독보적인 존재감을 뽐냈습니다.` : game.crewRank ? `, 최종 크루 직급 <strong>${game.crewRank}</strong>까지 기록했습니다.` : "."}`
+        : `크루에 얽매이지 않고 처음부터 끝까지 <strong>개인 방송</strong> 외길을 걸으며 묵묵히 자신만의 팬덤을 키워냈습니다.`;
+
+      const awardNames = [];
+      if (game.rookieAward) awardNames.push("🌱 SOOP 신인상");
+      if (game.bestStreamer) awardNames.push("💎 베스트 스트리머");
+      if (game.partnerStreamer) awardNames.push("✨ 파트너 스트리머");
+      if ((game.grandAwards || 0) > 0) awardNames.push(`🏆 SOOP 대상 ${game.grandAwards}회`);
+
+      const awardDesc = awardNames.length
+        ? `그 결과 <strong>${awardNames.join(" · ")}</strong>을(를) 품에 안으며 플랫폼 역사에 굵직한 발자취를 남겼습니다.`
+        : `비록 시상식 트로피와는 인연이 닿지 않았지만, 매 시즌 팬들과 진심으로 호흡하며 꾸준한 사랑을 받았습니다.`;
+
+      const flexDesc =
+        game.ownedItems.length > 0 || game.upgradeCount > 0
+          ? `꾸준히 모은 자금으로 ${game.ownedItems.length > 0 ? `<strong>${game.ownedItems.map((i) => `${i.icon} ${i.name}`).slice(-3).join(", ")}</strong> 등을 장만하고` : ""}${game.ownedItems.length > 0 && game.upgradeCount > 0 ? ", " : ""}${game.upgradeCount > 0 ? `비주얼 업그레이드 ${game.upgradeCount}회로 자기 관리를 멈추지 않으며 ` : ""}프로 스트리머다운 면모를 보여줬습니다.`
+          : `화려한 사치보다 본업인 방송에 모든 에너지를 쏟아부으며 진정성으로 승부했습니다.`;
+
+      const storyCard = document.createElement("div");
+      storyCard.className = "sk-story-card";
+      storyCard.innerHTML = `
+        <div class="sk-story-header">
+          <div class="sk-story-title">📖 ${game.name}의 여캠 인생 이야기</div>
+          <span class="badge-pink">${startYr}–${endYr}</span>
+        </div>
+
+        <div class="sk-story-chapter">
+          <div class="sk-story-chap-tag">1장 · 방구석 하꼬에서의 첫 캠</div>
+          <div class="sk-story-body">
+            <strong>${startYr}년</strong>, ${debutAge}세의 나이에 <strong>${game.conceptLabel}</strong> 스타일로 조용히 첫 방송을 켠 <strong>${game.name}</strong>.
+            시청자 몇십 명 남짓의 작은 방에서 시작했지만, 특유의 매력과 성실함으로 조금씩 단골 팬들을 모아가기 시작했습니다.
+          </div>
+        </div>
+
+        <div class="sk-story-chapter" style="border-left-color:#2563eb">
+          <div class="sk-story-chap-tag" style="color:#1d4ed8">2장 · 크루와 자기관리의 시간</div>
+          <div class="sk-story-body">
+            ${crewDesc}
+            또한 ${flexDesc}
+          </div>
+        </div>
+
+        <div class="sk-story-chapter" style="border-left-color:#f59e0b">
+          <div class="sk-story-chap-tag" style="color:#b45309">3장 · 빛났던 전성기와 기록</div>
+          <div class="sk-story-body">
+            <strong>${game.peakOvrYear}년</strong>에는 종합 능력치 <span class="sk-story-hl">OVR ${game.peakOvr}</span>로 커리어 하이 전성기를 맞이했고,
+            최고 평균 시청자 <strong>${game.peakViewers.toLocaleString()}명</strong>, 누적 별풍선 <span class="sk-story-hl">🎈 ${game.balloons.toLocaleString()}개</span>(추정 수익 <strong>${formatWon(game.balloons * 70)}</strong>)라는 눈부신 기록을 세웠습니다.
+            ${awardDesc}
+          </div>
+        </div>
+
+        <div class="sk-story-chapter" style="border-left-color:#10b981">
+          <div class="sk-story-chap-tag" style="color:#047857">에필로그 · 아름다운 박수 속 은퇴</div>
+          <div class="sk-story-body">
+            <strong>${endYr}년</strong>, ${game.age}세에 <strong>${game.turnsPlayed}시즌</strong>의 대장정을 마무리하며 은퇴를 선언했습니다.
+            최종 등급 <strong>${tier} (${grade}등급 · ${score.toLocaleString()}점)</strong>으로 팬들의 오랜 기억 속에 영원한 레전드로 남게 되었습니다.
+          </div>
+        </div>
+      `;
+      playEl.appendChild(storyCard);
       return;
     }
 

@@ -2865,3 +2865,56 @@ html, body {
     font-size: 0.84rem;
   }
 }
+
+/* Career Biography Story Card */
+.sk-story-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 20px;
+  margin-top: 14px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+.sk-story-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1.5px solid #f1f5f9;
+  margin-bottom: 14px;
+}
+.sk-story-title {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+.sk-story-chapter {
+  background: #f8fafc;
+  border-left: 4px solid #ec4899;
+  border-radius: 12px;
+  padding: 13px 15px;
+  margin-bottom: 12px;
+}
+.sk-story-chapter:last-child {
+  margin-bottom: 0;
+}
+.sk-story-chap-tag {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #be185d;
+  margin-bottom: 5px;
+}
+.sk-story-body {
+  font-size: 0.96rem;
+  line-height: 1.78;
+  color: #1e293b;
+  word-break: keep-all;
+}
+.sk-story-body strong {
+  color: #0f172a;
+  font-weight: 800;
+}
+.sk-story-hl {
+  color: #db2777;
+  font-weight: 800;
+}
