@@ -12,7 +12,7 @@
       title: "🎬 숏츠/클립 알고리즘 떡상!",
       desc: "어제 춘 시그니처 댄스 클립이 알고리즘을 타기 시작했습니다!",
       choices: [
-        { label: "🔥 바로 후속 릴스/쇼츠 3연타 올리기", fx: (g) => { g.viewers += Math.round(180 + g.charm * 4); g.balloons += 1400; g.mental -= 8; return "알고리즘 연타 성공! 신규 유입이 폭발했습니다 (+시청자, +1,400개, 멘탈 -8)"; } },
+        { label: "🔥 바로 후속 릴스/쇼츠 3연타 올리기", fx: (g) => { g.viewers += Math.round(180 + g.charm * 4); g.balloons += 140000; g.mental -= 8; return "알고리즘 연타 성공! 신규 유입이 폭발했습니다 (+시청자, +140,000개, 멘탈 -8)"; } },
         { label: "💬 생방에서 팬들과 함께 리액션 보기", fx: (g) => { g.viewers += Math.round(110 + g.talk * 3); g.talk += 4; g.mental += 4; return "따뜻한 소통으로 팬심이 단단해졌습니다 (입담 +4, 멘탈 +4)"; } },
       ],
     },
@@ -22,11 +22,11 @@
       choices: [
         { label: "💃 자신 있게 시그니처 풀세트로 승부", fx: (g) => {
           const ok = (g.dance + g.charm + Math.random() * 40) >= 65;
-          if (ok) { g.viewers += 420; g.balloons += 3200; g.crew = "메이저 크루"; return "대성공! 크루 멤버들과 케미 폭발 (+시청자 420, +3,200개)!"; }
+          if (ok) { g.viewers += 420; g.balloons += 320000; g.crew = "메이저 크루"; return "대성공! 크루 멤버들과 케미 폭발 (+시청자 420, +320,000개)!"; }
           g.mental -= 10; g.dance += 5; return "긴장해서 살짝 삐끗했지만 좋은 경험을 쌓았습니다 (리액션 +5, 멘탈 -10)";
         } },
         { label: "🗣️ 재치 있는 입담으로 분위기 잡기", fx: (g) => {
-          g.viewers += 220; g.talk += 6; g.balloons += 1200; return "예능감으로 분량을 뽑아냈습니다! (입담 +6, +1,200개)";
+          g.viewers += 220; g.talk += 6; g.balloons += 120000; return "예능감으로 분량을 뽑아냈습니다! (입담 +6, +120,000개)";
         } },
       ],
     },
@@ -34,8 +34,8 @@
       title: "💖 큰손 열혈팬 등장!",
       desc: "닉네임부터 심상치 않은 팬이 시그니처를 연속으로 쏘기 시작했습니다.",
       choices: [
-        { label: "🎉 리액션 혼을 갈아 넣어 춤추기", fx: (g) => { const gain = 2500 + g.dance * 45; g.balloons += gain; g.mental -= 12; g.dance += 3; return `역대급 텐션! 별풍선 +${gain.toLocaleString()}개 달성 (멘탈 -12)`; } },
-        { label: "💌 진심 어린 감사 편지 & 팬닉 달아주기", fx: (g) => { g.balloons += 1600; g.viewers += 160; g.charm += 4; return "장기 충성 열혈팬이 되었습니다! (+1,600개, 매력 +4)"; } },
+        { label: "🎉 리액션 혼을 갈아 넣어 춤추기", fx: (g) => { const gain = (2500 + g.dance * 45) * 100; g.balloons += gain; g.mental -= 12; g.dance += 3; return `역대급 텐션! 별풍선 +${gain.toLocaleString()}개 달성 (멘탈 -12)`; } },
+        { label: "💌 진심 어린 감사 편지 & 팬닉 달아주기", fx: (g) => { g.balloons += 160000; g.viewers += 160; g.charm += 4; return "장기 충성 열혈팬이 되었습니다! (+160,000개, 매력 +4)"; } },
       ],
     },
     {
@@ -50,7 +50,7 @@
       title: "📸 역조공 팬미팅 / 굿즈 제작",
       desc: "오랜 팬들을 위해 특별한 이벤트를 열자는 의견이 나왔습니다.",
       choices: [
-        { label: "🎀 포토카드 & 굿즈 풀세트 제작", fx: (g) => { g.charm += 6; g.viewers += 210; g.balloons += 1800; return "팬들 만족도 200%! 단골 시청자가 크게 늘었습니다 (+1,800개)"; } },
+        { label: "🎀 포토카드 & 굿즈 풀세트 제작", fx: (g) => { g.charm += 6; g.viewers += 210; g.balloons += 180000; return "팬들 만족도 200%! 단골 시청자가 크게 늘었습니다 (+180,000개)"; } },
         { label: "🍗 치킨 기프티콘 100마리 쏘기", fx: (g) => { g.mental += 8; g.viewers += 260; return "통 큰 역조공으로 커뮤니티 민심 떡상! (+시청자 260, 멘탈 +8)"; } },
       ],
     },
@@ -147,18 +147,18 @@
   }
 
   function calcTier(g) {
-    if (g.awards > 0 || (g.viewers >= 3500 && g.balloons >= 60000)) return "🏆 SOOP 대상";
-    if (g.viewers >= 2200 || g.balloons >= 38000) return "🌟 SOOP 대상 후보";
-    if (g.viewers >= 1200 || g.balloons >= 20000) return "💎 베스트 BJ";
-    if (g.viewers >= 650 || g.balloons >= 10000) return "🏢 메이저 크루";
-    if (g.viewers >= 300 || g.balloons >= 4000) return "✨ 파트너 BJ";
-    if (g.viewers >= 120 || g.balloons >= 1200) return "🌱 루키 스트리머";
+    if (g.awards > 0 || (g.viewers >= 3500 && g.balloons >= 6000000)) return "🏆 SOOP 대상";
+    if (g.viewers >= 2200 || g.balloons >= 3800000) return "🌟 SOOP 대상 후보";
+    if (g.viewers >= 1200 || g.balloons >= 2000000) return "💎 베스트 BJ";
+    if (g.viewers >= 650 || g.balloons >= 1000000) return "🏢 메이저 크루";
+    if (g.viewers >= 300 || g.balloons >= 400000) return "✨ 파트너 BJ";
+    if (g.viewers >= 120 || g.balloons >= 120000) return "🌱 루키 스트리머";
     return "📦 방구석 하꼬";
   }
 
   function calcScore(g) {
     const statSum = g.dance + g.talk + g.charm + g.mental;
-    return Math.round(g.peakViewers * 4 + g.balloons * 0.25 + g.awards * 3000 + statSum * 25);
+    return Math.round(g.peakViewers * 4 + g.balloons * 0.0025 + g.awards * 3000 + statSum * 25);
   }
 
   function calcGrade(score) {
@@ -232,7 +232,7 @@
 
     if (actionId === "dance") {
       const gain = Math.round((5 + Math.random() * 4) * conceptMult);
-      const bal = Math.round((250 + game.dance * 28 + game.viewers * 1.4) * conceptMult);
+      const bal = Math.round((250 + game.dance * 28 + game.viewers * 1.4) * conceptMult * 100);
       game.dance = clamp(game.dance + gain, 0, 120);
       game.balloons += bal;
       game.viewers += Math.round(25 + game.charm * 0.9);
@@ -241,7 +241,7 @@
     } else if (actionId === "talk") {
       const gain = Math.round((5 + Math.random() * 4) * talkMult);
       const vGain = Math.round((45 + game.talk * 1.8) * talkMult);
-      const bal = Math.round(180 + game.talk * 16 + game.viewers * 0.9);
+      const bal = Math.round((180 + game.talk * 16 + game.viewers * 0.9) * 100);
       game.talk = clamp(game.talk + gain, 0, 120);
       game.viewers += vGain;
       game.balloons += bal;
@@ -257,7 +257,7 @@
       const chance = clamp(0.45 + (game.talk + game.charm) / 300 + (game.conceptId === "game" ? 0.12 : 0), 0.35, 0.9);
       if (Math.random() < chance) {
         const vGain = Math.round((140 + game.viewers * 0.18) * gameMult);
-        const bal = Math.round((900 + game.dance * 20 + game.viewers * 1.6) * gameMult);
+        const bal = Math.round((900 + game.dance * 20 + game.viewers * 1.6) * gameMult * 100);
         game.viewers += vGain;
         game.balloons += bal;
         game.mental = clamp(game.mental - 14, 0, 100);
@@ -284,12 +284,12 @@
       const scoreNow = calcScore(game);
       if (scoreNow >= 18000 && Math.random() < 0.45) {
         game.awards += 1;
-        game.balloons += 5000;
+        game.balloons += 500000;
         game.trophies.push("🏆");
         const calYear = new Date().getFullYear() + game.year - 1;
         game.awardRecords.push({ name: "SOOP 연말 시상식 대상/인기상", year: calYear });
         game.turnBadges.push("🏆 SOOP 대상");
-        addLog(`🏆 ${game.year}년차 SOOP 연말 시상식 대상/인기상 수상!! (+5,000개)`);
+        addLog(`🏆 ${game.year}년차 SOOP 연말 시상식 대상/인기상 수상!! (+500,000개)`);
       }
     }
 
@@ -463,7 +463,7 @@
       const trophyIcons = [
         ...Array(game.awards).fill("🏆"),
         ...(game.viewers >= 3500 ? ["👑", "👑"] : game.viewers >= 1200 ? ["💎"] : []),
-        ...(game.balloons >= 30000 ? ["🎈", "🎈"] : game.balloons >= 10000 ? ["🎈"] : []),
+        ...(game.balloons >= 3000000 ? ["🎈", "🎈"] : game.balloons >= 1000000 ? ["🎈"] : []),
         ...(game.viralCount > 0 ? ["🔥"] : []),
         ...(game.sponsorCount > 0 ? ["💖"] : []),
         "🎀",
