@@ -496,6 +496,7 @@
       turnBalloons: 0,
       turnBadges: [],
       pendingEvent: null,
+      pendingBroadcast: false,
       pendingUpgrade: false,
       upgradeCount: 0,
       finished: false,
@@ -519,6 +520,7 @@
 
   function advanceTurn(actionId, upgradeMeta) {
     if (!game || game.finished || game.pendingEvent || game.seasonSummary) return;
+    game.pendingBroadcast = false;
 
     const conceptMult = game.conceptId === "dance" ? 1.15 : 1.0;
     const talkMult = game.conceptId === "talk" ? 1.15 : 1.0;
@@ -1483,15 +1485,85 @@
         chWrap.appendChild(backBtn);
         upgBox.appendChild(chWrap);
         dash.appendChild(upgBox);
+      } else if (game.pendingBroadcast) {
+        const introCard = document.createElement("div");
+        introCard.className = "sk-dash-card";
+        introCard.innerHTML = `
+          <div class="muted small">다음 이야기</div>
+          <div style="font-size:1.38rem; font-weight:900; color:#0f172a; margin:4px 0 6px">이번 시즌 방송 활동</div>
+          <div class="muted small">${game.year}년차 ${game.half === 1 ? "상반기" : "하반기"}에 집중할 방송 활동을 골라 보세요.</div>
+        `;
+        dash.appendChild(introCard);
+
+        const listCard = document.createElement("div");
+        listCard.className = "sk-dash-card";
+        listCard.innerHTML = `
+          <div class="row-between" style="margin-bottom:8px">
+            <strong style="font-size:1rem; color:#0f172a">선택 가능한 활동</strong>
+            <span class="muted small">5개</span>
+          </div>
+        `;
+        [
+          { id: "dance", icon: "💃", bg: "#fdf2f8", title: "시그니처 댄스 연습", sub: "리액션 성장 · 별풍선 수익 중심 · 멘탈 -10" },
+          { id: "talk", icon: "💬", bg: "#f5f3ff", title: "소통/노가리 방송", sub: "입담 성장 · 시청자 유입 중심 · 멘탈 -7" },
+          { id: "charm", icon: "✨", bg: "#fffbeb", title: "캠 & 비주얼 관리", sub: "매력 성장 · 시청자 유입 · 멘탈 +6" },
+          { id: "collab", icon: "🤝", bg: "#eff6ff", title: "대형 크루 합방 도전", sub: "성공 시 별풍선·시청자 대박 · 멘탈 -14" },
+          { id: "rest", icon: "🛌", bg: "#ecfdf5", title: "휴방 & 멘탈 케어", sub: "멘탈 대폭 회복 · 번아웃 방지" },
+        ].forEach((a) => {
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "sk-todo-item";
+          row.innerHTML = `
+            <div class="sk-todo-left">
+              <div class="sk-todo-icon" style="background:${a.bg}">${a.icon}</div>
+              <div>
+                <div style="font-weight:800; color:#0f172a">${a.title}</div>
+                <div class="muted small">${a.sub}</div>
+              </div>
+            </div>
+            <span class="muted">›</span>
+          `;
+          row.addEventListener("click", () => advanceTurn(a.id));
+          listCard.appendChild(row);
+        });
+        dash.appendChild(listCard);
+
+        const backBtn = document.createElement("button");
+        backBtn.type = "button";
+        backBtn.className = "sk-retire-btn";
+        backBtn.textContent = "↩️ 홈으로 돌아가기";
+        backBtn.addEventListener("click", () => {
+          game.pendingBroadcast = false;
+          renderStage();
+        });
+        dash.appendChild(backBtn);
       } else {
         // 확인할 일 Card (Image 3)
         const todoCard = document.createElement("div");
         todoCard.className = "sk-dash-card";
         todoCard.innerHTML = `<strong style="font-size:1rem; color:#0f172a">확인할 일</strong>`;
 
+        const actItem = document.createElement("button");
+        actItem.type = "button";
+        actItem.className = "sk-todo-item mt-12";
+        actItem.innerHTML = `
+          <div class="sk-todo-left">
+            <div class="sk-todo-icon" style="background:#f1f5f9">🎬</div>
+            <div>
+              <div style="font-weight:800; color:#0f172a">이번 시즌 방송 활동 정하기<span class="sk-red-dot"></span></div>
+              <div class="muted small">${game.year}년차 ${game.half === 1 ? "상반기" : "하반기"} · 활동 선택하기</div>
+            </div>
+          </div>
+          <span class="muted">›</span>
+        `;
+        actItem.addEventListener("click", () => {
+          game.pendingBroadcast = true;
+          renderStage();
+        });
+
         const focusItem = document.createElement("button");
         focusItem.type = "button";
-        focusItem.className = "sk-todo-item mt-12";
+        focusItem.className = "sk-todo-item";
         focusItem.innerHTML = `
           <div class="sk-todo-left">
             <div class="sk-todo-icon" style="background:#eff6ff; color:#2563eb">📈</div>
@@ -1519,6 +1591,7 @@
           renderStage();
         });
 
+        todoCard.appendChild(actItem);
         todoCard.appendChild(focusItem);
         todoCard.appendChild(upgItem);
         dash.appendChild(todoCard);
@@ -1546,29 +1619,6 @@
           renderStage();
         });
         dash.appendChild(shopCard);
-
-        // Broadcast Actions Card
-        const actCard = document.createElement("div");
-        actCard.className = "sk-dash-card";
-        actCard.innerHTML = `<strong class="small" style="color:#334155">이번 시즌 방송 활동 (${game.year}년차 ${game.half === 1 ? "상" : "하"}반기)</strong>`;
-        const actWrap = document.createElement("div");
-        actWrap.className = "streamer-actions mt-12";
-        [
-          { id: "dance", label: "💃 시그니처 댄스 연습", cls: "btn btn-pink btn-sm" },
-          { id: "talk", label: "💬 소통/노가리 방송", cls: "btn btn-pink btn-sm" },
-          { id: "charm", label: "✨ 캠 & 비주얼 관리", cls: "btn btn-outline btn-sm" },
-          { id: "collab", label: "🤝 대형 크루 합방 도전", cls: "btn btn-challenge btn-sm" },
-          { id: "rest", label: "🛌 휴방 & 멘탈 케어", cls: "btn btn-outline btn-sm" },
-        ].forEach((a) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = a.cls;
-          b.textContent = a.label;
-          b.addEventListener("click", () => advanceTurn(a.id));
-          actWrap.appendChild(b);
-        });
-        actCard.appendChild(actWrap);
-        dash.appendChild(actCard);
 
         if (game.year >= 2) {
           const retBtn = document.createElement("button");
