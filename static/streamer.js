@@ -179,8 +179,7 @@
   }
 
   function buildMercenaryEvent() {
-    const crews = ["온나인", "블랙라벨 크루", "로얄 엑셀"];
-    const targetCrew = crews[Math.floor(Math.random() * crews.length)];
+    const targetCrew = "온나인";
     return {
       title: `💃 ${targetCrew} 일일 용병(엑셀) 제안!`,
       desc: `소속 크루가 없는 사이, ${targetCrew}에서 하루만 용병으로 와서 엑셀 방송을 뛰어달라는 제안이 왔습니다!`,
@@ -210,8 +209,7 @@
   }
 
   function buildCrewOfferEvent() {
-    const crews = ["온나인", "블랙라벨 크루", "로얄 엑셀", "스타즈 크루"];
-    const targetCrew = crews[Math.floor(Math.random() * crews.length)];
+    const targetCrew = "온나인";
     return {
       title: `🏢 ${targetCrew} 정식 입사 제안!`,
       desc: `${targetCrew} 대표에게 정식 크루 멤버 영입 제안이 왔습니다! 입사 시 엑셀 직급전과 크루 합방에 고정 참여할 수 있습니다.`,
