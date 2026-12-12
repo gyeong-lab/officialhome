@@ -238,11 +238,11 @@
 
   function calcCrewRank(g, seasonBal) {
     const power = seasonBal / 10000 + g.dance * 1.4 + g.charm * 1.3 + g.viewers * 0.08;
-    if (power >= 320) return "👑 여왕";
-    if (power >= 230) return "👸 공주";
-    if (power >= 165) return "💎 귀족";
-    if (power >= 115) return "🎀 시녀";
-    if (power >= 75) return "🧹 하녀";
+    if (power >= 950 && seasonBal >= 3500000 && g.viewers >= 2200) return "👑 여왕";
+    if (power >= 620 && seasonBal >= 1800000) return "👸 공주";
+    if (power >= 420) return "💎 귀족";
+    if (power >= 280) return "🎀 시녀";
+    if (power >= 170) return "🧹 하녀";
     return "🐷 개돼지";
   }
 
@@ -582,7 +582,7 @@
         game.turnBadges.push("🌱 신인상");
         pushChatReaction("award");
       }
-      if (!game.bestStreamer && (game.viewers >= 700 || game.balloons >= 1500000)) {
+      if (!game.bestStreamer && (game.viewers >= 900 || game.balloons >= 2000000)) {
         game.bestStreamer = true;
         game.awards += 1;
         game.balloons += 250000;
@@ -592,7 +592,7 @@
         game.turnBadges.push("💎 베스트 스트리머");
         pushChatReaction("award");
       }
-      if (!game.partnerStreamer && (game.viewers >= 1800 || game.balloons >= 4000000)) {
+      if (!game.partnerStreamer && (game.viewers >= 2200 || game.balloons >= 5000000)) {
         game.partnerStreamer = true;
         game.awards += 1;
         game.balloons += 400000;
@@ -602,9 +602,9 @@
         game.turnBadges.push("✨ 파트너 스트리머");
         pushChatReaction("award");
       }
-      if (game.year >= 4) {
+      if (game.year >= 5 && game.viewers >= 2500 && game.balloons >= 6000000) {
         const scoreNow = calcScore(game);
-        if (scoreNow >= 18000 && Math.random() < 0.45) {
+        if (scoreNow >= 34000 && Math.random() < 0.30) {
           game.awards += 1;
           game.balloons += 500000;
           game.money += 500000 * 70;
