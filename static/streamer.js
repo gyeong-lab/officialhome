@@ -1252,29 +1252,90 @@
       return;
     }
 
-    // Season End Summary Screen (like Image 2)
+    // Season End Summary Screen (Images 1, 2, 3 style)
     if (game.seasonSummary) {
       const s = game.seasonSummary;
+      const calYr = new Date().getFullYear() + s.year - 1;
+      const reviewMsg =
+        s.awardsGained > 0
+          ? "대상 수상! 플랫폼을 지배한 레전드 시즌"
+          : s.crewRank === "👑 여왕"
+            ? "크루 직급전 여왕 등극! 압도적 존재감의 시즌"
+            : s.ovrDelta >= 4
+              ? "가파른 성장세! 차세대 간판 여캠으로 도약한 시즌"
+              : s.seasonBalloons >= 500000
+                ? "탄탄한 팬덤과 수익을 입증한 알찬 시즌"
+                : "경험치를 쌓으며 다음 도약을 준비한 시즌";
+
       const sumCard = document.createElement("div");
-      sumCard.className = "sk-wiz-card";
+      sumCard.className = "sk-res-wrap";
       sumCard.innerHTML = `
-        <div class="sk-wiz-sub">${s.year}년차 시즌이 끝났어요</div>
-        <div class="sk-wiz-title">종합 능력치가<br><span style="color:#2563eb">${s.newOvr}</span>이 됐어요</div>
-        <div class="sk-wiz-panel">
-          <div class="sk-sum-row"><span class="muted">평균 시청자</span><strong>${s.viewers.toLocaleString()}명</strong></div>
-          <div class="sk-sum-row"><span class="muted">시즌 별풍선</span><strong>🎈 ${s.seasonBalloons.toLocaleString()}개</strong></div>
-          <div class="sk-sum-row"><span class="muted">시즌 수익</span><strong>${formatWon(s.seasonMoney)}</strong></div>
-          <div class="sk-sum-row"><span class="muted">종합 능력치</span><strong>${s.prevOvr} → ${s.newOvr} ${s.ovrDelta >= 0 ? `<span style="color:#ef4444">+${s.ovrDelta}</span>` : s.ovrDelta}</strong></div>
-          <div class="sk-sum-row"><span class="muted">리액션</span><strong>${game.dance} ${s.danceDelta > 0 ? `<span style="color:#ef4444">+${s.danceDelta}</span>` : ""}</strong></div>
-          <div class="sk-sum-row"><span class="muted">입담</span><strong>${game.talk} ${s.talkDelta > 0 ? `<span style="color:#ef4444">+${s.talkDelta}</span>` : ""}</strong></div>
-          <div class="sk-sum-row"><span class="muted">매력</span><strong>${game.charm} ${s.charmDelta > 0 ? `<span style="color:#ef4444">+${s.charmDelta}</span>` : ""}</strong></div>
+        <div>
+          <div class="sk-res-kicker">${s.year}년차 시즌 · ${game.crew}</div>
+          <div class="sk-res-title">${calYr} 시즌 결과</div>
+          <div class="sk-res-sub">${game.conceptLabel} · ${game.age - 1}세 · ${tier}</div>
         </div>
-        <div class="sk-wiz-panel mt-12">
-          <strong class="small">🏆 시즌 결과 요약</strong>
-          <div class="sk-sum-row"><span class="muted">현재 등급</span><strong>${tier}</strong></div>
-          ${s.crewRank ? `<div class="sk-sum-row"><span class="muted">${game.crew} 엑셀 직급전</span><strong>${s.crewRank}</strong></div>` : ""}
-          <div class="sk-sum-row"><span class="muted">올해 수상</span><strong>${s.awardsGained > 0 ? `🏆 SOOP 대상 +${s.awardsGained}` : "다음 시즌 도전!"}</strong></div>
+
+        <div class="sk-review-box">
+          <div class="sk-review-tag">SEASON REVIEW</div>
+          <div class="sk-review-text">${reviewMsg}</div>
         </div>
+
+        <div class="sk-tile-grid-3">
+          <div class="sk-stat-tile"><div class="sk-stat-tile-lbl">평균 시청자</div><div class="sk-stat-tile-val">${s.viewers.toLocaleString()}명</div></div>
+          <div class="sk-stat-tile"><div class="sk-stat-tile-lbl">시즌 별풍선</div><div class="sk-stat-tile-val">🎈 ${s.seasonBalloons.toLocaleString()}</div></div>
+          <div class="sk-stat-tile"><div class="sk-stat-tile-lbl">시즌 수익</div><div class="sk-stat-tile-val">${formatWon(s.seasonMoney)}</div></div>
+        </div>
+
+        <div class="sk-tile-grid-4">
+          <div class="sk-stat-tile"><div class="sk-stat-tile-lbl">크루 직급</div><div class="sk-stat-tile-val">${s.crewRank || "-"}</div></div>
+          <div class="sk-stat-tile"><div class="sk-stat-tile-lbl">올해 수상</div><div class="sk-stat-tile-val">${s.awardsGained > 0 ? `🏆 ${s.awardsGained}회` : "-"}</div></div>
+          <div class="sk-stat-tile"><div class="sk-stat-tile-lbl">커리어 점수</div><div class="sk-stat-tile-val">${score.toLocaleString()}</div></div>
+          <div class="sk-stat-tile"><div class="sk-stat-tile-lbl">누적 별풍선</div><div class="sk-stat-tile-val">${game.balloons.toLocaleString()}</div></div>
+        </div>
+
+        <div class="sk-ovr-banner">
+          <span class="sk-ovr-banner-lbl">OVR 변화</span>
+          <span class="sk-ovr-banner-val">${s.prevOvr} <span style="color:#60a5fa">→</span> ${s.newOvr}</span>
+        </div>
+
+        <div class="sk-tile-grid-4">
+          <div class="sk-stat-tile">
+            <div class="sk-stat-tile-lbl">리액션</div>
+            <div class="sk-stat-tile-val">${game.dance}</div>
+            <div class="sk-stat-tile-delta">${s.danceDelta >= 0 ? `+${s.danceDelta}` : s.danceDelta}</div>
+          </div>
+          <div class="sk-stat-tile">
+            <div class="sk-stat-tile-lbl">입담</div>
+            <div class="sk-stat-tile-val">${game.talk}</div>
+            <div class="sk-stat-tile-delta">${s.talkDelta >= 0 ? `+${s.talkDelta}` : s.talkDelta}</div>
+          </div>
+          <div class="sk-stat-tile">
+            <div class="sk-stat-tile-lbl">매력</div>
+            <div class="sk-stat-tile-val">${game.charm}</div>
+            <div class="sk-stat-tile-delta">${s.charmDelta >= 0 ? `+${s.charmDelta}` : s.charmDelta}</div>
+          </div>
+          <div class="sk-stat-tile">
+            <div class="sk-stat-tile-lbl">멘탈</div>
+            <div class="sk-stat-tile-val">${game.mental}</div>
+            <div class="sk-stat-tile-delta">${s.mentalDelta >= 0 ? `+${s.mentalDelta}` : s.mentalDelta}</div>
+          </div>
+        </div>
+
+        <div class="sk-detail-card">
+          <div class="sk-detail-head">▼ 상세 기록</div>
+          <div class="sk-detail-grid">
+            <div class="sk-detail-cell"><span class="sk-detail-k">최고 시청자</span><span class="sk-detail-v">${game.peakViewers.toLocaleString()}명</span></div>
+            <div class="sk-detail-cell"><span class="sk-detail-k">최고 OVR</span><span class="sk-detail-v">${game.peakOvr}</span></div>
+            <div class="sk-detail-cell"><span class="sk-detail-k">보유 자금</span><span class="sk-detail-v">${formatWon(game.money)}</span></div>
+            <div class="sk-detail-cell"><span class="sk-detail-k">방송 시즌</span><span class="sk-detail-v">${game.turnsPlayed}턴</span></div>
+            <div class="sk-detail-cell"><span class="sk-detail-k">크루 여왕</span><span class="sk-detail-v">${game.queenCount}회</span></div>
+            <div class="sk-detail-cell"><span class="sk-detail-k">SOOP 대상</span><span class="sk-detail-v">${game.awards}회</span></div>
+            <div class="sk-detail-cell"><span class="sk-detail-k">비주얼 시술</span><span class="sk-detail-v">${game.upgradeCount}회</span></div>
+            <div class="sk-detail-cell"><span class="sk-detail-k">보유 아이템</span><span class="sk-detail-v">${game.ownedItems.length}개</span></div>
+          </div>
+        </div>
+
         <button type="button" class="sk-wiz-btn-primary" id="sk-sum-ok">확인</button>
       `;
       playEl.appendChild(sumCard);
@@ -1497,14 +1558,19 @@
       dash.appendChild(stCard);
     } else if (game.activeTab === "records") {
       const recCard = document.createElement("div");
-      recCard.className = "sk-dash-card";
+      recCard.className = "sk-detail-card";
       recCard.innerHTML = `
-        <strong>🏆 현재 커리어 기록</strong>
-        <div class="sk-sum-row mt-12"><span class="muted">최고 시청자</span><strong>${game.peakViewers.toLocaleString()}명</strong></div>
-        <div class="sk-sum-row"><span class="muted">최고 능력치</span><strong>OVR ${game.peakOvr} (${game.peakOvrYear})</strong></div>
-        <div class="sk-sum-row"><span class="muted">현재 커리어 점수</span><strong>${score.toLocaleString()}점</strong></div>
-        <div class="sk-sum-row"><span class="muted">SOOP 대상 수상</span><strong>${game.awards}회</strong></div>
-        <div class="sk-sum-row"><span class="muted">비주얼 업그레이드</span><strong>${game.upgradeCount}회</strong></div>
+        <div class="sk-detail-head">▼ 현재 커리어 상세 기록</div>
+        <div class="sk-detail-grid">
+          <div class="sk-detail-cell"><span class="sk-detail-k">최고 시청자</span><span class="sk-detail-v">${game.peakViewers.toLocaleString()}명</span></div>
+          <div class="sk-detail-cell"><span class="sk-detail-k">최고 OVR</span><span class="sk-detail-v">${game.peakOvr} (${game.peakOvrYear})</span></div>
+          <div class="sk-detail-cell"><span class="sk-detail-k">커리어 점수</span><span class="sk-detail-v">${score.toLocaleString()}점</span></div>
+          <div class="sk-detail-cell"><span class="sk-detail-k">누적 별풍선</span><span class="sk-detail-v">${game.balloons.toLocaleString()}</span></div>
+          <div class="sk-detail-cell"><span class="sk-detail-k">SOOP 대상</span><span class="sk-detail-v">${game.awards}회</span></div>
+          <div class="sk-detail-cell"><span class="sk-detail-k">크루 여왕</span><span class="sk-detail-v">${game.queenCount}회</span></div>
+          <div class="sk-detail-cell"><span class="sk-detail-k">비주얼 시술</span><span class="sk-detail-v">${game.upgradeCount}회</span></div>
+          <div class="sk-detail-cell"><span class="sk-detail-k">보유 아이템</span><span class="sk-detail-v">${game.ownedItems.length}개</span></div>
+        </div>
       `;
       dash.appendChild(recCard);
     }
