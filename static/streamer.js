@@ -307,11 +307,11 @@
   }
 
   function calcTier(g) {
-    if (g.awards > 0 || (g.viewers >= 3500 && g.balloons >= 6000000)) return "🏆 SOOP 대상";
-    if (g.viewers >= 2200 || g.balloons >= 3800000) return "🌟 SOOP 대상 후보";
-    if (g.viewers >= 1200 || g.balloons >= 2000000) return "💎 베스트 BJ";
-    if (g.viewers >= 650 || g.balloons >= 1000000) return "🏢 메이저 크루";
-    if (g.viewers >= 300 || g.balloons >= 400000) return "✨ 파트너 BJ";
+    if ((g.grandAwards || 0) > 0 || (g.viewers >= 4000 && g.balloons >= 8000000)) return "🏆 SOOP 대상";
+    if (g.viewers >= 2500 || g.balloons >= 5000000) return "🌟 SOOP 대상 후보";
+    if (g.partnerStreamer || g.viewers >= 1800 || g.balloons >= 3500000) return "✨ 파트너 스트리머";
+    if (g.bestStreamer || g.viewers >= 900 || g.balloons >= 1800000) return "💎 베스트 스트리머";
+    if (g.crew && g.crew !== "개인 방송") return `🏢 ${g.crew}`;
     if (g.viewers >= 120 || g.balloons >= 120000) return "🌱 루키 스트리머";
     return "📦 방구석 하꼬";
   }
@@ -591,7 +591,7 @@
         game.turnBadges.push("🌱 신인상");
         pushChatReaction("award");
       }
-      if (!game.bestStreamer && (game.viewers >= 900 || game.balloons >= 2000000)) {
+      if (game.year >= 3 && !game.bestStreamer && (game.viewers >= 900 || game.balloons >= 2000000)) {
         game.bestStreamer = true;
         game.awards += 1;
         game.balloons += 250000;
@@ -601,7 +601,7 @@
         game.turnBadges.push("💎 베스트 스트리머");
         pushChatReaction("award");
       }
-      if (!game.partnerStreamer && (game.viewers >= 2200 || game.balloons >= 5000000)) {
+      if (game.year >= 4 && !game.partnerStreamer && (game.viewers >= 2200 || game.balloons >= 5000000)) {
         game.partnerStreamer = true;
         game.awards += 1;
         game.balloons += 400000;
@@ -611,9 +611,9 @@
         game.turnBadges.push("✨ 파트너 스트리머");
         pushChatReaction("award");
       }
-      if (game.year >= 5 && game.viewers >= 2500 && game.balloons >= 6000000) {
+      if (game.year >= 5 && calcOvr(game) >= 75 && game.viewers >= 3500 && game.balloons >= 8000000) {
         const scoreNow = calcScore(game);
-        if (scoreNow >= 26000 && Math.random() < 0.30) {
+        if (scoreNow >= 32000 && Math.random() < 0.25) {
           game.awards += 1;
           game.grandAwards += 1;
           game.balloons += 500000;
@@ -1065,10 +1065,7 @@
           </div>
           <div class="sk-wiz-row">
             <span class="small muted">시작 소속</span>
-            <select id="sk-wiz-crew" style="width:auto">
-              <option value="개인 방송" ${wizState.crew === "개인 방송" ? "selected" : ""}>🎤 개인 방송</option>
-              <option value="신인 크루" ${wizState.crew === "신인 크루" ? "selected" : ""}>🌱 신인 크루</option>
-            </select>
+            <strong class="small">🎤 개인 방송</strong>
           </div>
           <div class="sk-wiz-row">
             <span class="small muted">플랫폼</span>
@@ -1083,7 +1080,7 @@
       const loadBtn = card.querySelector("#sk-wiz-load-last");
       if (loadBtn && lastCfg) {
         loadBtn.addEventListener("click", () => {
-          wizState = { ...wizState, ...lastCfg };
+          wizState = { ...wizState, ...lastCfg, crew: "개인 방송" };
           renderWizard();
         });
       }
@@ -1188,10 +1185,9 @@
         if (wizStep === 2) {
           const nIn = card.querySelector("#sk-wiz-name");
           const aIn = card.querySelector("#sk-wiz-age");
-          const cIn = card.querySelector("#sk-wiz-crew");
           if (nIn) wizState.name = nIn.value.trim() || "체온";
           if (aIn) wizState.age = Number(aIn.value) || 20;
-          if (cIn) wizState.crew = cIn.value || "개인 방송";
+          wizState.crew = "개인 방송";
         }
         if (wizStep < 4) {
           wizStep += 1;
