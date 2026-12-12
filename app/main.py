@@ -291,6 +291,19 @@ class MarqueeBody(BaseModel):
     font_family: str = Field(default="default", max_length=60)
 
 
+class StreamerCareerFinishBody(BaseModel):
+    streamer_name: str = Field(min_length=1, max_length=24)
+    concept: str = Field(min_length=1, max_length=30)
+    final_tier: str = Field(min_length=1, max_length=40)
+    grade: str = Field(min_length=1, max_length=8)
+    career_score: int = Field(ge=0, le=500000)
+    total_balloons: int = Field(ge=0, le=50000000)
+    peak_viewers: int = Field(ge=0, le=500000)
+    awards_count: int = Field(ge=0, le=20)
+    years_played: int = Field(ge=1, le=10)
+    summary_text: str = Field(default="", max_length=300)
+
+
 class SoopSdkConfigBody(BaseModel):
     client_id: str = Field(min_length=1, max_length=120)
     client_secret: str = Field(default="", max_length=200)
@@ -4657,6 +4670,125 @@ def update_marquee(body: MarqueeBody, admin: dict = Depends(require_admin)):
                 (k, v, now),
             )
     return {"ok": True, "label": label, "text": text, "text_color": text_color, "font_family": font_family}
+
+
+@app.get("/api/games/streamer/leaderboard")
+def get_streamer_leaderboard():
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT c.id, c.user_id, u.nickname, c.streamer_name, c.concept, c.final_tier,
+                   c.grade, c.career_score, c.total_balloons, c.peak_viewers, c.awards_count,
+                   c.years_played, c.created_at
+            FROM streamer_careers c
+            JOIN users u ON u.id = c.user_id
+            ORDER BY c.career_score DESC, c.total_balloons DESC, c.id ASC
+            LIMIT 10
+            """
+        ).fetchall()
+        return {"leaderboard": [dict(r) for r in rows]}
+    finally:
+        conn.close()
+
+
+@app.get("/api/games/streamer/me")
+def get_my_streamer_careers(session: dict = Depends(require_user)):
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT id, streamer_name, concept, final_tier, grade, career_score,
+                   total_balloons, peak_viewers, awards_count, years_played, reward, created_at
+            FROM streamer_careers
+            WHERE user_id = ?
+            ORDER BY id DESC
+            LIMIT 10
+            """,
+            (session["id"],),
+        ).fetchall()
+        return {"history": [dict(r) for r in rows]}
+    finally:
+        conn.close()
+
+
+@app.post("/api/games/streamer/finish")
+def finish_streamer_career(body: StreamerCareerFinishBody, session: dict = Depends(require_csrf)):
+    if not rate_limiter.allow(f"streamer_finish:{session['id']}", limit=10, window_seconds=120):
+        raise HTTPException(status_code=429, detail="너무 빠르게 커리어를 저장하고 있습니다.")
+
+    now = utc_now_iso()
+    today = today_kst_str()
+    kst_tz = timezone(timedelta(hours=9))
+    today_start_utc = datetime.strptime(today, "%Y-%m-%d").replace(tzinfo=kst_tz).astimezone(timezone.utc).isoformat()
+
+    streamer_name = clean_text(body.streamer_name, 24) or "체온"
+    concept = clean_text(body.concept, 30)
+    final_tier = clean_text(body.final_tier, 40)
+    grade = clean_text(body.grade, 8)
+    summary_text = clean_text(body.summary_text, 300)
+
+    with transaction() as conn:
+        today_reward_cnt = conn.execute(
+            """
+            SELECT COUNT(*) AS cnt FROM point_ledger
+            WHERE user_id = ? AND idempotency_key LIKE 'streamer_career:%' AND created_at >= ?
+            """,
+            (session["id"], today_start_utc),
+        ).fetchone()["cnt"]
+
+        reward = 0
+        if today_reward_cnt < 3 and body.years_played >= 3:
+            reward = min(500, max(50, body.career_score // 40))
+
+        cur = conn.execute(
+            """
+            INSERT INTO streamer_careers
+            (user_id, streamer_name, concept, final_tier, grade, career_score,
+             total_balloons, peak_viewers, awards_count, years_played, reward, summary_text, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                session["id"],
+                streamer_name,
+                concept,
+                final_tier,
+                grade,
+                body.career_score,
+                body.total_balloons,
+                body.peak_viewers,
+                body.awards_count,
+                body.years_played,
+                reward,
+                summary_text,
+                now,
+            ),
+        )
+        career_id = cur.lastrowid
+
+        new_balance = session["points"]
+        if reward > 0:
+            _, new_balance = apply_point_delta(
+                conn,
+                session["id"],
+                reward,
+                f"여캠 키우기 커리어 정산 ({streamer_name} · {grade}등급)",
+                "game",
+                idempotency_key=f"streamer_career:{career_id}",
+            )
+
+        higher_cnt = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM streamer_careers WHERE career_score > ?",
+            (body.career_score,),
+        ).fetchone()["cnt"]
+
+    return {
+        "ok": True,
+        "id": career_id,
+        "reward": reward,
+        "balance": new_balance,
+        "rank": int(higher_cnt) + 1,
+    }
 
 
 @app.get("/")

@@ -1856,3 +1856,92 @@ html, body {
   0% { transform: translateX(0); }
   100% { transform: translateX(-50%); }
 }
+
+/* Streamer Career Mini-Game */
+.streamer-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.streamer-kpis > div {
+  background: #fff;
+  border: 1px solid var(--pink-100);
+  border-radius: 10px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.streamer-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.streamer-stat-row {
+  background: #fff8fc;
+  border: 1px solid var(--pink-100);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.streamer-bar {
+  height: 8px;
+  background: #f3e8ee;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 5px;
+}
+.streamer-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+.streamer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.streamer-event-box {
+  background: linear-gradient(135deg, #fff1f2, #fdf2f8);
+  border: 1.5px solid #f472b6;
+  border-radius: 14px;
+  padding: 14px;
+}
+.streamer-result-card {
+  text-align: center;
+  background: linear-gradient(135deg, #fff5f9, #fef3c7);
+  border: 1.5px solid #f472b6;
+  border-radius: 14px;
+  padding: 16px;
+}
+.streamer-grade-badge {
+  display: inline-block;
+  margin: 8px 0;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ec4899, #f59e0b);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+.streamer-logs {
+  max-height: 220px;
+  overflow-y: auto;
+  background: #fafafa;
+  border: 1px solid #f3e8ee;
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.streamer-log-item {
+  font-size: 0.84rem;
+  color: #374151;
+  border-bottom: 1px dashed #e5e7eb;
+  padding-bottom: 4px;
+}
+@media (max-width: 640px) {
+  .streamer-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

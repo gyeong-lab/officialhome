@@ -2897,16 +2897,18 @@
     };
 
     const showGameTab = (tabName) => {
-      activeGameTab = tabName === "omok" ? "omok" : (tabName === "memory" ? "memory" : "suika");
+      activeGameTab = ["omok", "memory", "streamer"].includes(tabName) ? tabName : "suika";
       document.querySelectorAll("#game-tabs .pill").forEach((b) => {
         b.classList.toggle("active", b.dataset.gtab === activeGameTab);
       });
       const suikaPanel = document.getElementById("game-panel-suika");
       const omokPanel = document.getElementById("game-panel-omok");
       const memoryPanel = document.getElementById("game-panel-memory");
+      const streamerPanel = document.getElementById("game-panel-streamer");
       if (suikaPanel) suikaPanel.classList.toggle("hidden", activeGameTab !== "suika");
       if (omokPanel) omokPanel.classList.toggle("hidden", activeGameTab !== "omok");
       if (memoryPanel) memoryPanel.classList.toggle("hidden", activeGameTab !== "memory");
+      if (streamerPanel) streamerPanel.classList.toggle("hidden", activeGameTab !== "streamer");
 
       if (activeGameTab === "suika" && window.ChaeonSuika) {
         window.ChaeonSuika.initPage(gameCtx);
@@ -2914,6 +2916,8 @@
         window.ChaeonOmok.initPage(gameCtx);
       } else if (activeGameTab === "memory" && window.ChaeonMemory) {
         window.ChaeonMemory.initPage(gameCtx);
+      } else if (activeGameTab === "streamer" && window.ChaeonStreamer) {
+        window.ChaeonStreamer.initPage(gameCtx);
       }
     };
 
@@ -3891,16 +3895,18 @@
     };
 
     const showGameTab = (tabName) => {
-      activeGameTab = tabName === "omok" ? "omok" : (tabName === "memory" ? "memory" : "suika");
+      activeGameTab = ["omok", "memory", "streamer"].includes(tabName) ? tabName : "suika";
       document.querySelectorAll("#game-tabs .pill").forEach((b) => {
         b.classList.toggle("active", b.dataset.gtab === activeGameTab);
       });
       const suikaPanel = document.getElementById("game-panel-suika");
       const omokPanel = document.getElementById("game-panel-omok");
       const memoryPanel = document.getElementById("game-panel-memory");
+      const streamerPanel = document.getElementById("game-panel-streamer");
       if (suikaPanel) suikaPanel.classList.toggle("hidden", activeGameTab !== "suika");
       if (omokPanel) omokPanel.classList.toggle("hidden", activeGameTab !== "omok");
       if (memoryPanel) memoryPanel.classList.toggle("hidden", activeGameTab !== "memory");
+      if (streamerPanel) streamerPanel.classList.toggle("hidden", activeGameTab !== "streamer");
 
       if (activeGameTab === "suika" && window.ChaeonSuika) {
         window.ChaeonSuika.initPage(gameCtx);
@@ -3908,6 +3914,8 @@
         window.ChaeonOmok.initPage(gameCtx);
       } else if (activeGameTab === "memory" && window.ChaeonMemory) {
         window.ChaeonMemory.initPage(gameCtx);
+      } else if (activeGameTab === "streamer" && window.ChaeonStreamer) {
+        window.ChaeonStreamer.initPage(gameCtx);
       }
     };
 

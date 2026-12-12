@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/static/images/logo.jpg?v=20261120b" />
   <link rel="manifest" href="/static/manifest.webmanifest?v=20261211a" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=Nanum+Myeongjo:wght@700&family=Noto+Sans+KR:wght@600;700&display=swap" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261211d" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261212a" />
 </head>
 <body>
   <header class="navbar">
@@ -511,6 +511,7 @@
         <button type="button" class="pill active" data-gtab="suika">🍉 수박게임</button>
         <button type="button" class="pill" data-gtab="omok">⚫⚪ 오목</button>
         <button type="button" class="pill" data-gtab="memory">🃏 카드 짝맞추기</button>
+        <button type="button" class="pill" data-gtab="streamer">🎤 여캠 키우기</button>
       </div>
 
       <div id="game-panel-suika">
@@ -761,6 +762,51 @@
           </div>
         </div>
       </div>
+
+      <div id="game-panel-streamer" class="hidden">
+        <div class="page-head">
+          <div>
+            <h1>🎤 여캠 키우기 (하꼬에서 SOOP 대상까지)</h1>
+            <p class="muted">20세 신입으로 시작해 10년 동안 방송·합방·돌발 이벤트를 거쳐 SOOP 대상과 명예의 전당에 도전하세요! (3년차 이상 완주 시 1일 3회 포인트 지급)</p>
+          </div>
+          <div class="row-gap">
+            <span class="badge-pink" id="streamer-my-points">로그인 필요</span>
+          </div>
+        </div>
+
+        <div class="suika-layout">
+          <div class="card suika-main-card">
+            <div id="streamer-setup" class="form-stack">
+              <h3>✨ 새 방송인 데뷔 설정</h3>
+              <label>스트리머 이름
+                <input type="text" id="streamer-name-input" value="체온" maxlength="20" placeholder="예: 체온" />
+              </label>
+              <div>
+                <div class="small" style="font-weight:700; margin-bottom:6px">주력 컨셉 선택</div>
+                <div id="streamer-concept-list" class="tab-pills"></div>
+                <div id="streamer-concept-desc" class="muted small mt-12">리액션 +8 · 별풍선 수익 보너스</div>
+              </div>
+              <div>
+                <button type="button" class="btn btn-pink" id="streamer-start-btn">🎬 1년차 방송 데뷔하기</button>
+              </div>
+            </div>
+
+            <div id="streamer-play" class="hidden"></div>
+          </div>
+
+          <div class="suika-side">
+            <div class="card">
+              <h3>🏆 여캠 명예의 전당 (역대 Top 10)</h3>
+              <div id="streamer-leaderboard" class="list-stack mt-12"></div>
+            </div>
+
+            <div class="card">
+              <h3>📜 내 전생 기록</h3>
+              <div id="streamer-my-history" class="list-stack mt-12"></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ADMIN PAGE -->
@@ -990,6 +1036,7 @@
   <script src="/static/suika.js?v=20261123a"></script>
   <script src="/static/omok.js?v=20261122d"></script>
   <script src="/static/memory.js?v=20261127a"></script>
-  <script src="/static/app.js?v=20261211e"></script>
+  <script src="/static/streamer.js?v=20261212a"></script>
+  <script src="/static/app.js?v=20261212a"></script>
 </body>
 </html>

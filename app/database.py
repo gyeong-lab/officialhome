@@ -27,6 +27,7 @@ _TABLES_WITH_ID = {
     "memory_runs",
     "memory_daily_settlements",
     "push_subscriptions",
+    "streamer_careers",
 }
 
 _INSERT_TABLE_RE = re.compile(r"^\s*INSERT\s+INTO\s+([a-zA-Z_][a-zA-Z0-9_]*)\b", re.IGNORECASE)
@@ -576,6 +577,24 @@ _PG_SCHEMA_STATEMENTS = [
         updated_at TEXT NOT NULL
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS streamer_careers (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        streamer_name TEXT NOT NULL,
+        concept TEXT NOT NULL,
+        final_tier TEXT NOT NULL,
+        grade TEXT NOT NULL,
+        career_score INTEGER NOT NULL DEFAULT 0,
+        total_balloons INTEGER NOT NULL DEFAULT 0,
+        peak_viewers INTEGER NOT NULL DEFAULT 0,
+        awards_count INTEGER NOT NULL DEFAULT 0,
+        years_played INTEGER NOT NULL DEFAULT 10,
+        reward INTEGER NOT NULL DEFAULT 0,
+        summary_text TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+    )
+    """,
 ]
 
 
@@ -963,6 +982,23 @@ def init_db() -> None:
                 notify_personal INTEGER NOT NULL DEFAULT 1,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS streamer_careers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                streamer_name TEXT NOT NULL,
+                concept TEXT NOT NULL,
+                final_tier TEXT NOT NULL,
+                grade TEXT NOT NULL,
+                career_score INTEGER NOT NULL DEFAULT 0,
+                total_balloons INTEGER NOT NULL DEFAULT 0,
+                peak_viewers INTEGER NOT NULL DEFAULT 0,
+                awards_count INTEGER NOT NULL DEFAULT 0,
+                years_played INTEGER NOT NULL DEFAULT 10,
+                reward INTEGER NOT NULL DEFAULT 0,
+                summary_text TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
             );
             """
         )
