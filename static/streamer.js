@@ -428,7 +428,9 @@
   }
 
   function calcOvr(g) {
-    return Math.min(99, Math.max(40, Math.round((g.dance + g.talk + g.charm + g.mental * 0.7) / 3.4)));
+    const statSum = (g.dance || 0) + (g.talk || 0) + (g.charm || 0);
+    const viewerBonus = Math.min(g.peakViewers || g.viewers || 0, 5000) / 400;
+    return Math.min(99, Math.max(40, Math.round(34 + statSum * 0.16 + viewerBonus)));
   }
 
   function startNewCareerFromWizard() {
