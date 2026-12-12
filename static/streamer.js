@@ -88,6 +88,10 @@
     return "C";
   }
 
+  function calcOvr(g) {
+    return Math.min(99, Math.max(40, Math.round((g.dance + g.talk + g.charm + g.mental * 0.7) / 3.4)));
+  }
+
   function startNewCareer() {
     const nameIn = document.getElementById("streamer-name-input");
     const name = (nameIn ? nameIn.value : "").trim().slice(0, 20) || "체온";
@@ -105,14 +109,21 @@
       mental: 70 + cMeta.bonus.mental,
       viewers: 18,
       peakViewers: 18,
+      peakOvr: 45,
       balloons: 0,
       awards: 0,
+      viralCount: 0,
+      sponsorCount: 0,
+      turnsPlayed: 0,
       crew: "개인 방송",
+      crewSeasons: { "개인 방송": 1 },
+      trophies: [],
       pendingEvent: null,
       finished: false,
       resultSaved: null,
       logs: [`🎬 20세 신입 스트리머 '${name}' (${cMeta.label}) 방송 데뷔!`],
     };
+    game.peakOvr = calcOvr(game);
     renderStage();
   }
 
@@ -184,11 +195,17 @@
       if (scoreNow >= 18000 && Math.random() < 0.45) {
         game.awards += 1;
         game.balloons += 5000;
+        game.trophies.push("🏆");
         addLog(`🏆 ${game.year}년차 SOOP 연말 시상식 대상/인기상 수상!! (+5,000개)`);
       }
     }
 
+    game.turnsPlayed += 1;
     game.peakViewers = Math.max(game.peakViewers, game.viewers);
+    game.peakOvr = Math.max(game.peakOvr, calcOvr(game));
+    const curCrew = calcTier(game).replace(/^[^\s]+\s/, "");
+    game.crew = curCrew;
+    game.crewSeasons[curCrew] = (game.crewSeasons[curCrew] || 0) + 1;
 
     // Random event chance (45%) if not last turn
     const isLastTurn = game.year === MAX_YEARS && game.half === TURNS_PER_YEAR;
@@ -327,15 +344,82 @@
 
     if (game.finished) {
       const grade = calcGrade(score);
+      const startYr = new Date().getFullYear();
+      const endYr = startYr + game.year - 1;
+      const conceptShort = game.conceptId === "dance" ? "DANCE" : game.conceptId === "talk" ? "TALK" : "GAME";
+      const rankNum = game.resultSaved ? game.resultSaved.rank : "-";
+      const rewardAmt = game.resultSaved && game.resultSaved.reward > 0 ? `+${game.resultSaved.reward}P` : "명예등록";
+
+      const trophyIcons = [
+        ...Array(game.awards).fill("🏆"),
+        ...(game.viewers >= 3500 ? ["👑", "👑"] : game.viewers >= 1200 ? ["💎"] : []),
+        ...(game.balloons >= 30000 ? ["🎈", "🎈"] : game.balloons >= 10000 ? ["🎈"] : []),
+        ...(game.viralCount > 0 ? ["🔥"] : []),
+        ...(game.sponsorCount > 0 ? ["💖"] : []),
+        "🎀",
+      ].slice(0, 18);
+
+      const crewEntries = Object.entries(game.crewSeasons || { "개인 방송": game.turnsPlayed || 1 }).slice(-5);
+      const crewIconMap = {
+        "방구석 하꼬": "📦",
+        "루키 스트리머": "🌱",
+        "파트너 BJ": "✨",
+        "메이저 크루": "🏢",
+        "베스트 BJ": "💎",
+        "SOOP 대상 후보": "🌟",
+        "SOOP 대상": "🏆",
+      };
+
       const resCard = document.createElement("div");
-      resCard.className = "streamer-result-card mt-12";
-      const rankText = game.resultSaved ? ` · 전체 ${game.resultSaved.rank}위` : "";
-      const rewardText = game.resultSaved && game.resultSaved.reward > 0 ? ` (+${game.resultSaved.reward}P 지급!)` : "";
+      resCard.className = "streamer-kickru-card mt-12";
       resCard.innerHTML = `
-        <h3>🎉 은퇴 & 커리어 최종 리포트</h3>
-        <div class="streamer-grade-badge">${grade} 등급</div>
-        <p><strong>${game.name}</strong> · ${tier}${rankText}${rewardText}</p>
-        <p class="muted small">최고 시청자 ${game.peakViewers.toLocaleString()}명 · 누적 별풍선 ${game.balloons.toLocaleString()}개 · 수상 ${game.awards}회 · 총점 ${score.toLocaleString()}점</p>
+        <div class="sk-top-meta">
+          <span>하꼬에서 SOOP 대상까지</span>
+          <span>${startYr}–${endYr}</span>
+        </div>
+        <div class="sk-hero-row">
+          <div class="sk-hero-side">
+            <div class="sk-big-gold">${game.peakOvr}</div>
+            <div class="sk-sub-label">PEAK OVR</div>
+            <div class="sk-pos">${conceptShort}</div>
+            <div class="sk-country">SOOP KR</div>
+            <div class="sk-num">${grade}등급</div>
+          </div>
+          <div class="sk-avatar-frame">
+            <img src="/static/images/logo.jpg?v=20261120b" alt="${game.name}" />
+          </div>
+          <div class="sk-hero-side">
+            <div class="sk-big-gold">${game.awards}</div>
+            <div class="sk-sub-label">SOOP AWARDS</div>
+          </div>
+        </div>
+        <div class="sk-player-name">${game.name}</div>
+        <div class="sk-player-sub">${game.turnsPlayed}시즌 · ${crewEntries.length}개 단계 · ${game.age}세 은퇴</div>
+        <div class="sk-trophies">${trophyIcons.map((t) => `<span>${t}</span>`).join("")}</div>
+        <div class="sk-divider"></div>
+        <div class="sk-stats-grid">
+          <div><div class="sk-stat-val">${game.turnsPlayed}</div><div class="sk-stat-lbl">방송 시즌</div></div>
+          <div><div class="sk-stat-val">${game.balloons.toLocaleString()}</div><div class="sk-stat-lbl">누적 별풍선</div></div>
+          <div><div class="sk-stat-val">${game.peakViewers.toLocaleString()}</div><div class="sk-stat-lbl">최고 시청자</div></div>
+          <div><div class="sk-stat-val">${score.toLocaleString()}</div><div class="sk-stat-lbl">커리어 점수</div></div>
+          <div><div class="sk-stat-val">${rankNum}위</div><div class="sk-stat-lbl">명예의 전당</div></div>
+          <div><div class="sk-stat-val">${rewardAmt}</div><div class="sk-stat-lbl">포인트 정산</div></div>
+        </div>
+        <div class="sk-divider"></div>
+        <div class="sk-pill-row">
+          <span class="sk-gold-pill">대상 ${game.awards}</span>
+          <span class="sk-gold-pill">총스탯 ${game.dance + game.talk + game.charm + game.mental}</span>
+          <span class="sk-gold-pill">${tier}</span>
+        </div>
+        <div class="sk-crew-row">
+          ${crewEntries
+            .map(
+              ([cName, cnt]) =>
+                `<div class="sk-crew-item"><div class="sk-crew-circle">${crewIconMap[cName] || "🎤"}</div><div class="sk-crew-season">${cnt}시즌</div></div>`
+            )
+            .join("")}
+        </div>
+        <div class="sk-footer-brand">체온 공홈 · 여캠 키우기</div>
       `;
       const replayBtn = document.createElement("button");
       replayBtn.type = "button";

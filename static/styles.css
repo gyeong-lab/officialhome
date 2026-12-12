@@ -1940,6 +1940,170 @@ html, body {
   border-bottom: 1px dashed #e5e7eb;
   padding-bottom: 4px;
 }
+
+/* Kickru-style Dark Gold Retirement Card */
+.streamer-kickru-card {
+  background: repeating-linear-gradient(
+    -35deg,
+    #111827,
+    #111827 28px,
+    #161f33 28px,
+    #161f33 56px
+  );
+  color: #f8fafc;
+  border-radius: 18px;
+  border: 2px solid #eab308;
+  padding: 18px 16px;
+  text-align: center;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.35);
+}
+.sk-top-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: #94a3b8;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.sk-hero-row {
+  display: grid;
+  grid-template-columns: 1fr 112px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.sk-hero-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sk-big-gold {
+  font-size: 2.3rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #facc15;
+}
+.sk-sub-label {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  margin-top: 3px;
+}
+.sk-pos {
+  margin-top: 8px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+.sk-country, .sk-num {
+  font-size: 0.75rem;
+  color: #cbd5e1;
+  font-weight: 700;
+}
+.sk-avatar-frame {
+  width: 108px;
+  height: 108px;
+  margin: 0 auto;
+  border-radius: 18px;
+  border: 3px solid #facc15;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(250, 204, 21, 0.35);
+}
+.sk-avatar-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sk-player-name {
+  font-size: 1.55rem;
+  font-weight: 900;
+  margin-top: 10px;
+  color: #ffffff;
+}
+.sk-player-sub {
+  font-size: 0.82rem;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+.sk-trophies {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 1.25rem;
+}
+.sk-divider {
+  height: 1px;
+  background: rgba(148, 163, 184, 0.22);
+  margin: 14px 0;
+}
+.sk-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 8px;
+}
+.sk-stat-val {
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #ffffff;
+}
+.sk-stat-lbl {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+.sk-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.sk-gold-pill {
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fde047;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.sk-crew-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+.sk-crew-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.sk-crew-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #1e293b;
+  border: 1.5px solid #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+}
+.sk-crew-season {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  font-weight: 700;
+}
+.sk-footer-brand {
+  margin-top: 12px;
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 700;
+}
 @media (max-width: 640px) {
   .streamer-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
