@@ -9,21 +9,21 @@
       label: "💃 시그니처 댄스형",
       desc: "화려한 리액션과 퍼포먼스로 별풍선 수익을 극대화하는 스타일",
       tags: ["리액션 +8", "별풍선 보너스"],
-      base: { dance: 24, talk: 15, charm: 20, mental: 72 },
+      base: { dance: 48, talk: 36, charm: 44, mental: 64 },
     },
     {
       id: "talk",
       label: "💬 소통 여왕형",
       desc: "재치 있는 입담과 드립으로 시청자 유입과 고정 팬을 모으는 스타일",
       tags: ["입담 +8", "시청자 보너스"],
-      base: { dance: 15, talk: 24, charm: 20, mental: 72 },
+      base: { dance: 36, talk: 48, charm: 44, mental: 64 },
     },
     {
       id: "game",
       label: "🎮 예능·합방형",
       desc: "단단한 멘탈과 합방 케미로 대형 크루와 장기전을 노리는 스타일",
       tags: ["멘탈 +8", "합방 보너스"],
-      base: { dance: 17, talk: 19, charm: 16, mental: 80 },
+      base: { dance: 40, talk: 44, charm: 38, mental: 70 },
     },
   ];
 
@@ -428,9 +428,7 @@
   }
 
   function calcOvr(g) {
-    const statSum = (g.dance || 0) + (g.talk || 0) + (g.charm || 0);
-    const viewerBonus = Math.min(g.peakViewers || g.viewers || 0, 5000) / 400;
-    return Math.min(99, Math.max(40, Math.round(34 + statSum * 0.16 + viewerBonus)));
+    return Math.min(99, Math.max(30, Math.round(((g.dance || 0) + (g.talk || 0) + (g.charm || 0) + (g.mental || 0)) / 4)));
   }
 
   function startNewCareerFromWizard() {
@@ -511,10 +509,74 @@
       upgradeCount: 0,
       finished: false,
       resultSaved: null,
+      chatFeed: [
+        { badge: "열혈팬", user: "체온지킴이", text: `와 ${name} 데뷔 방송 드디어 켰다!! 오늘부터 1일차 정착합니다 💖`, tag: "데뷔" },
+        { badge: "구독자", user: "별풍선장인", text: "캠 각도랑 비주얼 미쳤네 ㄷㄷ 바로 즐찾 누르고 갑니다", tag: "데뷔" },
+        { badge: "시청자", user: "유동123", text: "여캠 신입 맞음?? 텐션 벌써 프로급인데 ㅋㅋㅋ", tag: "데뷔" },
+      ],
       logs: [`🎬 ${Number(wizState.age) || 20}세 신입 스트리머 '${name}' (${cMeta.label}) 방송 데뷔!`],
     };
     wizardOpen = false;
     renderStage();
+  }
+
+  const CHAT_NICKS = ["체온업", "별풍선장인", "방셀대기중", "온나인팬", "새벽감성", "실버단", "도네폭격기", "클립장인", "리액션감별사", "고정닉"];
+  const CHAT_BADGES = [
+    { name: "열혈팬", color: "#ec4899" },
+    { name: "구독자", color: "#2563eb" },
+    { name: "매니저", color: "#10b981" },
+    { name: "시청자", color: "#64748b" },
+  ];
+
+  function pushChatReaction(kind) {
+    if (!game) return;
+    const pool = {
+      dance: [
+        "ㄷㄷ 방금 시그니처 댄스 폼 미쳤다;; 클립 바로 땄음",
+        "리액션 퀄리티 보소 ㅋㅋㅋ 풍선 안 쏠 수가 없네 🎈",
+        "체력 실화냐 ㅋㅋ 춤추고 숨도 안 차네 폼 미쳤다",
+      ],
+      talk: [
+        "입담 미쳤다 ㅋㅋㅋ 오늘 노가리 레전드네 시간 순삭",
+        "드립력 무슨 일이야 ㅋㅋㅋㅋ 채팅창 다 뒤집어졌네",
+        "소통 방송이 제일 재밌다 진심으로 편하고 좋음 ❤️",
+      ],
+      charm: [
+        "오늘 캠빨 실화냐;; 조명 바꾼 거 신의 한 수",
+        "와 비주얼 물올랐다 진짜 아이돌인 줄 ㄷㄷ",
+        "오늘 헤메코 레전드네 방셀 사진 기대된다 😍",
+      ],
+      collab: [
+        "대형 합방 케미 미쳤다 ㅋㅋㅋㅋ 분량 다 챙기네",
+        "합방에서 존재감 확실하네 신규 유입 엄청 들어온다!",
+        "아 합방 텐션 개웃기네 ㅋㅋㅋㅋ 클립 각이다",
+      ],
+      rest: [
+        "푹 쉬고 와요!! 건강 챙기면서 오래 방송하자 💖",
+        "휴방 공지 착실하게 올리는 거 호감이네 푹 쉬다 와",
+      ],
+      upgrade: [
+        "헐 비주얼 업그레이드 실화?? 분위기 확 달라져서 더 예뻐짐 ㄷㄷ",
+        "와 오늘 방송 켜자마자 미모 레전드 찍었네 👑",
+      ],
+      event: [
+        "오늘 방송 사건사고 레전드네 ㅋㅋㅋ 도파민 풀충전",
+        "커뮤 실시간 반응 터졌다 ㄷㄷ 해명·대처 깔끔하네!",
+      ],
+      shop: [
+        "플렉스 미쳤다 ㄷㄷ 역시 잘 나가는 여캠은 다르네",
+        "장비 업그레이드 하니까 화질이랑 분위기 바로 사네 ✨",
+      ],
+    }[kind] || ["오늘 방송도 꿀잼이었다 ㅋㅋㅋ 내일 또 보자!"];
+
+    const tag = `${game.year}년차 ${game.half === 1 ? "상" : "하"}`;
+    const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, 2);
+    picked.forEach((txt) => {
+      const b = CHAT_BADGES[Math.floor(Math.random() * CHAT_BADGES.length)];
+      const nick = CHAT_NICKS[Math.floor(Math.random() * CHAT_NICKS.length)];
+      game.chatFeed.unshift({ badge: b.name, badgeColor: b.color, user: nick, text: txt, tag });
+    });
+    if (game.chatFeed.length > 40) game.chatFeed.length = 40;
   }
 
   function addLog(msg) {
@@ -548,6 +610,7 @@
       game.viewers += Math.round(25 + game.charm * 0.9);
       game.mental = clamp(game.mental - 10, 0, 100);
       addLog(`💃 시그니처 댄스 방송! 리액션 +${gain}, 별풍선 +${bal.toLocaleString()}개 (멘탈 -10)`);
+      pushChatReaction("dance");
     } else if (actionId === "talk") {
       const gain = focusBonus("talk", Math.round((5 + Math.random() * 4) * talkMult));
       const vGain = Math.round((45 + game.talk * 1.8) * talkMult);
@@ -558,12 +621,14 @@
       game.money += bal * 70;
       game.mental = clamp(game.mental - 7, 0, 100);
       addLog(`💬 소통 방송! 입담 +${gain}, 시청자 +${vGain}명, 별풍선 +${bal.toLocaleString()}개`);
+      pushChatReaction("talk");
     } else if (actionId === "charm") {
       const gain = focusBonus("charm", Math.round(5 + Math.random() * 4));
       game.charm = clamp(game.charm + gain, 0, 120);
       game.mental = clamp(game.mental + 6, 0, 100);
       game.viewers += Math.round(20 + game.charm * 0.8);
       addLog(`✨ 캠 세팅 & 비주얼 관리! 매력 +${gain}, 멘탈 +6`);
+      pushChatReaction("charm");
     } else if (actionId === "collab") {
       const chance = clamp(0.45 + (game.talk + game.charm) / 300 + (game.conceptId === "game" ? 0.12 : 0), 0.35, 0.9);
       if (Math.random() < chance) {
@@ -579,10 +644,12 @@
         game.talk = clamp(game.talk + 3, 0, 120);
         addLog("😅 합방에서 조금 묻혔지만 경험치를 얻었습니다 (입담 +3, 멘탈 -16)");
       }
+      pushChatReaction("collab");
     } else if (actionId === "rest") {
       const rec = focusBonus("mental", 26 + Math.round(Math.random() * 8));
       game.mental = clamp(game.mental + rec, 0, 100);
       addLog(`🛌 달콤한 휴방 & 멘탈 케어! 멘탈 +${rec}`);
+      pushChatReaction("rest");
     } else if (actionId === "upgrade" && upgradeMeta) {
       if (game.balloons < upgradeMeta.cost) return;
       game.balloons -= upgradeMeta.cost;
@@ -593,6 +660,7 @@
       game.upgradeCount += 1;
       game.pendingUpgrade = false;
       addLog(`💉 ${upgradeMeta.msg}`);
+      pushChatReaction("upgrade");
     }
 
     if (game.mental <= 15) {
@@ -725,6 +793,7 @@
         game.peakOvrYear = new Date().getFullYear() + game.year - 1;
       }
       addLog(`⚡ ${game.pendingEvent.title} → ${msg}`);
+      pushChatReaction("event");
     }
     game.pendingEvent = null;
     renderStage();
@@ -741,6 +810,7 @@
     game.ownedItems.push(item);
     game.showShopModal = false;
     addLog(`🛍️ 상점 구매: ${item.icon} ${item.name} (${item.desc})`);
+    pushChatReaction("shop");
     renderStage();
   }
 
@@ -1642,11 +1712,24 @@
     } else if (game.activeTab === "reactions") {
       const logCard = document.createElement("div");
       logCard.className = "sk-dash-card";
-      logCard.innerHTML = `<strong>💬 실시간 방송 반응 & 로그</strong>`;
-      const logBox = document.createElement("div");
-      logBox.className = "streamer-logs mt-12";
-      logBox.innerHTML = game.logs.map((l) => `<div class="streamer-log-item">${l}</div>`).join("");
-      logCard.appendChild(logBox);
+      logCard.innerHTML = `<div class="row-between"><strong>💬 실시간 채팅 & 커뮤 댓글</strong><span class="muted small">시청자 ${game.viewers.toLocaleString()}명 시청 중</span></div>`;
+      const chatList = document.createElement("div");
+      chatList.className = "form-stack mt-12";
+      chatList.style.maxHeight = "340px";
+      chatList.style.overflowY = "auto";
+      chatList.innerHTML = (game.chatFeed || []).map((c) => `
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:10px 12px">
+          <div class="row-between" style="margin-bottom:4px">
+            <div style="display:flex; align-items:center; gap:6px">
+              <span style="background:${c.badgeColor || "#ec4899"}; color:#fff; font-size:0.7rem; font-weight:800; padding:2px 7px; border-radius:999px">${c.badge}</span>
+              <strong style="font-size:0.86rem; color:#0f172a">${c.user}</strong>
+            </div>
+            <span class="muted" style="font-size:0.74rem">${c.tag || ""}</span>
+          </div>
+          <div style="font-size:0.88rem; color:#334155; line-height:1.4">${c.text}</div>
+        </div>
+      `).join("");
+      logCard.appendChild(chatList);
       dash.appendChild(logCard);
     } else if (game.activeTab === "seasons") {
       const sCard = document.createElement("div");
