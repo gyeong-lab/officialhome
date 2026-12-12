@@ -235,60 +235,128 @@
 
   function buildFemaleAvatarSvg(preset) {
     const p = preset || AVATARS[0];
+    const uid = `av_${p.id}`;
+    const hairGrad = `url(#${uid}_hg)`;
+    const skinGrad = `url(#${uid}_sg)`;
+    const outGrad = `url(#${uid}_og)`;
+    const bgGrad = `url(#${uid}_bg)`;
+    const blushGrad = `url(#${uid}_bl)`;
+
     let backHair = "";
-    let frontHair = `<path d="M25 36 Q32 22 50 22 Q68 22 75 36 Q71 29 63 31 Q55 26 50 32 Q45 26 37 31 Q29 29 25 36 Z" fill="${p.hair}" stroke="#1e293b" stroke-width="2" stroke-linejoin="round"/>`;
+    let sideLocks = `
+      <path d="M29 33 Q26 48 30 58 Q33 52 33 38 Z" fill="${hairGrad}" stroke="#27192d" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M71 33 Q74 48 70 58 Q67 52 67 38 Z" fill="${hairGrad}" stroke="#27192d" stroke-width="1.4" stroke-linejoin="round"/>
+    `;
+    let frontHair = `
+      <path d="M24 37 Q26 16 50 15 Q74 16 76 37 Q70 28 62 32 Q55 24 50 33 Q45 24 38 32 Q30 28 24 37 Z" fill="${hairGrad}" stroke="#27192d" stroke-width="1.7" stroke-linejoin="round"/>
+      <path d="M31 28 Q50 20 69 28" fill="none" stroke="${p.hairHi}" stroke-width="3.2" stroke-linecap="round" opacity="0.65"/>
+      <path d="M36 25 Q50 19 64 25" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.55"/>
+    `;
+
     if (p.hairStyle === "long") {
-      backHair = `<path d="M23 34 Q20 62 24 84 L35 84 L35 55 L65 55 L65 84 L76 84 Q80 62 77 34 Q74 14 50 14 Q26 14 23 34 Z" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>`;
+      backHair = `<path d="M22 33 Q17 62 21 89 Q30 92 36 86 L36 56 L64 56 L64 86 Q70 92 79 89 Q83 62 78 33 Q74 12 50 12 Q26 12 22 33 Z" fill="${hairGrad}" stroke="#27192d" stroke-width="1.8" stroke-linejoin="round"/>`;
     } else if (p.hairStyle === "wavy") {
-      backHair = `<path d="M22 34 Q16 50 21 66 Q17 78 24 86 L36 86 L36 55 L64 55 L64 86 L76 86 Q83 78 79 66 Q84 50 78 34 Q73 14 50 14 Q27 14 22 34 Z" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>`;
+      backHair = `<path d="M21 33 Q14 48 19 64 Q14 78 22 90 Q31 92 36 85 L36 56 L64 56 L64 85 Q69 92 78 90 Q86 78 81 64 Q86 48 79 33 Q74 12 50 12 Q26 12 21 33 Z" fill="${hairGrad}" stroke="#27192d" stroke-width="1.8" stroke-linejoin="round"/>`;
     } else if (p.hairStyle === "twintail") {
-      backHair = `<path d="M23 32 Q10 38 11 66 Q12 80 21 82 Q26 68 27 46 Z" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/><path d="M77 32 Q90 38 89 66 Q88 80 79 82 Q74 68 73 46 Z" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/><circle cx="50" cy="36" r="26" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/>`;
+      backHair = `
+        <path d="M24 30 Q8 36 9 67 Q10 83 20 86 Q27 72 28 45 Z" fill="${hairGrad}" stroke="#27192d" stroke-width="1.8"/>
+        <path d="M76 30 Q92 36 91 67 Q90 83 80 86 Q73 72 72 45 Z" fill="${hairGrad}" stroke="#27192d" stroke-width="1.8"/>
+        <circle cx="50" cy="34" r="26" fill="${hairGrad}" stroke="#27192d" stroke-width="1.8"/>
+      `;
     } else if (p.hairStyle === "bob") {
-      backHair = `<path d="M22 36 Q20 56 26 62 L74 62 Q80 56 78 36 Q75 15 50 15 Q25 15 22 36 Z" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/>`;
+      backHair = `<path d="M21 36 Q19 58 27 65 Q50 67 73 65 Q81 58 79 36 Q75 13 50 13 Q25 13 21 36 Z" fill="${hairGrad}" stroke="#27192d" stroke-width="1.8"/>`;
     } else if (p.hairStyle === "ponytail") {
-      backHair = `<path d="M62 18 Q84 18 84 48 Q84 68 74 74 Q69 58 66 40 Z" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/><circle cx="50" cy="36" r="26" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/>`;
+      backHair = `
+        <path d="M61 17 Q87 16 88 49 Q88 71 76 78 Q69 61 66 40 Z" fill="${hairGrad}" stroke="#27192d" stroke-width="1.8"/>
+        <circle cx="50" cy="34" r="26" fill="${hairGrad}" stroke="#27192d" stroke-width="1.8"/>
+      `;
     } else if (p.hairStyle === "hime") {
-      backHair = `<path d="M23 34 L23 82 L33 82 L33 56 L67 56 L67 82 L77 82 L77 34 Q74 14 50 14 Q26 14 23 34 Z" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/>`;
-      frontHair += `<rect x="24" y="34" width="7" height="24" rx="2" fill="${p.hair}" stroke="#1e293b" stroke-width="1.8"/><rect x="69" y="34" width="7" height="24" rx="2" fill="${p.hair}" stroke="#1e293b" stroke-width="1.8"/>`;
+      backHair = `<path d="M22 33 L21 88 L34 88 L34 56 L66 56 L66 88 L79 88 L78 33 Q74 12 50 12 Q26 12 22 33 Z" fill="${hairGrad}" stroke="#27192d" stroke-width="1.8"/>`;
+      sideLocks = `
+        <path d="M23 33 L23 61 Q27 62 30 59 L31 35 Z" fill="${hairGrad}" stroke="#27192d" stroke-width="1.5"/>
+        <path d="M77 33 L77 61 Q73 62 70 59 L69 35 Z" fill="${hairGrad}" stroke="#27192d" stroke-width="1.5"/>
+      `;
     } else if (p.hairStyle === "buns") {
-      backHair = `<circle cx="24" cy="24" r="10" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/><circle cx="76" cy="24" r="10" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/><circle cx="50" cy="36" r="26" fill="${p.hair}" stroke="#1e293b" stroke-width="2.2"/>`;
+      backHair = `
+        <circle cx="24" cy="22" r="10.5" fill="${hairGrad}" stroke="#27192d" stroke-width="1.8"/>
+        <circle cx="76" cy="22" r="10.5" fill="${hairGrad}" stroke="#27192d" stroke-width="1.8"/>
+        <circle cx="50" cy="34" r="26" fill="${hairGrad}" stroke="#27192d" stroke-width="1.8"/>
+      `;
     }
 
     let accessory = "";
     if (p.acc === "ribbon") {
-      accessory = `<path d="M36 17 L46 21 L36 25 Z M56 17 L46 21 L56 25 Z" fill="${p.outfit}" stroke="#1e293b" stroke-width="1.6"/><circle cx="46" cy="21" r="2.6" fill="#fff" stroke="#1e293b" stroke-width="1.4"/>`;
+      accessory = `<path d="M35 15 L46 20 L35 25 Z M57 15 L46 20 L57 25 Z" fill="${p.outfit}" stroke="#27192d" stroke-width="1.4" stroke-linejoin="round"/><circle cx="46" cy="20" r="2.7" fill="#fff" stroke="#27192d" stroke-width="1.3"/>`;
     } else if (p.acc === "bunny") {
-      accessory = `<ellipse cx="38" cy="11" rx="5" ry="10" transform="rotate(-12 38 11)" fill="#fff" stroke="#1e293b" stroke-width="2"/><ellipse cx="62" cy="11" rx="5" ry="10" transform="rotate(12 62 11)" fill="#fff" stroke="#1e293b" stroke-width="2"/><ellipse cx="38" cy="12" rx="2.4" ry="6" transform="rotate(-12 38 12)" fill="#fda4af"/><ellipse cx="62" cy="12" rx="2.4" ry="6" transform="rotate(12 62 12)" fill="#fda4af"/>`;
+      accessory = `<ellipse cx="38" cy="10" rx="5.2" ry="10.5" transform="rotate(-12 38 10)" fill="#fff" stroke="#27192d" stroke-width="1.7"/><ellipse cx="62" cy="10" rx="5.2" ry="10.5" transform="rotate(12 62 10)" fill="#fff" stroke="#27192d" stroke-width="1.7"/><ellipse cx="38" cy="11" rx="2.5" ry="6.2" transform="rotate(-12 38 11)" fill="#fda4af"/><ellipse cx="62" cy="11" rx="2.5" ry="6.2" transform="rotate(12 62 11)" fill="#fda4af"/>`;
     } else if (p.acc === "beret") {
-      accessory = `<ellipse cx="52" cy="17" rx="20" ry="7.5" transform="rotate(-8 52 17)" fill="${p.outfit}" stroke="#1e293b" stroke-width="2"/>`;
+      accessory = `<ellipse cx="52" cy="15.5" rx="21" ry="8" transform="rotate(-8 52 15.5)" fill="${p.outfit}" stroke="#27192d" stroke-width="1.7"/><path d="M51 8 L53 11" stroke="#27192d" stroke-width="1.7" stroke-linecap="round"/>`;
     } else if (p.acc === "cat" || p.acc === "headset") {
-      accessory = `<path d="M25 34 Q25 11 50 11 Q75 11 75 34" fill="none" stroke="#1e293b" stroke-width="3"/><rect x="20" y="31" width="7" height="13" rx="3.5" fill="${p.outfit}" stroke="#1e293b" stroke-width="1.8"/><rect x="73" y="31" width="7" height="13" rx="3.5" fill="${p.outfit}" stroke="#1e293b" stroke-width="1.8"/>${p.acc === "cat" ? `<polygon points="28,17 34,6 40,15" fill="${p.outfit}" stroke="#1e293b" stroke-width="1.6"/><polygon points="72,17 66,6 60,15" fill="${p.outfit}" stroke="#1e293b" stroke-width="1.6"/>` : ""}`;
+      accessory = `<path d="M24 34 Q24 10 50 10 Q76 10 76 34" fill="none" stroke="#27192d" stroke-width="2.8"/><rect x="19" y="30" width="7.5" height="14" rx="3.7" fill="${p.outfit}" stroke="#27192d" stroke-width="1.6"/><rect x="73.5" y="30" width="7.5" height="14" rx="3.7" fill="${p.outfit}" stroke="#27192d" stroke-width="1.6"/>${p.acc === "cat" ? `<polygon points="27,16 34,4 40,14" fill="${p.outfit}" stroke="#27192d" stroke-width="1.5"/><polygon points="73,16 66,4 60,14" fill="${p.outfit}" stroke="#27192d" stroke-width="1.5"/>` : ""}`;
     } else if (p.acc === "crown") {
-      accessory = `<polygon points="38,18 41,8 46,14 50,6 54,14 59,8 62,18" fill="#fbbf24" stroke="#1e293b" stroke-width="1.8" stroke-linejoin="round"/>`;
+      accessory = `<polygon points="37,17 41,7 46,13 50,5 54,13 59,7 63,17" fill="#fde047" stroke="#27192d" stroke-width="1.6" stroke-linejoin="round"/><circle cx="50" cy="12" r="1.6" fill="#ec4899"/>`;
     } else if (p.acc === "heart") {
-      accessory = `<path d="M64 21 C64 18 68 18 68 21 C68 18 72 18 72 21 C72 24 68 27 68 27 C68 27 64 24 64 21 Z" fill="#ec4899" stroke="#1e293b" stroke-width="1.4"/>`;
+      accessory = `<path d="M64 20 C64 17 68 17 68 20 C68 17 72 17 72 20 C72 23.5 68 26.5 68 26.5 C68 26.5 64 23.5 64 20 Z" fill="#ec4899" stroke="#27192d" stroke-width="1.3"/>`;
     } else if (p.acc === "star") {
-      accessory = `<circle cx="31" cy="23" r="3.5" fill="#fde047" stroke="#1e293b" stroke-width="1.4"/><circle cx="69" cy="23" r="3.5" fill="#fde047" stroke="#1e293b" stroke-width="1.4"/>`;
+      accessory = `<circle cx="31" cy="22" r="3.4" fill="#fde047" stroke="#27192d" stroke-width="1.3"/><circle cx="69" cy="22" r="3.4" fill="#fde047" stroke="#27192d" stroke-width="1.3"/>`;
     } else if (p.acc === "pearl") {
-      accessory = `<circle cx="32" cy="26" r="2.4" fill="#fff" stroke="#1e293b" stroke-width="1.2"/><circle cx="36" cy="24" r="2.4" fill="#fff" stroke="#1e293b" stroke-width="1.2"/>`;
+      accessory = `<circle cx="31" cy="25" r="2.4" fill="#fff" stroke="#27192d" stroke-width="1.1"/><circle cx="35.5" cy="23" r="2.4" fill="#fff" stroke="#27192d" stroke-width="1.1"/>`;
     }
 
     return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${p.name}">
-      <rect width="100" height="100" rx="18" fill="${p.bg}"/>
+      <defs>
+        <radialGradient id="${uid}_bg" cx="50%" cy="35%" r="70%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="100%" stop-color="${p.bg}"/>
+        </radialGradient>
+        <linearGradient id="${uid}_hg" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="${p.hair}"/>
+          <stop offset="65%" stop-color="${p.hair}"/>
+          <stop offset="100%" stop-color="${p.hairHi}"/>
+        </linearGradient>
+        <linearGradient id="${uid}_sg" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#fff2ea"/>
+          <stop offset="100%" stop-color="#ffd7c2"/>
+        </linearGradient>
+        <linearGradient id="${uid}_og" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="${p.outfit}"/>
+          <stop offset="100%" stop-color="${p.outfitSub}"/>
+        </linearGradient>
+        <radialGradient id="${uid}_bl" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fb7185" stop-opacity="0.55"/>
+          <stop offset="100%" stop-color="#fb7185" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="100" height="100" rx="20" fill="${bgGrad}"/>
+      <circle cx="50" cy="46" r="36" fill="#ffffff" opacity="0.45"/>
+      <path d="M16 20 L17.2 23 L20 24 L17.2 25 L16 28 L14.8 25 L12 24 L14.8 23 Z" fill="#fbbf24" opacity="0.7"/>
+      <path d="M84 18 L85 20.5 L87.5 21.5 L85 22.5 L84 25 L83 22.5 L80.5 21.5 L83 20.5 Z" fill="#f472b6" opacity="0.7"/>
       ${backHair}
-      <path d="M35 66 Q35 60 50 60 Q65 60 65 66 L69 92 L31 92 Z" fill="${p.outfit}" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M43 61 L50 69 L57 61 Z" fill="${p.outfitSub}" stroke="#1e293b" stroke-width="1.6" stroke-linejoin="round"/>
-      <rect x="46" y="55" width="8" height="7" rx="2" fill="#ffe4d6"/>
-      <circle cx="50" cy="40" r="19" fill="#ffe4d6" stroke="#1e293b" stroke-width="2.2"/>
-      <ellipse cx="38" cy="44" rx="3.8" ry="2.2" fill="#fda4af" opacity="0.7"/>
-      <ellipse cx="62" cy="44" rx="3.8" ry="2.2" fill="#fda4af" opacity="0.7"/>
-      <ellipse cx="42" cy="40" rx="3.1" ry="4" fill="${p.eye}"/>
-      <ellipse cx="58" cy="40" rx="3.1" ry="4" fill="${p.eye}"/>
-      <circle cx="41" cy="38.5" r="1.2" fill="#ffffff"/>
-      <circle cx="57" cy="38.5" r="1.2" fill="#ffffff"/>
-      <path d="M46 47 Q50 51 54 47" fill="none" stroke="#be123c" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M31 70 Q32 61 50 61 Q68 61 69 70 L73 95 L27 95 Z" fill="${outGrad}" stroke="#27192d" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M40 62 L50 73 L60 62 Z" fill="#ffffff" stroke="#27192d" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M46 66 L50 70 L54 66 L50 73 Z" fill="${p.outfit}"/>
+      <rect x="45.5" y="55" width="9" height="8" rx="3" fill="#f7c3ab"/>
+      <path d="M31 41 C31 27 69 27 69 41 C69 53 60 59 50 59 C40 59 31 53 31 41 Z" fill="${skinGrad}" stroke="#27192d" stroke-width="1.8"/>
+      <ellipse cx="37.5" cy="46.5" rx="5.5" ry="3.2" fill="${blushGrad}"/>
+      <ellipse cx="62.5" cy="46.5" rx="5.5" ry="3.2" fill="${blushGrad}"/>
+      <path d="M37 35 Q41 33 45 35" fill="none" stroke="${p.hair}" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M55 35 Q59 33 63 35" fill="none" stroke="${p.hair}" stroke-width="1.2" stroke-linecap="round"/>
+      <ellipse cx="41.5" cy="41.5" rx="4.1" ry="4.7" fill="#ffffff" stroke="#27192d" stroke-width="1.1"/>
+      <ellipse cx="58.5" cy="41.5" rx="4.1" ry="4.7" fill="#ffffff" stroke="#27192d" stroke-width="1.1"/>
+      <ellipse cx="41.8" cy="41.8" rx="3.1" ry="3.9" fill="${p.eye}"/>
+      <ellipse cx="58.2" cy="41.8" rx="3.1" ry="3.9" fill="${p.eye}"/>
+      <circle cx="41.8" cy="42.2" r="1.5" fill="#1e1b4b"/>
+      <circle cx="58.2" cy="42.2" r="1.5" fill="#1e1b4b"/>
+      <circle cx="40.4" cy="39.8" r="1.35" fill="#ffffff"/>
+      <circle cx="56.8" cy="39.8" r="1.35" fill="#ffffff"/>
+      <circle cx="43.1" cy="43.6" r="0.65" fill="#ffffff"/>
+      <circle cx="59.5" cy="43.6" r="0.65" fill="#ffffff"/>
+      <path d="M36.8 39.2 Q41.5 36.2 45.8 39" fill="none" stroke="#27192d" stroke-width="2" stroke-linecap="round"/>
+      <path d="M54.2 39 Q58.5 36.2 63.2 39.2" fill="none" stroke="#27192d" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="50" cy="45.8" r="0.65" fill="#e59887"/>
+      <path d="M46.5 49.5 Q50 53 53.5 49.5" fill="none" stroke="#be123c" stroke-width="1.6" stroke-linecap="round"/>
+      ${sideLocks}
       ${frontHair}
-      <path d="M34 25 Q50 18 66 25" fill="none" stroke="${p.hairHi}" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
       ${accessory}
     </svg>`;
   }
