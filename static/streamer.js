@@ -1,10 +1,37 @@
 (() => {
   const MAX_YEARS = 10;
   const TURNS_PER_YEAR = 2; // 상반기 / 하반기
+  const LAST_CFG_KEY = "chaeon_streamer_last_cfg_v1";
+
   const CONCEPTS = [
-    { id: "dance", label: "💃 댄스/리액션형", desc: "리액션 +8 · 별풍선 수익 보너스", bonus: { dance: 8, talk: 0, charm: 4, mental: 0 } },
-    { id: "talk", label: "💬 소통/토크형", desc: "입담 +8 · 시청자 유입 보너스", bonus: { dance: 0, talk: 8, charm: 4, mental: 0 } },
-    { id: "game", label: "🎮 종합게임/합방형", desc: "멘탈 +8 · 합방 성공률 보너스", bonus: { dance: 2, talk: 4, charm: 0, mental: 8 } },
+    {
+      id: "dance",
+      label: "💃 시그니처 댄스형",
+      desc: "화려한 리액션과 퍼포먼스로 별풍선 수익을 극대화하는 스타일",
+      tags: ["리액션 +8", "별풍선 보너스"],
+      base: { dance: 24, talk: 15, charm: 20, mental: 72 },
+    },
+    {
+      id: "talk",
+      label: "💬 소통 여왕형",
+      desc: "재치 있는 입담과 드립으로 시청자 유입과 고정 팬을 모으는 스타일",
+      tags: ["입담 +8", "시청자 보너스"],
+      base: { dance: 15, talk: 24, charm: 20, mental: 72 },
+    },
+    {
+      id: "game",
+      label: "🎮 예능·합방형",
+      desc: "단단한 멘탈과 합방 케미로 대형 크루와 장기전을 노리는 스타일",
+      tags: ["멘탈 +8", "합방 보너스"],
+      base: { dance: 17, talk: 19, charm: 16, mental: 80 },
+    },
+  ];
+
+  const STAT_META = [
+    { id: "dance", label: "리액션", icon: "💃", color: "#ec4899", max: 120 },
+    { id: "talk", label: "입담", icon: "💬", color: "#8b5cf6", max: 120 },
+    { id: "charm", label: "매력", icon: "✨", color: "#f59e0b", max: 120 },
+    { id: "mental", label: "멘탈", icon: "🧠", color: "#10b981", max: 100 },
   ];
 
   const UPGRADES = [
@@ -40,12 +67,24 @@
     },
   ];
 
+  const SHOP_CATALOG = [
+    { id: "ringlight", icon: "💡", name: "프로 링라이트 세트", stat: "charm", boost: 3, price: 3000000, desc: "매력 +3 상승" },
+    { id: "mic", icon: "🎙️", name: "스튜디오 콘덴서 마이크", stat: "talk", boost: 3, price: 4500000, desc: "입담 +3 상승" },
+    { id: "scooter", icon: "🛴", name: "전동 킥보드", stat: "mental", boost: 5, price: 7000000, desc: "멘탈 +5 상승" },
+    { id: "camera", icon: "📷", name: "4K 미러리스 캠 세팅", stat: "charm", boost: 5, price: 15000000, desc: "매력 +5 상승" },
+    { id: "bag", icon: "👜", name: "한정판 명품 미니백", stat: "charm", boost: 7, price: 32000000, desc: "매력 +7 상승" },
+    { id: "studio", icon: "🪞", name: "방음 댄스 스튜디오", stat: "dance", boost: 7, price: 55000000, desc: "리액션 +7 상승" },
+    { id: "car", icon: "🚙", name: "드림 오픈카", stat: "charm", boost: 10, price: 180000000, desc: "매력 +10 상승" },
+    { id: "officetel", icon: "🏢", name: "강남 방송 오피스텔", stat: "mental", boost: 12, price: 650000000, desc: "멘탈 +12 상승" },
+    { id: "villa", icon: "🏝️", name: "한강뷰 펜트하우스", stat: "dance", boost: 14, price: 2500000000, desc: "리액션 +14 상승" },
+  ];
+
   const EVENTS = [
     {
       title: "🎬 숏츠/클립 알고리즘 떡상!",
       desc: "어제 춘 시그니처 댄스 클립이 알고리즘을 타기 시작했습니다!",
       choices: [
-        { label: "🔥 바로 후속 릴스/쇼츠 3연타 올리기", fx: (g) => { g.viewers += Math.round(180 + g.charm * 4); g.balloons += 140000; g.mental -= 8; return "알고리즘 연타 성공! 신규 유입이 폭발했습니다 (+시청자, +140,000개, 멘탈 -8)"; } },
+        { label: "🔥 바로 후속 릴스/쇼츠 3연타 올리기", fx: (g) => { g.viewers += Math.round(180 + g.charm * 4); g.balloons += 140000; g.money += 140000 * 70; g.mental -= 8; return "알고리즘 연타 성공! 신규 유입이 폭발했습니다 (+시청자, +140,000개, 멘탈 -8)"; } },
         { label: "💬 생방에서 팬들과 함께 리액션 보기", fx: (g) => { g.viewers += Math.round(110 + g.talk * 3); g.talk += 4; g.mental += 4; return "따뜻한 소통으로 팬심이 단단해졌습니다 (입담 +4, 멘탈 +4)"; } },
       ],
     },
@@ -55,11 +94,11 @@
       choices: [
         { label: "💃 자신 있게 시그니처 풀세트로 승부", fx: (g) => {
           const ok = (g.dance + g.charm + Math.random() * 40) >= 65;
-          if (ok) { g.viewers += 420; g.balloons += 320000; g.crew = "온나인"; return "대성공! 온나인 멤버들과 케미 폭발 (+시청자 420, +320,000개)!"; }
+          if (ok) { g.viewers += 420; g.balloons += 320000; g.money += 320000 * 70; g.crew = "온나인"; return "대성공! 온나인 멤버들과 케미 폭발 (+시청자 420, +320,000개)!"; }
           g.mental -= 10; g.dance += 5; return "긴장해서 살짝 삐끗했지만 좋은 경험을 쌓았습니다 (리액션 +5, 멘탈 -10)";
         } },
         { label: "🗣️ 재치 있는 입담으로 분위기 잡기", fx: (g) => {
-          g.viewers += 220; g.talk += 6; g.balloons += 120000; return "예능감으로 분량을 뽑아냈습니다! (입담 +6, +120,000개)";
+          g.viewers += 220; g.talk += 6; g.balloons += 120000; g.money += 120000 * 70; return "예능감으로 분량을 뽑아냈습니다! (입담 +6, +120,000개)";
         } },
       ],
     },
@@ -67,8 +106,8 @@
       title: "💖 큰손 열혈팬 등장!",
       desc: "닉네임부터 심상치 않은 팬이 시그니처를 연속으로 쏘기 시작했습니다.",
       choices: [
-        { label: "🎉 리액션 혼을 갈아 넣어 춤추기", fx: (g) => { const gain = (2500 + g.dance * 45) * 100; g.balloons += gain; g.mental -= 12; g.dance += 3; return `역대급 텐션! 별풍선 +${gain.toLocaleString()}개 달성 (멘탈 -12)`; } },
-        { label: "💌 진심 어린 감사 편지 & 팬닉 달아주기", fx: (g) => { g.balloons += 160000; g.viewers += 160; g.charm += 4; return "장기 충성 열혈팬이 되었습니다! (+160,000개, 매력 +4)"; } },
+        { label: "🎉 리액션 혼을 갈아 넣어 춤추기", fx: (g) => { const gain = (2500 + g.dance * 45) * 100; g.balloons += gain; g.money += gain * 70; g.mental -= 12; g.dance += 3; return `역대급 텐션! 별풍선 +${gain.toLocaleString()}개 달성 (멘탈 -12)`; } },
+        { label: "💌 진심 어린 감사 편지 & 팬닉 달아주기", fx: (g) => { g.balloons += 160000; g.money += 160000 * 70; g.viewers += 160; g.charm += 4; return "장기 충성 열혈팬이 되었습니다! (+160,000개, 매력 +4)"; } },
       ],
     },
     {
@@ -83,7 +122,7 @@
       title: "📸 역조공 팬미팅 / 굿즈 제작",
       desc: "오랜 팬들을 위해 특별한 이벤트를 열자는 의견이 나왔습니다.",
       choices: [
-        { label: "🎀 포토카드 & 굿즈 풀세트 제작", fx: (g) => { g.charm += 6; g.viewers += 210; g.balloons += 180000; return "팬들 만족도 200%! 단골 시청자가 크게 늘었습니다 (+180,000개)"; } },
+        { label: "🎀 포토카드 & 굿즈 풀세트 제작", fx: (g) => { g.charm += 6; g.viewers += 210; g.balloons += 180000; g.money += 180000 * 70; return "팬들 만족도 200%! 단골 시청자가 크게 늘었습니다 (+180,000개)"; } },
         { label: "🍗 치킨 기프티콘 100마리 쏘기", fx: (g) => { g.mental += 8; g.viewers += 260; return "통 큰 역조공으로 커뮤니티 민심 떡상! (+시청자 260, 멘탈 +8)"; } },
       ],
     },
@@ -171,12 +210,32 @@
 
   let ctx = null;
   let game = null;
-  let selectedConcept = "dance";
-  let selectedAvatarId = "av1";
+  let wizardOpen = false;
+  let wizStep = 1;
+  let wizState = {
+    avatarId: "av1",
+    name: "체온",
+    age: 20,
+    crew: "개인 방송",
+    conceptId: "dance",
+    focusStats: ["dance", "charm"],
+  };
   let bound = false;
 
   function clamp(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v));
+  }
+
+  function formatWon(won) {
+    const v = Math.max(0, Math.round(won || 0));
+    if (v >= 100000000) return `${(v / 100000000).toFixed(1)}억 원`;
+    if (v >= 10000) return `${Math.round(v / 10000).toLocaleString()}만 원`;
+    return `${v.toLocaleString()}원`;
+  }
+
+  function pickShopItems() {
+    const pool = [...SHOP_CATALOG].sort(() => Math.random() - 0.5);
+    return pool.slice(0, 3).sort((a, b) => a.price - b.price);
   }
 
   function calcTier(g) {
@@ -206,36 +265,74 @@
     return Math.min(99, Math.max(40, Math.round((g.dance + g.talk + g.charm + g.mental * 0.7) / 3.4)));
   }
 
-  function startNewCareer() {
-    const nameIn = document.getElementById("streamer-name-input");
-    const name = (nameIn ? nameIn.value : "").trim().slice(0, 20) || "체온";
-    const cMeta = CONCEPTS.find((c) => c.id === selectedConcept) || CONCEPTS[0];
+  function startNewCareerFromWizard() {
+    const name = (wizState.name || "").trim().slice(0, 20) || "체온";
+    const cMeta = CONCEPTS.find((c) => c.id === wizState.conceptId) || CONCEPTS[0];
+    try {
+      localStorage.setItem(LAST_CFG_KEY, JSON.stringify({
+        avatarId: wizState.avatarId,
+        name,
+        age: wizState.age,
+        crew: wizState.crew,
+        conceptId: cMeta.id,
+        focusStats: wizState.focusStats,
+      }));
+    } catch (_) {}
+
+    const initOvr = calcOvr({
+      dance: cMeta.base.dance,
+      talk: cMeta.base.talk,
+      charm: cMeta.base.charm,
+      mental: cMeta.base.mental,
+    });
+
     game = {
       name,
-      avatarId: selectedAvatarId,
+      avatarId: wizState.avatarId,
       conceptId: cMeta.id,
       conceptLabel: cMeta.label,
+      focusStats: [...wizState.focusStats],
       year: 1,
-      half: 1, // 1=상반기, 2=하반기
-      age: 20,
-      dance: 15 + cMeta.bonus.dance,
-      talk: 15 + cMeta.bonus.talk,
-      charm: 15 + cMeta.bonus.charm,
-      mental: 70 + cMeta.bonus.mental,
+      half: 1,
+      age: Number(wizState.age) || 20,
+      dance: cMeta.base.dance,
+      talk: cMeta.base.talk,
+      charm: cMeta.base.charm,
+      mental: cMeta.base.mental,
       viewers: 18,
       peakViewers: 18,
-      peakOvr: 45,
+      peakOvr: initOvr,
+      prevSeasonOvr: initOvr,
+      ovrDelta: 0,
       peakOvrYear: new Date().getFullYear(),
       balloons: 0,
+      money: 0,
       awards: 0,
       viralCount: 0,
       sponsorCount: 0,
       turnsPlayed: 0,
-      crew: "개인 방송",
-      crewSeasons: { "개인 방송": 1 },
+      crew: wizState.crew || "개인 방송",
+      crewSeasons: { [wizState.crew || "개인 방송"]: 1 },
       trophies: [],
       awardRecords: [],
       seasonHistory: [],
+      shopItems: pickShopItems(),
+      shopBoughtThisSeason: false,
+      ownedItems: [],
+      showShopModal: false,
+      showFocusModal: false,
+      seasonSummary: null,
+      activeTab: "home",
+      yearStartSnapshot: {
+        ovr: initOvr,
+        dance: cMeta.base.dance,
+        talk: cMeta.base.talk,
+        charm: cMeta.base.charm,
+        mental: cMeta.base.mental,
+        balloons: 0,
+        money: 0,
+        awards: 0,
+      },
       turnBalloons: 0,
       turnBadges: [],
       pendingEvent: null,
@@ -243,20 +340,25 @@
       upgradeCount: 0,
       finished: false,
       resultSaved: null,
-      logs: [`🎬 20세 신입 스트리머 '${name}' (${cMeta.label}) 방송 데뷔!`],
+      logs: [`🎬 ${Number(wizState.age) || 20}세 신입 스트리머 '${name}' (${cMeta.label}) 방송 데뷔!`],
     };
-    game.peakOvr = calcOvr(game);
+    wizardOpen = false;
     renderStage();
   }
 
   function addLog(msg) {
     if (!game) return;
     game.logs.unshift(`[${game.year}년차 ${game.half === 1 ? "상" : "하"}반기] ${msg}`);
-    if (game.logs.length > 30) game.logs.pop();
+    if (game.logs.length > 40) game.logs.pop();
+  }
+
+  function focusBonus(statId, baseGain) {
+    if (!game || !Array.isArray(game.focusStats)) return baseGain;
+    return game.focusStats.includes(statId) ? Math.round(baseGain * 1.35) : baseGain;
   }
 
   function advanceTurn(actionId, upgradeMeta) {
-    if (!game || game.finished || game.pendingEvent) return;
+    if (!game || game.finished || game.pendingEvent || game.seasonSummary) return;
 
     const conceptMult = game.conceptId === "dance" ? 1.15 : 1.0;
     const talkMult = game.conceptId === "talk" ? 1.15 : 1.0;
@@ -266,24 +368,26 @@
     game.turnBadges = [];
 
     if (actionId === "dance") {
-      const gain = Math.round((5 + Math.random() * 4) * conceptMult);
+      const gain = focusBonus("dance", Math.round((5 + Math.random() * 4) * conceptMult));
       const bal = Math.round((250 + game.dance * 28 + game.viewers * 1.4) * conceptMult * 100);
       game.dance = clamp(game.dance + gain, 0, 120);
       game.balloons += bal;
+      game.money += bal * 70;
       game.viewers += Math.round(25 + game.charm * 0.9);
       game.mental = clamp(game.mental - 10, 0, 100);
       addLog(`💃 시그니처 댄스 방송! 리액션 +${gain}, 별풍선 +${bal.toLocaleString()}개 (멘탈 -10)`);
     } else if (actionId === "talk") {
-      const gain = Math.round((5 + Math.random() * 4) * talkMult);
+      const gain = focusBonus("talk", Math.round((5 + Math.random() * 4) * talkMult));
       const vGain = Math.round((45 + game.talk * 1.8) * talkMult);
       const bal = Math.round((180 + game.talk * 16 + game.viewers * 0.9) * 100);
       game.talk = clamp(game.talk + gain, 0, 120);
       game.viewers += vGain;
       game.balloons += bal;
+      game.money += bal * 70;
       game.mental = clamp(game.mental - 7, 0, 100);
       addLog(`💬 소통 방송! 입담 +${gain}, 시청자 +${vGain}명, 별풍선 +${bal.toLocaleString()}개`);
     } else if (actionId === "charm") {
-      const gain = Math.round(5 + Math.random() * 4);
+      const gain = focusBonus("charm", Math.round(5 + Math.random() * 4));
       game.charm = clamp(game.charm + gain, 0, 120);
       game.mental = clamp(game.mental + 6, 0, 100);
       game.viewers += Math.round(20 + game.charm * 0.8);
@@ -295,6 +399,7 @@
         const bal = Math.round((900 + game.dance * 20 + game.viewers * 1.6) * gameMult * 100);
         game.viewers += vGain;
         game.balloons += bal;
+        game.money += bal * 70;
         game.mental = clamp(game.mental - 14, 0, 100);
         addLog(`🤝 대형 합방 대성공! 시청자 +${vGain}명, 별풍선 +${bal.toLocaleString()}개!`);
       } else {
@@ -303,7 +408,7 @@
         addLog("😅 합방에서 조금 묻혔지만 경험치를 얻었습니다 (입담 +3, 멘탈 -16)");
       }
     } else if (actionId === "rest") {
-      const rec = 26 + Math.round(Math.random() * 8);
+      const rec = focusBonus("mental", 26 + Math.round(Math.random() * 8));
       game.mental = clamp(game.mental + rec, 0, 100);
       addLog(`🛌 달콤한 휴방 & 멘탈 케어! 멘탈 +${rec}`);
     } else if (actionId === "upgrade" && upgradeMeta) {
@@ -318,18 +423,17 @@
       addLog(`💉 ${upgradeMeta.msg}`);
     }
 
-    // Burnout check
     if (game.mental <= 15) {
       game.viewers = Math.max(10, Math.round(game.viewers * 0.85));
       addLog("⚠️ 번아웃이 와서 시청자가 일부 이탈했습니다! 휴방으로 멘탈을 챙기세요.");
     }
 
-    // Year-end SOOP Awards check on half === 2
     if (game.half === 2 && game.year >= 4) {
       const scoreNow = calcScore(game);
       if (scoreNow >= 18000 && Math.random() < 0.45) {
         game.awards += 1;
         game.balloons += 500000;
+        game.money += 500000 * 70;
         game.trophies.push("🏆");
         const calYear = new Date().getFullYear() + game.year - 1;
         game.awardRecords.push({ name: "SOOP 연말 시상식 대상/인기상", year: calYear });
@@ -348,11 +452,11 @@
       game.peakOvr = curOvr;
       game.peakOvrYear = calYearNow;
     }
-    const curCrew = calcTier(game).replace(/^[^\s]+\s/, "");
-    game.crew = curCrew;
+
+    const curCrew = game.crew || calcTier(game).replace(/^[^\s]+\s/, "");
     game.crewSeasons[curCrew] = (game.crewSeasons[curCrew] || 0) + 1;
     game.seasonHistory.push({
-      label: `${calYearNow} ${game.half === 1 ? "상" : "하"}반기`,
+      label: `${calYearNow} · ${game.half === 1 ? "상" : "하"}`,
       age: game.age,
       crew: curCrew,
       viewers: game.viewers,
@@ -361,79 +465,123 @@
       badges: [...game.turnBadges],
     });
 
-    // Random event chance (45%) if not last turn
-    const isLastTurn = game.year === MAX_YEARS && game.half === TURNS_PER_YEAR;
-    if (!isLastTurn && Math.random() < 0.45) {
+    if (game.half === 1 && Math.random() < 0.38) {
       game.pendingEvent = EVENTS[Math.floor(Math.random() * EVENTS.length)];
-      renderStage();
-      return;
     }
 
-    stepClock();
+    if (game.half < TURNS_PER_YEAR) {
+      game.half += 1;
+    } else {
+      // Year completed -> build Season Summary screen (like Image 2)
+      const snap = game.yearStartSnapshot;
+      const newOvr = calcOvr(game);
+      game.ovrDelta = newOvr - snap.ovr;
+      game.prevSeasonOvr = snap.ovr;
+      const finishedYear = game.year;
+
+      if (game.year >= MAX_YEARS) {
+        finishCareer();
+        return;
+      }
+
+      game.seasonSummary = {
+        year: finishedYear,
+        prevOvr: snap.ovr,
+        newOvr,
+        ovrDelta: newOvr - snap.ovr,
+        viewers: game.viewers,
+        seasonBalloons: Math.max(0, game.balloons - snap.balloons),
+        seasonMoney: Math.max(0, game.money - snap.money),
+        danceDelta: game.dance - snap.dance,
+        talkDelta: game.talk - snap.talk,
+        charmDelta: game.charm - snap.charm,
+        mentalDelta: game.mental - snap.mental,
+        awardsGained: game.awards - snap.awards,
+      };
+
+      game.year += 1;
+      game.half = 1;
+      game.age += 1;
+      game.shopItems = pickShopItems();
+      game.shopBoughtThisSeason = false;
+      game.yearStartSnapshot = {
+        ovr: newOvr,
+        dance: game.dance,
+        talk: game.talk,
+        charm: game.charm,
+        mental: game.mental,
+        balloons: game.balloons,
+        money: game.money,
+        awards: game.awards,
+      };
+    }
+
+    renderStage();
   }
 
   function resolveEvent(choiceIdx) {
     if (!game || !game.pendingEvent) return;
     const ch = game.pendingEvent.choices[choiceIdx];
-    const msg = ch ? ch.fx(game) : "";
-    game.dance = clamp(game.dance, 0, 120);
-    game.talk = clamp(game.talk, 0, 120);
-    game.charm = clamp(game.charm, 0, 120);
-    game.mental = clamp(game.mental, 0, 100);
-    game.peakViewers = Math.max(game.peakViewers, game.viewers);
-    if (msg) addLog(msg);
+    if (ch) {
+      const msg = ch.fx(game);
+      game.mental = clamp(game.mental, 0, 100);
+      game.peakViewers = Math.max(game.peakViewers, game.viewers);
+      const curOvr = calcOvr(game);
+      if (curOvr > game.peakOvr) {
+        game.peakOvr = curOvr;
+        game.peakOvrYear = new Date().getFullYear() + game.year - 1;
+      }
+      addLog(`⚡ ${game.pendingEvent.title} → ${msg}`);
+    }
     game.pendingEvent = null;
-    stepClock();
+    renderStage();
   }
 
-  function stepClock() {
-    if (game.half === 1) {
-      game.half = 2;
-    } else if (game.year < MAX_YEARS) {
-      game.year += 1;
-      game.age += 1;
-      game.half = 1;
-    } else {
-      finishCareer();
-      return;
-    }
+  function buyShopItem(itemId) {
+    if (!game || game.shopBoughtThisSeason) return;
+    const item = (game.shopItems || []).find((x) => x.id === itemId);
+    if (!item || game.money < item.price) return;
+    game.money -= item.price;
+    const maxVal = item.stat === "mental" ? 100 : 120;
+    game[item.stat] = clamp((game[item.stat] || 0) + item.boost, 0, maxVal);
+    game.shopBoughtThisSeason = true;
+    game.ownedItems.push(item);
+    game.showShopModal = false;
+    addLog(`🛍️ 상점 구매: ${item.icon} ${item.name} (${item.desc})`);
     renderStage();
   }
 
   async function finishCareer() {
     if (!game || game.finished) return;
     game.finished = true;
-    game.pendingEvent = null;
+    game.seasonSummary = null;
+    game.showShopModal = false;
+    game.showFocusModal = false;
     const score = calcScore(game);
     const grade = calcGrade(score);
     const finalTier = calcTier(game);
     const summary = `${game.yearsPlayed || game.year}년차 은퇴 · 최고 ${game.peakViewers.toLocaleString()}명 · 누적 ${game.balloons.toLocaleString()}개`;
-    addLog(`🎓 커리어 종료! 최종 등급 ${grade} (${finalTier}) · 총점 ${score.toLocaleString()}점`);
 
     const user = ctx && ctx.getUser ? ctx.getUser() : null;
-    if (user) {
+    if (user && ctx && ctx.api) {
       try {
         const res = await ctx.api("/api/games/streamer/finish", {
           method: "POST",
-          body: {
+          body: JSON.stringify({
             streamer_name: game.name,
-            concept: game.conceptLabel,
+            concept: game.conceptId,
             final_tier: finalTier,
-            grade,
-            career_score: score,
-            total_balloons: game.balloons,
             peak_viewers: game.peakViewers,
+            total_balloons: game.balloons,
             awards_count: game.awards,
-            years_played: game.year,
-            summary_text: summary,
-          },
+            career_score: score,
+            grade,
+            summary,
+          }),
         });
         game.resultSaved = res;
-        ctx.showToast(`🎤 커리어 완주! 명예의 전당 전체 ${res.rank}위에 등록되었습니다!`);
         await refreshLeaderboard();
-      } catch (err) {
-        ctx.showToast(err.message || "커리어 저장 중 오류가 발생했습니다.");
-      }
+      } catch (_) {}
     }
     renderStage();
   }
@@ -464,7 +612,6 @@
     c.fillStyle = bgGrad;
     c.fillRect(0, 0, W, H);
 
-    // Subtle diagonal stripes
     c.strokeStyle = "rgba(255,255,255,0.03)";
     c.lineWidth = 24;
     for (let x = -H; x < W + H; x += 72) {
@@ -474,13 +621,11 @@
       c.stroke();
     }
 
-    // Outer gold border
     c.strokeStyle = "rgba(251, 191, 36, 0.45)";
     c.lineWidth = 4;
     roundRectPath(c, 16, 16, W - 32, H - 32, 28);
     c.stroke();
 
-    // Top meta
     c.fillStyle = "#94a3b8";
     c.font = "700 20px 'Pretendard', 'Noto Sans KR', sans-serif";
     c.textAlign = "left";
@@ -488,7 +633,6 @@
     c.textAlign = "right";
     c.fillText(`${startYr}–${endYr}`, W - 48, 62);
 
-    // Left hero
     c.textAlign = "left";
     c.fillStyle = "#fbbf24";
     c.font = "900 72px 'Pretendard', 'Noto Sans KR', sans-serif";
@@ -506,7 +650,6 @@
     c.font = "800 22px 'Pretendard', 'Noto Sans KR', sans-serif";
     c.fillText(`${grade}등급`, 48, 308);
 
-    // Right hero
     c.textAlign = "right";
     c.fillStyle = "#fbbf24";
     c.font = "900 72px 'Pretendard', 'Noto Sans KR', sans-serif";
@@ -515,7 +658,6 @@
     c.font = "800 18px 'Pretendard', 'Noto Sans KR', sans-serif";
     c.fillText("SOOP AWARDS", W - 48, 204);
 
-    // Center avatar frame
     const avSize = 216;
     const avX = (W - avSize) / 2;
     const avY = 104;
@@ -527,7 +669,6 @@
     c.stroke();
 
     const finishAndDownload = () => {
-      // Name & subtitle
       c.textAlign = "center";
       c.fillStyle = "#ffffff";
       c.font = "900 40px 'Pretendard', 'Noto Sans KR', sans-serif";
@@ -536,11 +677,9 @@
       c.font = "600 20px 'Pretendard', 'Noto Sans KR', sans-serif";
       c.fillText(`${g.turnsPlayed}시즌 · ${crewEntries.length}개 단계 · ${g.age}세 은퇴`, W / 2, 412);
 
-      // Trophies
       c.font = "28px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
       c.fillText(trophyIcons.slice(0, 12).join(" "), W / 2, 464);
 
-      // Divider
       c.strokeStyle = "rgba(255,255,255,0.14)";
       c.lineWidth = 2;
       c.beginPath();
@@ -548,7 +687,6 @@
       c.lineTo(W - 48, 496);
       c.stroke();
 
-      // 6 stats grid (3x2)
       const statItems = [
         [String(g.turnsPlayed), "방송 시즌"],
         [g.balloons.toLocaleString(), "누적 별풍선"],
@@ -570,13 +708,11 @@
         c.fillText(lbl, cx, cy + 30);
       });
 
-      // Divider 2
       c.beginPath();
       c.moveTo(48, 738);
       c.lineTo(W - 48, 738);
       c.stroke();
 
-      // Gold pills
       const pills = [`대상 ${g.awards}`, `총스탯 ${statTotal}`, tier];
       c.font = "800 18px 'Pretendard', 'Noto Sans KR', sans-serif";
       const pillWidths = pills.map((t) => c.measureText(t).width + 34);
@@ -595,7 +731,6 @@
         px += pw + 14;
       });
 
-      // Crew circles
       const cw = 110;
       const totalCW = crewEntries.length * cw;
       let cx0 = (W - totalCW) / 2 + cw / 2;
@@ -616,7 +751,6 @@
         cx0 += cw;
       });
 
-      // Footer
       c.fillStyle = "#64748b";
       c.font = "700 17px 'Pretendard', 'Noto Sans KR', sans-serif";
       c.fillText("체온 공홈 · 여캠 키우기", W / 2, 998);
@@ -647,65 +781,251 @@
     img.src = url;
   }
 
+  function renderWizard() {
+    const wizEl = document.getElementById("streamer-wizard");
+    if (!wizEl) return;
+    wizEl.innerHTML = "";
+
+    const card = document.createElement("div");
+    card.className = "sk-wiz-card";
+
+    const dots = [1, 2, 3, 4].map((s) => `<span class="sk-wiz-dot${wizStep === s ? " active" : ""}"></span>`).join("");
+    const topBar = document.createElement("div");
+    topBar.className = "sk-wiz-top";
+    topBar.innerHTML = `
+      <button type="button" class="btn btn-outline btn-sm" id="sk-wiz-back">←</button>
+      <div class="sk-wiz-dots">${dots}</div>
+      <button type="button" class="btn btn-outline btn-sm" id="sk-wiz-rand">${wizStep === 2 ? "랜덤" : `${wizStep}/4`}</button>
+    `;
+    card.appendChild(topBar);
+
+    const body = document.createElement("div");
+
+    if (wizStep === 1) {
+      const preset = AVATARS.find((a) => a.id === wizState.avatarId) || AVATARS[0];
+      body.innerHTML = `
+        <div class="sk-wiz-sub">나의 여캠 인생을 시작해요</div>
+        <div class="sk-wiz-title">스트리머의 모습을<br>골라 주세요</div>
+        <div class="sk-wiz-panel">
+          <div class="streamer-avatar-preview-row">
+            <div class="streamer-avatar-preview" id="sk-wiz-av-prev">${buildFemaleAvatarSvg(preset)}</div>
+            <div class="streamer-avatar-preview-meta">
+              <strong id="sk-wiz-av-name">${preset.name}</strong>
+              <span class="muted small" id="sk-wiz-av-desc">${preset.desc}</span>
+            </div>
+          </div>
+          <div class="streamer-avatar-grid" id="sk-wiz-av-grid"></div>
+        </div>
+        <button type="button" class="sk-wiz-btn-primary" id="sk-wiz-next">이 아바타로 할게요</button>
+      `;
+      card.appendChild(body);
+      wizEl.appendChild(card);
+
+      const grid = card.querySelector("#sk-wiz-av-grid");
+      AVATARS.forEach((av) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `streamer-avatar-opt${av.id === wizState.avatarId ? " active" : ""}`;
+        b.innerHTML = buildFemaleAvatarSvg(av);
+        b.addEventListener("click", () => {
+          wizState.avatarId = av.id;
+          renderWizard();
+        });
+        grid.appendChild(b);
+      });
+    } else if (wizStep === 2) {
+      let lastCfg = null;
+      try { lastCfg = JSON.parse(localStorage.getItem(LAST_CFG_KEY) || "null"); } catch (_) {}
+      body.innerHTML = `
+        <div class="sk-wiz-sub">20세, 방구석에서 시작해요</div>
+        <div class="sk-wiz-title">어떤 여캠으로<br>살아볼까요?</div>
+        ${lastCfg ? `
+          <div class="sk-wiz-panel" style="margin-bottom:10px">
+            <div class="row-between">
+              <div><strong class="small">지난 설정 불러오기</strong><div class="muted small">${lastCfg.name} · ${lastCfg.age}세 · ${lastCfg.crew || "개인 방송"}</div></div>
+              <button type="button" class="btn btn-outline btn-sm" id="sk-wiz-load-last">불러오기</button>
+            </div>
+          </div>` : ""}
+        <div class="sk-wiz-panel">
+          <label class="small" style="font-weight:800; color:#334155">닉네임
+            <input type="text" id="sk-wiz-name" value="${wizState.name}" maxlength="20" placeholder="예: 체온" />
+          </label>
+          <div class="sk-wiz-row">
+            <span class="small muted">데뷔 나이</span>
+            <select id="sk-wiz-age" style="width:auto">
+              ${[19, 20, 21, 22, 23].map((a) => `<option value="${a}" ${Number(wizState.age) === a ? "selected" : ""}>${a}세</option>`).join("")}
+            </select>
+          </div>
+          <div class="sk-wiz-row">
+            <span class="small muted">시작 소속</span>
+            <select id="sk-wiz-crew" style="width:auto">
+              <option value="개인 방송" ${wizState.crew === "개인 방송" ? "selected" : ""}>🎤 개인 방송</option>
+              <option value="신인 크루" ${wizState.crew === "신인 크루" ? "selected" : ""}>🌱 신인 크루</option>
+            </select>
+          </div>
+          <div class="sk-wiz-row">
+            <span class="small muted">플랫폼</span>
+            <strong class="small">KR · SOOP</strong>
+          </div>
+        </div>
+        <button type="button" class="sk-wiz-btn-primary" id="sk-wiz-next">다음</button>
+      `;
+      card.appendChild(body);
+      wizEl.appendChild(card);
+
+      const loadBtn = card.querySelector("#sk-wiz-load-last");
+      if (loadBtn && lastCfg) {
+        loadBtn.addEventListener("click", () => {
+          wizState = { ...wizState, ...lastCfg };
+          renderWizard();
+        });
+      }
+    } else if (wizStep === 3) {
+      body.innerHTML = `
+        <div class="sk-wiz-sub">${wizState.name || "체온"} · SOOP 데뷔</div>
+        <div class="sk-wiz-title">방송 스타일을<br>골라 주세요</div>
+        <div class="form-stack" id="sk-wiz-styles"></div>
+        <button type="button" class="sk-wiz-btn-primary" id="sk-wiz-next">이 스타일로 할게요</button>
+      `;
+      card.appendChild(body);
+      wizEl.appendChild(card);
+
+      const stWrap = card.querySelector("#sk-wiz-styles");
+      CONCEPTS.forEach((c) => {
+        const item = document.createElement("div");
+        item.className = `sk-style-card${wizState.conceptId === c.id ? " active" : ""}`;
+        item.innerHTML = `
+          <div class="row-between">
+            <strong>${c.label}</strong>
+            <span>${wizState.conceptId === c.id ? "🔵" : "⚪"}</span>
+          </div>
+          <div class="muted small" style="margin-top:4px">${c.desc}</div>
+          <div style="display:flex; gap:6px; margin-top:8px">
+            ${c.tags.map((t) => `<span class="badge-pink">${t}</span>`).join("")}
+          </div>
+          <div class="mt-12">
+            ${STAT_META.map((sm) => {
+              const val = c.base[sm.id];
+              const pct = Math.min(100, Math.round((val / sm.max) * 100));
+              return `<div class="sk-style-bar-row"><span class="muted">${sm.label}</span><div class="sk-style-track"><div class="sk-style-fill" style="width:${pct}%"></div></div><strong>${val}</strong></div>`;
+            }).join("")}
+          </div>
+        `;
+        item.addEventListener("click", () => {
+          wizState.conceptId = c.id;
+          renderWizard();
+        });
+        stWrap.appendChild(item);
+      });
+    } else if (wizStep === 4) {
+      const cMeta = CONCEPTS.find((c) => c.id === wizState.conceptId) || CONCEPTS[0];
+      body.innerHTML = `
+        <div class="sk-wiz-sub">${cMeta.label}</div>
+        <div class="sk-wiz-title">집중해서 키울 능력치를<br>골라 주세요</div>
+        <div class="muted small" style="margin-bottom:10px">최대 2개까지 고를 수 있어요. 고른 능력치가 훨씬 빨리 자라고, 커리어 중 바꿀 수 있어요.</div>
+        <div class="form-stack" id="sk-wiz-focus"></div>
+        <button type="button" class="sk-wiz-btn-primary" id="sk-wiz-next" ${wizState.focusStats.length === 0 ? "disabled" : ""}>여캠 데뷔하기</button>
+      `;
+      card.appendChild(body);
+      wizEl.appendChild(card);
+
+      const fWrap = card.querySelector("#sk-wiz-focus");
+      STAT_META.forEach((sm) => {
+        const active = wizState.focusStats.includes(sm.id);
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = `sk-focus-row${active ? " active" : ""}`;
+        row.innerHTML = `
+          <span>${sm.icon} ${sm.label} <span class="muted small">(${cMeta.base[sm.id]})</span></span>
+          <span class="sk-focus-check">${active ? "✓" : ""}</span>
+        `;
+        row.addEventListener("click", () => {
+          if (active) {
+            wizState.focusStats = wizState.focusStats.filter((x) => x !== sm.id);
+          } else if (wizState.focusStats.length < 2) {
+            wizState.focusStats = [...wizState.focusStats, sm.id];
+          } else {
+            wizState.focusStats = [wizState.focusStats[1], sm.id];
+          }
+          renderWizard();
+        });
+        fWrap.appendChild(row);
+      });
+    }
+
+    const backBtn = card.querySelector("#sk-wiz-back");
+    if (backBtn) {
+      backBtn.addEventListener("click", () => {
+        if (wizStep > 1) {
+          wizStep -= 1;
+          renderWizard();
+        } else {
+          wizardOpen = false;
+          renderStage();
+        }
+      });
+    }
+    const randBtn = card.querySelector("#sk-wiz-rand");
+    if (randBtn && wizStep === 2) {
+      randBtn.addEventListener("click", () => {
+        const names = ["체온", "하늘", "유리", "서연", "민지", "다현"];
+        wizState.name = names[Math.floor(Math.random() * names.length)];
+        wizState.age = 19 + Math.floor(Math.random() * 5);
+        wizState.avatarId = AVATARS[Math.floor(Math.random() * AVATARS.length)].id;
+        renderWizard();
+      });
+    }
+    const nextBtn = card.querySelector("#sk-wiz-next");
+    if (nextBtn) {
+      nextBtn.addEventListener("click", () => {
+        if (wizStep === 2) {
+          const nIn = card.querySelector("#sk-wiz-name");
+          const aIn = card.querySelector("#sk-wiz-age");
+          const cIn = card.querySelector("#sk-wiz-crew");
+          if (nIn) wizState.name = nIn.value.trim() || "체온";
+          if (aIn) wizState.age = Number(aIn.value) || 20;
+          if (cIn) wizState.crew = cIn.value || "개인 방송";
+        }
+        if (wizStep < 4) {
+          wizStep += 1;
+          renderWizard();
+        } else {
+          startNewCareerFromWizard();
+        }
+      });
+    }
+  }
+
   function renderStage() {
     const setupEl = document.getElementById("streamer-setup");
+    const wizEl = document.getElementById("streamer-wizard");
     const playEl = document.getElementById("streamer-play");
     if (!setupEl || !playEl) return;
 
     if (!game) {
-      setupEl.classList.remove("hidden");
-      playEl.classList.add("hidden");
+      if (wizardOpen && wizEl) {
+        setupEl.classList.add("hidden");
+        wizEl.classList.remove("hidden");
+        playEl.classList.add("hidden");
+        renderWizard();
+      } else {
+        setupEl.classList.remove("hidden");
+        if (wizEl) wizEl.classList.add("hidden");
+        playEl.classList.add("hidden");
+      }
       return;
     }
+
     setupEl.classList.add("hidden");
+    if (wizEl) wizEl.classList.add("hidden");
     playEl.classList.remove("hidden");
     playEl.innerHTML = "";
 
     const tier = calcTier(game);
     const score = calcScore(game);
+    const curOvr = calcOvr(game);
 
-    const headCard = document.createElement("div");
-    headCard.className = "info-box";
-    headCard.innerHTML = `
-      <div class="row-between">
-        <div style="display:flex; align-items:center; gap:10px">
-          <div class="streamer-play-avatar">${renderAvatarSvg(game.avatarId)}</div>
-          <div>
-            <strong style="font-size:1.1rem">🎤 ${game.name} (${game.age}세)</strong>
-            <span class="badge-pink" style="margin-left:6px">${tier}</span>
-          </div>
-        </div>
-        <span class="badge-pink">${game.year}/${MAX_YEARS}년차 ${game.half === 1 ? "상반기" : "하반기"}</span>
-      </div>
-      <div class="streamer-kpis mt-12">
-        <div><span class="muted small">평균 시청자</span><strong>${game.viewers.toLocaleString()}명</strong></div>
-        <div><span class="muted small">누적 별풍선</span><strong>🎈 ${game.balloons.toLocaleString()}개</strong></div>
-        <div><span class="muted small">수상 횟수</span><strong>🏆 ${game.awards}회</strong></div>
-        <div><span class="muted small">현재 커리어 점수</span><strong>${score.toLocaleString()}점</strong></div>
-      </div>
-    `;
-    playEl.appendChild(headCard);
-
-    const statsCard = document.createElement("div");
-    statsCard.className = "streamer-stats mt-12";
-    const stats = [
-      { label: "💃 리액션", val: game.dance, max: 120, color: "#ec4899" },
-      { label: "💬 입담", val: game.talk, max: 120, color: "#8b5cf6" },
-      { label: "✨ 매력", val: game.charm, max: 120, color: "#f59e0b" },
-      { label: "🧠 멘탈", val: game.mental, max: 100, color: game.mental <= 20 ? "#ef4444" : "#10b981" },
-    ];
-    stats.forEach((s) => {
-      const pct = Math.min(100, Math.round((s.val / s.max) * 100));
-      const row = document.createElement("div");
-      row.className = "streamer-stat-row";
-      row.innerHTML = `
-        <div class="row-between small"><span>${s.label}</span><strong>${s.val}</strong></div>
-        <div class="streamer-bar"><div class="streamer-bar-fill" style="width:${pct}%; background:${s.color}"></div></div>
-      `;
-      statsCard.appendChild(row);
-    });
-    playEl.appendChild(statsCard);
-
+    // Final Retirement Dark-Gold Card
     if (game.finished) {
       const grade = calcGrade(score);
       const startYr = new Date().getFullYear();
@@ -736,7 +1056,7 @@
       };
 
       const resCard = document.createElement("div");
-      resCard.className = "streamer-kickru-card mt-12";
+      resCard.className = "streamer-kickru-card";
       resCard.innerHTML = `
         <div class="sk-top-meta">
           <span>하꼬에서 100만 여캠까지</span>
@@ -773,19 +1093,17 @@
         <div class="sk-divider"></div>
         <div class="sk-pill-row">
           <span class="sk-gold-pill">대상 ${game.awards}</span>
-          <span class="sk-gold-pill">총스탯 ${game.dance + game.talk + game.charm + game.mental}</span>
+          <span class="sk-gold-pill">총스탯 ${statTotal}</span>
           <span class="sk-gold-pill">${tier}</span>
         </div>
         <div class="sk-crew-row">
           ${crewEntries
-            .map(
-              ([cName, cnt]) =>
-                `<div class="sk-crew-item"><div class="sk-crew-circle">${crewIconMap[cName] || "🎤"}</div><div class="sk-crew-season">${cnt}시즌</div></div>`
-            )
+            .map(([cName, cnt]) => `<div class="sk-crew-item"><div class="sk-crew-circle">${crewIconMap[cName] || "🎤"}</div><div class="sk-crew-season">${cnt}시즌</div></div>`)
             .join("")}
         </div>
         <div class="sk-footer-brand">체온 공홈 · 여캠 키우기</div>
       `;
+
       const btnRow = document.createElement("div");
       btnRow.className = "row-between mt-12";
       btnRow.style.gap = "8px";
@@ -799,20 +1117,7 @@
       saveImgBtn.style.borderColor = "#f59e0b";
       saveImgBtn.textContent = "📸 결과 카드 이미지 저장";
       saveImgBtn.addEventListener("click", () => {
-        downloadCareerCardImage({
-          game,
-          grade,
-          startYr,
-          endYr,
-          conceptShort,
-          rankNum,
-          statTotal,
-          trophyIcons,
-          crewEntries,
-          crewIconMap,
-          tier,
-          score,
-        });
+        downloadCareerCardImage({ game, grade, startYr, endYr, conceptShort, rankNum, statTotal, trophyIcons, crewEntries, crewIconMap, tier, score });
       });
 
       const replayBtn = document.createElement("button");
@@ -821,6 +1126,7 @@
       replayBtn.textContent = "🔄 새로운 인생 시작 (회귀)";
       replayBtn.addEventListener("click", () => {
         game = null;
+        wizardOpen = false;
         renderStage();
       });
 
@@ -828,167 +1134,381 @@
       btnRow.appendChild(replayBtn);
       resCard.appendChild(btnRow);
       playEl.appendChild(resCard);
-
-      // Persona Match + Career Records + Crew History + Season Timeline + Trophies
-      const persona =
-        game.dance >= game.talk && game.dance >= game.charm
-          ? { title: "시그니처 댄스 퀸", sub: "화려한 리액션과 퍼포먼스로 시대를 지배한 슈퍼스타", pct: Math.min(99, 82 + Math.round(game.dance / 8)) }
-          : game.talk >= game.charm
-            ? { title: "입담 만렙 토크 여왕", sub: "재치 있는 소통과 예능감으로 팬심을 사로잡은 올라운더", pct: Math.min(99, 82 + Math.round(game.talk / 8)) }
-            : { title: "비주얼 센터 아이돌형", sub: "압도적 매력과 팬서비스로 알고리즘을 점령한 스타", pct: Math.min(99, 82 + Math.round(game.charm / 8)) };
-
-      const wonApprox = Math.round(game.balloons * 70);
-      const wonLabel = wonApprox >= 100000000 ? `${(wonApprox / 100000000).toFixed(1)}억 원` : `${Math.round(wonApprox / 10000).toLocaleString()}만 원`;
-      const bestSeason = (game.seasonHistory || []).reduce(
-        (best, cur) => (!best || cur.balloons > best.balloons ? cur : best),
-        null
-      );
-
-      const extraWrap = document.createElement("div");
-      extraWrap.className = "form-stack mt-12";
-      extraWrap.innerHTML = `
-        <div class="sk-section-card">
-          <div class="muted small">가장 닮은 스트리머 유형</div>
-          <div class="row-between mt-12">
-            <div>
-              <strong style="font-size:1.08rem">${persona.title}</strong>
-              <div class="muted small">${persona.sub}</div>
-            </div>
-            <span class="badge-pink">${persona.pct}% 일치</span>
-          </div>
-        </div>
-
-        <div class="sk-section-card">
-          <h4>📊 커리어 상세 기록</h4>
-          <div class="sk-detail-list mt-12">
-            <div class="row-between"><span class="muted small">최고 능력치</span><strong>${game.peakOvr} · ${game.peakOvrYear}년</strong></div>
-            <div class="row-between"><span class="muted small">누적 수익 (추정)</span><strong>${wonLabel} (${game.balloons.toLocaleString()}개)</strong></div>
-            <div class="row-between"><span class="muted small">최고의 시즌</span><strong>${bestSeason ? `${bestSeason.label} · 🎈 ${bestSeason.balloons.toLocaleString()}개` : "-"}</strong></div>
-            <div class="row-between"><span class="muted small">최종 등급 / 티어</span><strong>${grade}등급 · ${tier}</strong></div>
-          </div>
-        </div>
-
-        <div class="sk-section-card">
-          <h4>🏢 활동했던 단계 (${crewEntries.length}곳)</h4>
-          <div class="sk-detail-list mt-12">
-            ${crewEntries.map(([cName, cnt]) => `<div class="row-between"><span>${crewIconMap[cName] || "🎤"} ${cName}</span><strong>${cnt}시즌</strong></div>`).join("")}
-          </div>
-        </div>
-
-        <div class="sk-section-card">
-          <h4>🏆 지금까지 모은 트로피 · 수상</h4>
-          <div class="sk-detail-list mt-12">
-            ${
-              game.awardRecords.length
-                ? game.awardRecords.map((a) => `<div class="row-between"><span>🏆 ${a.name}</span><span class="badge-pink">${a.year}</span></div>`).join("")
-                : `<div class="muted small">시상식 수상 기록이 없습니다. 다음 회귀에서 SOOP 대상에 도전해 보세요!</div>`
-            }
-          </div>
-        </div>
-
-        <div class="sk-section-card">
-          <h4>📜 커리어 히스토리 (${game.seasonHistory.length}시즌)</h4>
-          <div class="sk-history-list mt-12">
-            ${game.seasonHistory
-              .map(
-                (s) => `
-              <div class="sk-history-row">
-                <div>
-                  <strong>${s.label} · ${s.age}세</strong> <span class="muted small">(${s.crew})</span>
-                  ${s.badges.length ? `<span class="badge-pink" style="margin-left:4px">${s.badges.join(" ")}</span>` : ""}
-                </div>
-                <div class="muted small">👥 ${s.viewers.toLocaleString()}명 · 🎈 +${s.balloons.toLocaleString()}개 · OVR ${s.ovr}</div>
-              </div>`
-              )
-              .join("")}
-          </div>
-        </div>
-      `;
-      playEl.appendChild(extraWrap);
-    } else if (game.pendingEvent) {
-      const evBox = document.createElement("div");
-      evBox.className = "streamer-event-box mt-12";
-      evBox.innerHTML = `<h4>⚡ 돌발 이벤트: ${game.pendingEvent.title}</h4><p class="small">${game.pendingEvent.desc}</p>`;
-      const chWrap = document.createElement("div");
-      chWrap.className = "form-stack mt-12";
-      game.pendingEvent.choices.forEach((c, idx) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = idx === 0 ? "btn btn-pink btn-sm" : "btn btn-outline btn-sm";
-        b.textContent = c.label;
-        b.addEventListener("click", () => resolveEvent(idx));
-        chWrap.appendChild(b);
-      });
-      evBox.appendChild(chWrap);
-      playEl.appendChild(evBox);
-    } else if (game.pendingUpgrade) {
-      const upgBox = document.createElement("div");
-      upgBox.className = "streamer-event-box mt-12";
-      upgBox.innerHTML = `<h4>💉 성형 & 비주얼 업그레이드</h4><p class="small">보유 별풍선을 사용해 비주얼과 시청자 유입을 한 단계 끌어올립니다. (현재 보유: 🎈 ${game.balloons.toLocaleString()}개)</p>`;
-      const chWrap = document.createElement("div");
-      chWrap.className = "form-stack mt-12";
-      UPGRADES.forEach((u, idx) => {
-        const canAfford = game.balloons >= u.cost;
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = idx === 0 ? "btn btn-pink btn-sm" : "btn btn-outline btn-sm";
-        b.disabled = !canAfford;
-        b.textContent = canAfford ? u.label : `${u.label} · 별풍선 부족`;
-        b.addEventListener("click", () => advanceTurn("upgrade", u));
-        chWrap.appendChild(b);
-      });
-      const backBtn = document.createElement("button");
-      backBtn.type = "button";
-      backBtn.className = "btn btn-outline btn-sm";
-      backBtn.textContent = "↩️ 돌아가기";
-      backBtn.addEventListener("click", () => {
-        game.pendingUpgrade = false;
-        renderStage();
-      });
-      chWrap.appendChild(backBtn);
-      upgBox.appendChild(chWrap);
-      playEl.appendChild(upgBox);
-    } else {
-      const actWrap = document.createElement("div");
-      actWrap.className = "streamer-actions mt-12";
-      const acts = [
-        { id: "dance", label: "💃 시그니처 댄스 연습", cls: "btn btn-pink btn-sm" },
-        { id: "talk", label: "💬 소통/노가리 방송", cls: "btn btn-pink btn-sm" },
-        { id: "charm", label: "✨ 캠 & 비주얼 관리", cls: "btn btn-outline btn-sm" },
-        { id: "upgrade", label: "💉 성형 & 비주얼 업그레이드", cls: "btn btn-outline btn-sm" },
-        { id: "collab", label: "🤝 대형 크루 합방 도전", cls: "btn btn-challenge btn-sm" },
-        { id: "rest", label: "🛌 휴방 & 멘탈 케어", cls: "btn btn-outline btn-sm" },
-      ];
-      acts.forEach((a) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = a.cls;
-        b.textContent = a.label;
-        b.addEventListener("click", () => {
-          if (a.id === "upgrade") {
-            game.pendingUpgrade = true;
-            renderStage();
-            return;
-          }
-          advanceTurn(a.id);
-        });
-        actWrap.appendChild(b);
-      });
-      if (game.year >= 3) {
-        const retBtn = document.createElement("button");
-        retBtn.type = "button";
-        retBtn.className = "btn btn-outline btn-sm";
-        retBtn.textContent = "🎓 조기 은퇴하기";
-        retBtn.addEventListener("click", finishCareer);
-        actWrap.appendChild(retBtn);
-      }
-      playEl.appendChild(actWrap);
+      return;
     }
 
-    const logBox = document.createElement("div");
-    logBox.className = "streamer-logs mt-12";
-    logBox.innerHTML = game.logs.map((l) => `<div class="streamer-log-item">${l}</div>`).join("");
-    playEl.appendChild(logBox);
+    // Season End Summary Screen (like Image 2)
+    if (game.seasonSummary) {
+      const s = game.seasonSummary;
+      const sumCard = document.createElement("div");
+      sumCard.className = "sk-wiz-card";
+      sumCard.innerHTML = `
+        <div class="sk-wiz-sub">${s.year}년차 시즌이 끝났어요</div>
+        <div class="sk-wiz-title">종합 능력치가<br><span style="color:#2563eb">${s.newOvr}</span>이 됐어요</div>
+        <div class="sk-wiz-panel">
+          <div class="sk-sum-row"><span class="muted">평균 시청자</span><strong>${s.viewers.toLocaleString()}명</strong></div>
+          <div class="sk-sum-row"><span class="muted">시즌 별풍선</span><strong>🎈 ${s.seasonBalloons.toLocaleString()}개</strong></div>
+          <div class="sk-sum-row"><span class="muted">시즌 수익</span><strong>${formatWon(s.seasonMoney)}</strong></div>
+          <div class="sk-sum-row"><span class="muted">종합 능력치</span><strong>${s.prevOvr} → ${s.newOvr} ${s.ovrDelta >= 0 ? `<span style="color:#ef4444">+${s.ovrDelta}</span>` : s.ovrDelta}</strong></div>
+          <div class="sk-sum-row"><span class="muted">리액션</span><strong>${game.dance} ${s.danceDelta > 0 ? `<span style="color:#ef4444">+${s.danceDelta}</span>` : ""}</strong></div>
+          <div class="sk-sum-row"><span class="muted">입담</span><strong>${game.talk} ${s.talkDelta > 0 ? `<span style="color:#ef4444">+${s.talkDelta}</span>` : ""}</strong></div>
+          <div class="sk-sum-row"><span class="muted">매력</span><strong>${game.charm} ${s.charmDelta > 0 ? `<span style="color:#ef4444">+${s.charmDelta}</span>` : ""}</strong></div>
+        </div>
+        <div class="sk-wiz-panel mt-12">
+          <strong class="small">🏆 시즌 결과 요약</strong>
+          <div class="sk-sum-row"><span class="muted">현재 등급</span><strong>${tier}</strong></div>
+          <div class="sk-sum-row"><span class="muted">올해 수상</span><strong>${s.awardsGained > 0 ? `🏆 SOOP 대상 +${s.awardsGained}` : "다음 시즌 도전!"}</strong></div>
+        </div>
+        <button type="button" class="sk-wiz-btn-primary" id="sk-sum-ok">확인</button>
+      `;
+      playEl.appendChild(sumCard);
+      sumCard.querySelector("#sk-sum-ok").addEventListener("click", () => {
+        game.seasonSummary = null;
+        renderStage();
+      });
+      return;
+    }
+
+    // Toss/Kickru Dashboard (Image 3)
+    const dash = document.createElement("div");
+    dash.className = "sk-dash-wrap";
+
+    // Profile Header Card
+    const focusNames = (game.focusStats || []).map((id) => (STAT_META.find((m) => m.id === id) || {}).label).filter(Boolean).join(", ");
+    const profCard = document.createElement("div");
+    profCard.className = "sk-dash-card";
+    profCard.innerHTML = `
+      <div style="display:flex; align-items:center; gap:12px">
+        <div class="streamer-play-avatar">${renderAvatarSvg(game.avatarId)}</div>
+        <div style="flex:1">
+          <div class="muted small">${game.name} · 🏢 ${game.crew} · ${game.age}세</div>
+          <div class="sk-ovr-big">종합 능력치 ${curOvr}</div>
+          ${game.ovrDelta > 0 ? `<div class="sk-delta-up">지난 시즌보다 +${game.ovrDelta}</div>` : `<div class="muted small">${game.year}/${MAX_YEARS}년차 ${game.half === 1 ? "상반기" : "하반기"} · ${tier}</div>`}
+        </div>
+      </div>
+      <div class="sk-kpi3">
+        <div><div class="sk-kpi3-lbl">방송 시즌</div><div class="sk-kpi3-val">${game.turnsPlayed}</div></div>
+        <div><div class="sk-kpi3-lbl">누적 별풍선</div><div class="sk-kpi3-val">${game.balloons.toLocaleString()}</div></div>
+        <div><div class="sk-kpi3-lbl">보유 자금</div><div class="sk-kpi3-val">${formatWon(game.money)}</div></div>
+      </div>
+    `;
+    dash.appendChild(profCard);
+
+    if (game.activeTab === "home") {
+      if (game.pendingEvent) {
+        const evBox = document.createElement("div");
+        evBox.className = "sk-dash-card";
+        evBox.innerHTML = `<h4>⚡ 돌발 이벤트: ${game.pendingEvent.title}</h4><p class="small muted">${game.pendingEvent.desc}</p>`;
+        const chWrap = document.createElement("div");
+        chWrap.className = "form-stack mt-12";
+        game.pendingEvent.choices.forEach((c, idx) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = idx === 0 ? "btn btn-pink btn-sm" : "btn btn-outline btn-sm";
+          b.textContent = c.label;
+          b.addEventListener("click", () => resolveEvent(idx));
+          chWrap.appendChild(b);
+        });
+        evBox.appendChild(chWrap);
+        dash.appendChild(evBox);
+      } else if (game.pendingUpgrade) {
+        const upgBox = document.createElement("div");
+        upgBox.className = "sk-dash-card";
+        upgBox.innerHTML = `<h4>💉 성형 & 비주얼 업그레이드</h4><p class="small muted">보유 별풍선으로 비주얼과 시청자 유입을 한 단계 끌어올립니다. (보유: 🎈 ${game.balloons.toLocaleString()}개)</p>`;
+        const chWrap = document.createElement("div");
+        chWrap.className = "form-stack mt-12";
+        UPGRADES.forEach((u, idx) => {
+          const canAfford = game.balloons >= u.cost;
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = idx === 0 ? "btn btn-pink btn-sm" : "btn btn-outline btn-sm";
+          b.disabled = !canAfford;
+          b.textContent = canAfford ? u.label : `${u.label} · 별풍선 부족`;
+          b.addEventListener("click", () => advanceTurn("upgrade", u));
+          chWrap.appendChild(b);
+        });
+        const backBtn = document.createElement("button");
+        backBtn.type = "button";
+        backBtn.className = "btn btn-outline btn-sm";
+        backBtn.textContent = "↩️ 돌아가기";
+        backBtn.addEventListener("click", () => {
+          game.pendingUpgrade = false;
+          renderStage();
+        });
+        chWrap.appendChild(backBtn);
+        upgBox.appendChild(chWrap);
+        dash.appendChild(upgBox);
+      } else {
+        // 확인할 일 Card (Image 3)
+        const todoCard = document.createElement("div");
+        todoCard.className = "sk-dash-card";
+        todoCard.innerHTML = `<strong style="font-size:1rem; color:#0f172a">확인할 일</strong>`;
+
+        const focusItem = document.createElement("button");
+        focusItem.type = "button";
+        focusItem.className = "sk-todo-item mt-12";
+        focusItem.innerHTML = `
+          <div class="sk-todo-left">
+            <div class="sk-todo-icon" style="background:#eff6ff; color:#2563eb">📈</div>
+            <div><div style="font-weight:800; color:#0f172a">집중 육성 중</div><div class="muted small">${focusNames || "선택 안 됨"}</div></div>
+          </div>
+          <span class="muted">›</span>
+        `;
+        focusItem.addEventListener("click", () => {
+          game.showFocusModal = true;
+          renderStage();
+        });
+
+        const upgItem = document.createElement("button");
+        upgItem.type = "button";
+        upgItem.className = "sk-todo-item";
+        upgItem.innerHTML = `
+          <div class="sk-todo-left">
+            <div class="sk-todo-icon" style="background:#fdf2f8; color:#ec4899">💉</div>
+            <div><div style="font-weight:800; color:#0f172a">성형 & 비주얼 업그레이드</div><div class="muted small">별풍선으로 매력/시청자 떡상</div></div>
+          </div>
+          <span class="muted">›</span>
+        `;
+        upgItem.addEventListener("click", () => {
+          game.pendingUpgrade = true;
+          renderStage();
+        });
+
+        todoCard.appendChild(focusItem);
+        todoCard.appendChild(upgItem);
+        dash.appendChild(todoCard);
+
+        // Shop Card (Image 3)
+        const shopCard = document.createElement("button");
+        shopCard.type = "button";
+        shopCard.className = "sk-dash-card";
+        shopCard.style.textAlign = "left";
+        shopCard.style.cursor = "pointer";
+        shopCard.innerHTML = `
+          <div class="row-between">
+            <div>
+              <div style="font-weight:800; color:#0f172a">새 상품이 입고됐어요${game.shopBoughtThisSeason ? "" : '<span class="sk-red-dot"></span>'}</div>
+              <div class="muted small" style="margin-top:2px">${game.shopBoughtThisSeason ? "이번 시즌 구매를 완료했어요." : "번 돈으로 한 시즌에 하나를 살 수 있어요."}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:4px; font-size:1.35rem">
+              ${(game.shopItems || []).map((i) => `<span>${i.icon}</span>`).join("")}
+              <span class="muted" style="font-size:1rem; margin-left:4px">›</span>
+            </div>
+          </div>
+        `;
+        shopCard.addEventListener("click", () => {
+          game.showShopModal = true;
+          renderStage();
+        });
+        dash.appendChild(shopCard);
+
+        // Broadcast Actions Card
+        const actCard = document.createElement("div");
+        actCard.className = "sk-dash-card";
+        actCard.innerHTML = `<strong class="small" style="color:#334155">이번 시즌 방송 활동 (${game.year}년차 ${game.half === 1 ? "상" : "하"}반기)</strong>`;
+        const actWrap = document.createElement("div");
+        actWrap.className = "streamer-actions mt-12";
+        [
+          { id: "dance", label: "💃 시그니처 댄스 연습", cls: "btn btn-pink btn-sm" },
+          { id: "talk", label: "💬 소통/노가리 방송", cls: "btn btn-pink btn-sm" },
+          { id: "charm", label: "✨ 캠 & 비주얼 관리", cls: "btn btn-outline btn-sm" },
+          { id: "collab", label: "🤝 대형 크루 합방 도전", cls: "btn btn-challenge btn-sm" },
+          { id: "rest", label: "🛌 휴방 & 멘탈 케어", cls: "btn btn-outline btn-sm" },
+        ].forEach((a) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = a.cls;
+          b.textContent = a.label;
+          b.addEventListener("click", () => advanceTurn(a.id));
+          actWrap.appendChild(b);
+        });
+        actCard.appendChild(actWrap);
+        dash.appendChild(actCard);
+
+        if (game.year >= 2) {
+          const retBtn = document.createElement("button");
+          retBtn.type = "button";
+          retBtn.className = "sk-retire-btn";
+          retBtn.textContent = "지금 은퇴하기";
+          retBtn.addEventListener("click", finishCareer);
+          dash.appendChild(retBtn);
+        }
+      }
+    } else if (game.activeTab === "reactions") {
+      const logCard = document.createElement("div");
+      logCard.className = "sk-dash-card";
+      logCard.innerHTML = `<strong>💬 실시간 방송 반응 & 로그</strong>`;
+      const logBox = document.createElement("div");
+      logBox.className = "streamer-logs mt-12";
+      logBox.innerHTML = game.logs.map((l) => `<div class="streamer-log-item">${l}</div>`).join("");
+      logCard.appendChild(logBox);
+      dash.appendChild(logCard);
+    } else if (game.activeTab === "seasons") {
+      const sCard = document.createElement("div");
+      sCard.className = "sk-dash-card";
+      sCard.innerHTML = `<strong>📊 시즌별 커리어 히스토리 (${game.seasonHistory.length}시즌)</strong>`;
+      const list = document.createElement("div");
+      list.className = "sk-history-list mt-12";
+      list.innerHTML = game.seasonHistory.length
+        ? game.seasonHistory.map((s) => `
+          <div class="sk-history-row" style="background:#f8fafc; border-color:#e2e8f0">
+            <div><strong style="color:#0f172a">${s.label} · ${s.age}세</strong> <span class="muted small">(${s.crew})</span></div>
+            <div class="muted small">👥 ${s.viewers.toLocaleString()}명 · 🎈 +${s.balloons.toLocaleString()}개 · OVR ${s.ovr}</div>
+          </div>`).join("")
+        : `<div class="muted small mt-12">아직 완료한 시즌이 없습니다. 홈에서 방송 활동을 시작해 보세요!</div>`;
+      sCard.appendChild(list);
+      dash.appendChild(sCard);
+    } else if (game.activeTab === "profile") {
+      const stCard = document.createElement("div");
+      stCard.className = "sk-dash-card";
+      stCard.innerHTML = `<strong>👤 능력치 & 보유 아이템</strong>`;
+      STAT_META.forEach((sm) => {
+        const val = game[sm.id];
+        const pct = Math.min(100, Math.round((val / sm.max) * 100));
+        const isFocus = (game.focusStats || []).includes(sm.id);
+        const row = document.createElement("div");
+        row.className = "streamer-stat-row mt-12";
+        row.innerHTML = `
+          <div class="row-between small"><span>${sm.icon} ${sm.label} ${isFocus ? '<span class="badge-pink">집중 육성</span>' : ""}</span><strong>${val}</strong></div>
+          <div class="streamer-bar"><div class="streamer-bar-fill" style="width:${pct}%; background:${sm.color}"></div></div>
+        `;
+        stCard.appendChild(row);
+      });
+      const owned = document.createElement("div");
+      owned.className = "mt-12";
+      owned.innerHTML = `<strong class="small">🛍️ 보유 아이템 (${game.ownedItems.length}개)</strong><div class="muted small" style="margin-top:4px">${game.ownedItems.length ? game.ownedItems.map((i) => `${i.icon} ${i.name}`).join(" · ") : "아직 구매한 아이템이 없습니다."}</div>`;
+      stCard.appendChild(owned);
+      dash.appendChild(stCard);
+    } else if (game.activeTab === "records") {
+      const recCard = document.createElement("div");
+      recCard.className = "sk-dash-card";
+      recCard.innerHTML = `
+        <strong>🏆 현재 커리어 기록</strong>
+        <div class="sk-sum-row mt-12"><span class="muted">최고 시청자</span><strong>${game.peakViewers.toLocaleString()}명</strong></div>
+        <div class="sk-sum-row"><span class="muted">최고 능력치</span><strong>OVR ${game.peakOvr} (${game.peakOvrYear})</strong></div>
+        <div class="sk-sum-row"><span class="muted">현재 커리어 점수</span><strong>${score.toLocaleString()}점</strong></div>
+        <div class="sk-sum-row"><span class="muted">SOOP 대상 수상</span><strong>${game.awards}회</strong></div>
+        <div class="sk-sum-row"><span class="muted">비주얼 업그레이드</span><strong>${game.upgradeCount}회</strong></div>
+      `;
+      dash.appendChild(recCard);
+    }
+
+    // Bottom 5-tab Nav (Image 3)
+    const nav = document.createElement("div");
+    nav.className = "sk-bottom-nav";
+    [
+      { id: "home", icon: "🏠", label: "홈" },
+      { id: "reactions", icon: "💬", label: "반응" },
+      { id: "seasons", icon: "📊", label: "시즌" },
+      { id: "profile", icon: "👤", label: "스트리머" },
+      { id: "records", icon: "🏆", label: "기록" },
+    ].forEach((t) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `sk-nav-btn${game.activeTab === t.id ? " active" : ""}`;
+      b.innerHTML = `<span style="font-size:1.15rem">${t.icon}</span><span>${t.label}</span>`;
+      b.addEventListener("click", () => {
+        game.activeTab = t.id;
+        renderStage();
+      });
+      nav.appendChild(b);
+    });
+    dash.appendChild(nav);
+    playEl.appendChild(dash);
+
+    // Shop Modal (Image 1)
+    if (game.showShopModal) {
+      const ov = document.createElement("div");
+      ov.className = "sk-shop-overlay";
+      ov.innerHTML = `
+        <div class="sk-shop-modal">
+          <div class="row-between">
+            <strong style="font-size:1.12rem; color:#0f172a">상점</strong>
+            <button type="button" class="btn btn-outline btn-sm" id="sk-shop-close">✕</button>
+          </div>
+          <div class="row-between mt-12">
+            <div><div class="muted small">이번 시즌 입고</div><strong style="color:#0f172a">하나를 골라 보세요</strong></div>
+            <div style="text-align:right"><div class="muted small">보유 자금</div><strong style="color:#0f172a">${formatWon(game.money)}</strong></div>
+          </div>
+          <div class="form-stack mt-12" id="sk-shop-list"></div>
+          <p class="muted small mt-12">한 시즌에 하나만 살 수 있고, 다음 시즌에 새 상품 3개가 들어와요. 비쌀수록 능력치가 더 많이 올라요.</p>
+        </div>
+      `;
+      const list = ov.querySelector("#sk-shop-list");
+      (game.shopItems || []).forEach((it) => {
+        const canBuy = !game.shopBoughtThisSeason && game.money >= it.price;
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "sk-shop-row";
+        row.disabled = !canBuy;
+        row.innerHTML = `
+          <div style="display:flex; align-items:center; gap:12px">
+            <span style="font-size:1.85rem">${it.icon}</span>
+            <div><strong style="color:#0f172a">${it.name}</strong><div class="muted small">${it.desc}</div></div>
+          </div>
+          <strong style="color:${canBuy ? "#2563eb" : "#94a3b8"}">${formatWon(it.price)}</strong>
+        `;
+        row.addEventListener("click", () => buyShopItem(it.id));
+        list.appendChild(row);
+      });
+      ov.querySelector("#sk-shop-close").addEventListener("click", () => {
+        game.showShopModal = false;
+        renderStage();
+      });
+      ov.addEventListener("click", (e) => {
+        if (e.target === ov) {
+          game.showShopModal = false;
+          renderStage();
+        }
+      });
+      playEl.appendChild(ov);
+    }
+
+    // Focus Stat Modal
+    if (game.showFocusModal) {
+      const ov = document.createElement("div");
+      ov.className = "sk-shop-overlay";
+      ov.innerHTML = `
+        <div class="sk-shop-modal">
+          <div class="row-between">
+            <strong style="font-size:1.12rem; color:#0f172a">집중 육성 능력치 변경</strong>
+            <button type="button" class="btn btn-outline btn-sm" id="sk-foc-close">✕</button>
+          </div>
+          <p class="muted small mt-12">최대 2개까지 선택할 수 있어요. 선택한 능력치가 더 빠르게 성장합니다.</p>
+          <div class="form-stack mt-12" id="sk-foc-list"></div>
+        </div>
+      `;
+      const fList = ov.querySelector("#sk-foc-list");
+      STAT_META.forEach((sm) => {
+        const active = (game.focusStats || []).includes(sm.id);
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = `sk-focus-row${active ? " active" : ""}`;
+        row.innerHTML = `<span>${sm.icon} ${sm.label} (${game[sm.id]})</span><span class="sk-focus-check">${active ? "✓" : ""}</span>`;
+        row.addEventListener("click", () => {
+          if (active && game.focusStats.length > 1) {
+            game.focusStats = game.focusStats.filter((x) => x !== sm.id);
+          } else if (!active && game.focusStats.length < 2) {
+            game.focusStats = [...game.focusStats, sm.id];
+          } else if (!active) {
+            game.focusStats = [game.focusStats[1], sm.id];
+          }
+          renderStage();
+        });
+        fList.appendChild(row);
+      });
+      ov.querySelector("#sk-foc-close").addEventListener("click", () => {
+        game.showFocusModal = false;
+        renderStage();
+      });
+      ov.addEventListener("click", (e) => {
+        if (e.target === ov) {
+          game.showFocusModal = false;
+          renderStage();
+        }
+      });
+      playEl.appendChild(ov);
+    }
   }
 
   async function refreshLeaderboard() {
@@ -1052,55 +1572,14 @@
     ctx = gameCtx;
     if (!bound) {
       bound = true;
-      const avatarGrid = document.getElementById("streamer-avatar-grid");
-      const avatarPreview = document.getElementById("streamer-avatar-preview");
-      const avatarLabel = document.getElementById("streamer-avatar-label");
-      const avatarDesc = document.getElementById("streamer-avatar-desc");
-      function updateAvatarPreview() {
-        const preset = AVATARS.find((a) => a.id === selectedAvatarId) || AVATARS[0];
-        if (avatarPreview) avatarPreview.innerHTML = buildFemaleAvatarSvg(preset);
-        if (avatarLabel) avatarLabel.textContent = preset.name;
-        if (avatarDesc) avatarDesc.textContent = preset.desc;
-      }
-      if (avatarGrid) {
-        avatarGrid.innerHTML = "";
-        AVATARS.forEach((av) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = `streamer-avatar-opt${av.id === selectedAvatarId ? " active" : ""}`;
-          btn.title = av.name;
-          btn.innerHTML = buildFemaleAvatarSvg(av);
-          btn.addEventListener("click", () => {
-            selectedAvatarId = av.id;
-            Array.from(avatarGrid.children).forEach((elBtn) => elBtn.classList.remove("active"));
-            btn.classList.add("active");
-            updateAvatarPreview();
-          });
-          avatarGrid.appendChild(btn);
-        });
-        updateAvatarPreview();
-      }
-      const conceptsWrap = document.getElementById("streamer-concept-list");
-      if (conceptsWrap) {
-        conceptsWrap.innerHTML = "";
-        CONCEPTS.forEach((c) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = `pill${c.id === selectedConcept ? " active" : ""}`;
-          btn.textContent = c.label;
-          btn.title = c.desc;
-          btn.addEventListener("click", () => {
-            selectedConcept = c.id;
-            Array.from(conceptsWrap.children).forEach((elBtn) => elBtn.classList.remove("active"));
-            btn.classList.add("active");
-            const descEl = document.getElementById("streamer-concept-desc");
-            if (descEl) descEl.textContent = c.desc;
-          });
-          conceptsWrap.appendChild(btn);
-        });
-      }
       const startBtn = document.getElementById("streamer-start-btn");
-      if (startBtn) startBtn.addEventListener("click", startNewCareer);
+      if (startBtn) {
+        startBtn.addEventListener("click", () => {
+          wizardOpen = true;
+          wizStep = 1;
+          renderStage();
+        });
+      }
     }
     renderStage();
     await refreshLeaderboard();

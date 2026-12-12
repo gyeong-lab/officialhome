@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/static/images/logo.jpg?v=20261120b" />
   <link rel="manifest" href="/static/manifest.webmanifest?v=20261211a" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=Nanum+Myeongjo:wght@700&family=Noto+Sans+KR:wght@600;700&display=swap" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261212e" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261212f" />
 </head>
 <body>
   <header class="navbar">
@@ -790,28 +790,6 @@
                 <span id="streamer-news-text">방구석 하꼬에서 100만 여캠까지, 당신의 전설을 써보세요!</span>
               </div>
 
-              <div class="streamer-lobby-box">
-                <label class="small" style="font-weight:800; color:#1e293b">스트리머 이름
-                  <input type="text" id="streamer-name-input" value="체온" maxlength="20" placeholder="예: 체온" />
-                </label>
-                <div id="streamer-avatar-section">
-                  <div class="small" style="font-weight:800; color:#1e293b; margin-bottom:6px">여캠 캐릭터 모습 선택</div>
-                  <div class="streamer-avatar-preview-row">
-                    <div id="streamer-avatar-preview" class="streamer-avatar-preview"></div>
-                    <div class="streamer-avatar-preview-meta">
-                      <strong id="streamer-avatar-label">내 여캠 모습</strong>
-                      <span id="streamer-avatar-desc" class="muted small">12명의 여캠 캐릭터 중 선택하세요</span>
-                    </div>
-                  </div>
-                  <div id="streamer-avatar-grid" class="streamer-avatar-grid"></div>
-                </div>
-                <div>
-                  <div class="small" style="font-weight:800; color:#1e293b; margin-bottom:6px">주력 컨셉 선택</div>
-                  <div id="streamer-concept-list" class="tab-pills"></div>
-                  <div id="streamer-concept-desc" class="muted small" style="margin-top:6px">리액션 +8 · 별풍선 수익 보너스</div>
-                </div>
-              </div>
-
               <div class="streamer-lobby-grid">
                 <button type="button" class="streamer-btn-gold" id="streamer-start-btn">
                   <span class="sb-small">이번 생은</span>
@@ -830,6 +808,7 @@
               </div>
             </div>
 
+            <div id="streamer-wizard" class="hidden"></div>
             <div id="streamer-play" class="hidden"></div>
           </div>
 
@@ -1075,7 +1054,7 @@
   <script src="/static/suika.js?v=20261123a"></script>
   <script src="/static/omok.js?v=20261122d"></script>
   <script src="/static/memory.js?v=20261127a"></script>
-  <script src="/static/streamer.js?v=20261212j"></script>
+  <script src="/static/streamer.js?v=20261212k"></script>
   <script src="/static/app.js?v=20261212a"></script>
 </body>
 </html>
