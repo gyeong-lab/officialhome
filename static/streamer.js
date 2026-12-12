@@ -175,6 +175,49 @@
     };
   }
 
+  function buildMercenaryEvent() {
+    const crews = ["온나인", "블랙라벨 크루", "로얄 엑셀"];
+    const targetCrew = crews[Math.floor(Math.random() * crews.length)];
+    return {
+      title: `💃 ${targetCrew} 일일 용병(엑셀) 제안!`,
+      desc: `소속 크루가 없는 사이, ${targetCrew}에서 하루만 용병으로 와서 엑셀 방송을 뛰어달라는 제안이 왔습니다!`,
+      choices: [
+        {
+          label: "🔥 풀텐션 댄스 & 벌칙까지 다 받고 엑셀 정산 받기",
+          fx: (g) => {
+            const gain = (2800 + g.dance * 35) * 100;
+            g.balloons += gain;
+            g.money += gain * 70;
+            g.viewers += 320;
+            g.mental -= 14;
+            return `${targetCrew} 일일 용병 레전드 활약! 엑셀 정산 +${gain.toLocaleString()}개 (시청자 +320, 멘탈 -14)`;
+          },
+        },
+        {
+          label: "💬 분위기 띄우는 서브 MC 역할로 쏠쏠히 챙기기",
+          fx: (g) => {
+            g.balloons += 150000;
+            g.money += 150000 * 70;
+            g.talk += 5;
+            g.viewers += 180;
+            g.mental -= 6;
+            return `${targetCrew} 용병 방송 무사 완료! (+150,000개, 입담 +5, 시청자 +180, 멘탈 -6)`;
+          },
+        },
+      ],
+    };
+  }
+
+  function calcCrewRank(g, seasonBal) {
+    const power = seasonBal / 10000 + g.dance * 1.4 + g.charm * 1.3 + g.viewers * 0.08;
+    if (power >= 320) return "👑 여왕";
+    if (power >= 230) return "👸 공주";
+    if (power >= 165) return "💎 귀족";
+    if (power >= 115) return "🎀 시녀";
+    if (power >= 75) return "🧹 하녀";
+    return "🐷 개돼지";
+  }
+
   const AVATARS = [
     { id: "av1", name: "체온 핑크 리본", desc: "긴 생머리 · 핑크 리본 & 크롭 가디건", hairStyle: "long", hair: "#2b213a", hairHi: "#4c3b63", outfit: "#ec4899", outfitSub: "#fbcfe8", acc: "ribbon", eye: "#3b2338", bg: "#fff1f2" },
     { id: "av2", name: "금발 트윈테일", desc: "양갈래 트윈테일 · 스카이 아이돌룩", hairStyle: "twintail", hair: "#eab308", hairHi: "#fde047", outfit: "#38bdf8", outfitSub: "#e0f2fe", acc: "star", eye: "#1d4ed8", bg: "#f0f9ff" },
@@ -359,6 +402,8 @@
       sponsorCount: 0,
       turnsPlayed: 0,
       crew: wizState.crew || "개인 방송",
+      crewRank: "",
+      queenCount: 0,
       crewSeasons: { [wizState.crew || "개인 방송"]: 1 },
       trophies: [],
       awardRecords: [],
@@ -513,9 +558,12 @@
     });
 
     if (game.half === 1) {
+      const noCrew = game.crew === "개인 방송" || game.crew === "신인 크루";
       if (game.year === 2 || game.year === 3 || (game.year >= 4 && Math.random() < 0.35)) {
         game.pendingEvent = buildAnniversaryEvent(game.year - 1);
-      } else if (Math.random() < 0.45) {
+      } else if (noCrew && Math.random() < 0.45) {
+        game.pendingEvent = buildMercenaryEvent();
+      } else if (Math.random() < 0.48) {
         game.pendingEvent = EVENTS[Math.floor(Math.random() * EVENTS.length)];
       }
     }
@@ -529,6 +577,19 @@
       game.ovrDelta = newOvr - snap.ovr;
       game.prevSeasonOvr = snap.ovr;
       const finishedYear = game.year;
+      const seasonBal = Math.max(0, game.balloons - snap.balloons);
+      let yearCrewRank = "";
+      if (game.crew && game.crew !== "개인 방송" && game.crew !== "신인 크루") {
+        yearCrewRank = calcCrewRank(game, seasonBal);
+        game.crewRank = yearCrewRank;
+        if (yearCrewRank === "👑 여왕") {
+          game.queenCount += 1;
+          game.trophies.push("👑");
+          addLog(`👑 ${game.crew} 엑셀 직급전 [여왕] 등극!! (통산 여왕 ${game.queenCount}회)`);
+        } else {
+          addLog(`📋 ${game.crew} 엑셀 직급전 결과: [${yearCrewRank}] 달성!`);
+        }
+      }
 
       if (game.year >= MAX_YEARS) {
         finishCareer();
@@ -541,13 +602,14 @@
         newOvr,
         ovrDelta: newOvr - snap.ovr,
         viewers: game.viewers,
-        seasonBalloons: Math.max(0, game.balloons - snap.balloons),
+        seasonBalloons: seasonBal,
         seasonMoney: Math.max(0, game.money - snap.money),
         danceDelta: game.dance - snap.dance,
         talkDelta: game.talk - snap.talk,
         charmDelta: game.charm - snap.charm,
         mentalDelta: game.mental - snap.mental,
         awardsGained: game.awards - snap.awards,
+        crewRank: yearCrewRank,
       };
 
       game.year += 1;
@@ -1087,7 +1149,8 @@
 
       const trophyIcons = [
         ...Array(game.awards).fill("🏆"),
-        ...(game.viewers >= 3500 ? ["👑", "👑"] : game.viewers >= 1200 ? ["💎"] : []),
+        ...Array(game.queenCount || 0).fill("👑"),
+        ...(game.viewers >= 3500 ? ["💎"] : game.viewers >= 1200 ? ["💎"] : []),
         ...(game.balloons >= 3000000 ? ["🎈", "🎈"] : game.balloons >= 1000000 ? ["🎈"] : []),
         ...(game.viralCount > 0 ? ["🔥"] : []),
         ...(game.sponsorCount > 0 ? ["💖"] : []),
@@ -1144,6 +1207,7 @@
         <div class="sk-divider"></div>
         <div class="sk-pill-row">
           <span class="sk-gold-pill">대상 ${game.awards}</span>
+          ${game.queenCount > 0 ? `<span class="sk-gold-pill">크루 여왕 ${game.queenCount}회</span>` : ""}
           <span class="sk-gold-pill">총스탯 ${statTotal}</span>
           <span class="sk-gold-pill">${tier}</span>
         </div>
@@ -1208,6 +1272,7 @@
         <div class="sk-wiz-panel mt-12">
           <strong class="small">🏆 시즌 결과 요약</strong>
           <div class="sk-sum-row"><span class="muted">현재 등급</span><strong>${tier}</strong></div>
+          ${s.crewRank ? `<div class="sk-sum-row"><span class="muted">${game.crew} 엑셀 직급전</span><strong>${s.crewRank}</strong></div>` : ""}
           <div class="sk-sum-row"><span class="muted">올해 수상</span><strong>${s.awardsGained > 0 ? `🏆 SOOP 대상 +${s.awardsGained}` : "다음 시즌 도전!"}</strong></div>
         </div>
         <button type="button" class="sk-wiz-btn-primary" id="sk-sum-ok">확인</button>
@@ -1232,7 +1297,7 @@
       <div style="display:flex; align-items:center; gap:12px">
         <div class="streamer-play-avatar">${renderAvatarSvg(game.avatarId)}</div>
         <div style="flex:1">
-          <div class="muted small">${game.name} · 🏢 ${game.crew} · ${game.age}세</div>
+          <div class="muted small">${game.name} · 🏢 ${game.crew}${game.crewRank ? ` (${game.crewRank})` : ""} · ${game.age}세</div>
           <div class="sk-ovr-big">종합 능력치 ${curOvr}</div>
           ${game.ovrDelta > 0 ? `<div class="sk-delta-up">지난 시즌보다 +${game.ovrDelta}</div>` : `<div class="muted small">${game.year}/${MAX_YEARS}년차 ${game.half === 1 ? "상반기" : "하반기"} · ${tier}</div>`}
         </div>
