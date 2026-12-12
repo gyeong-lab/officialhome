@@ -393,6 +393,215 @@
     renderStage();
   }
 
+  function roundRectPath(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  function downloadCareerCardImage({ game: g, grade, startYr, endYr, conceptShort, rankNum, statTotal, trophyIcons, crewEntries, crewIconMap, tier, score }) {
+    const W = 800;
+    const H = 1040;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const c = canvas.getContext("2d");
+    if (!c) return;
+
+    const bgGrad = c.createLinearGradient(0, 0, W, H);
+    bgGrad.addColorStop(0, "#0f172a");
+    bgGrad.addColorStop(0.55, "#172554");
+    bgGrad.addColorStop(1, "#1e1b4b");
+    c.fillStyle = bgGrad;
+    c.fillRect(0, 0, W, H);
+
+    // Subtle diagonal stripes
+    c.strokeStyle = "rgba(255,255,255,0.03)";
+    c.lineWidth = 24;
+    for (let x = -H; x < W + H; x += 72) {
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.lineTo(x + H * 0.65, H);
+      c.stroke();
+    }
+
+    // Outer gold border
+    c.strokeStyle = "rgba(251, 191, 36, 0.45)";
+    c.lineWidth = 4;
+    roundRectPath(c, 16, 16, W - 32, H - 32, 28);
+    c.stroke();
+
+    // Top meta
+    c.fillStyle = "#94a3b8";
+    c.font = "700 20px 'Pretendard', 'Noto Sans KR', sans-serif";
+    c.textAlign = "left";
+    c.fillText("하꼬에서 100만 여캠까지", 48, 62);
+    c.textAlign = "right";
+    c.fillText(`${startYr}–${endYr}`, W - 48, 62);
+
+    // Left hero
+    c.textAlign = "left";
+    c.fillStyle = "#fbbf24";
+    c.font = "900 72px 'Pretendard', 'Noto Sans KR', sans-serif";
+    c.fillText(String(g.peakOvr), 48, 175);
+    c.fillStyle = "#cbd5e1";
+    c.font = "800 18px 'Pretendard', 'Noto Sans KR', sans-serif";
+    c.fillText("PEAK OVR", 48, 204);
+    c.fillStyle = "#f8fafc";
+    c.font = "900 28px 'Pretendard', 'Noto Sans KR', sans-serif";
+    c.fillText(conceptShort, 48, 248);
+    c.fillStyle = "#94a3b8";
+    c.font = "700 18px 'Pretendard', 'Noto Sans KR', sans-serif";
+    c.fillText("SOOP KR", 48, 276);
+    c.fillStyle = "#fde047";
+    c.font = "800 22px 'Pretendard', 'Noto Sans KR', sans-serif";
+    c.fillText(`${grade}등급`, 48, 308);
+
+    // Right hero
+    c.textAlign = "right";
+    c.fillStyle = "#fbbf24";
+    c.font = "900 72px 'Pretendard', 'Noto Sans KR', sans-serif";
+    c.fillText(String(g.awards), W - 48, 175);
+    c.fillStyle = "#cbd5e1";
+    c.font = "800 18px 'Pretendard', 'Noto Sans KR', sans-serif";
+    c.fillText("SOOP AWARDS", W - 48, 204);
+
+    // Center avatar frame
+    const avSize = 216;
+    const avX = (W - avSize) / 2;
+    const avY = 104;
+    roundRectPath(c, avX, avY, avSize, avSize, 30);
+    c.fillStyle = "#ffffff";
+    c.fill();
+    c.lineWidth = 6;
+    c.strokeStyle = "#fbbf24";
+    c.stroke();
+
+    const finishAndDownload = () => {
+      // Name & subtitle
+      c.textAlign = "center";
+      c.fillStyle = "#ffffff";
+      c.font = "900 40px 'Pretendard', 'Noto Sans KR', sans-serif";
+      c.fillText(g.name, W / 2, 376);
+      c.fillStyle = "#cbd5e1";
+      c.font = "600 20px 'Pretendard', 'Noto Sans KR', sans-serif";
+      c.fillText(`${g.turnsPlayed}시즌 · ${crewEntries.length}개 단계 · ${g.age}세 은퇴`, W / 2, 412);
+
+      // Trophies
+      c.font = "28px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+      c.fillText(trophyIcons.slice(0, 12).join(" "), W / 2, 464);
+
+      // Divider
+      c.strokeStyle = "rgba(255,255,255,0.14)";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(48, 496);
+      c.lineTo(W - 48, 496);
+      c.stroke();
+
+      // 6 stats grid (3x2)
+      const statItems = [
+        [String(g.turnsPlayed), "방송 시즌"],
+        [g.balloons.toLocaleString(), "누적 별풍선"],
+        [g.peakViewers.toLocaleString(), "최고 시청자"],
+        [score.toLocaleString(), "커리어 점수"],
+        [`${rankNum}위`, "명예의 전당"],
+        [String(statTotal), "최종 총스탯"],
+      ];
+      statItems.forEach(([val, lbl], idx) => {
+        const col = idx % 3;
+        const row = Math.floor(idx / 3);
+        const cx = 160 + col * 240;
+        const cy = 562 + row * 104;
+        c.fillStyle = "#ffffff";
+        c.font = "900 34px 'Pretendard', 'Noto Sans KR', sans-serif";
+        c.fillText(val, cx, cy);
+        c.fillStyle = "#94a3b8";
+        c.font = "700 17px 'Pretendard', 'Noto Sans KR', sans-serif";
+        c.fillText(lbl, cx, cy + 30);
+      });
+
+      // Divider 2
+      c.beginPath();
+      c.moveTo(48, 738);
+      c.lineTo(W - 48, 738);
+      c.stroke();
+
+      // Gold pills
+      const pills = [`대상 ${g.awards}`, `총스탯 ${statTotal}`, tier];
+      c.font = "800 18px 'Pretendard', 'Noto Sans KR', sans-serif";
+      const pillWidths = pills.map((t) => c.measureText(t).width + 34);
+      const totalPW = pillWidths.reduce((a, b) => a + b, 0) + (pills.length - 1) * 14;
+      let px = (W - totalPW) / 2;
+      pills.forEach((t, i) => {
+        const pw = pillWidths[i];
+        roundRectPath(c, px, 766, pw, 42, 21);
+        c.fillStyle = "rgba(251, 191, 36, 0.14)";
+        c.fill();
+        c.strokeStyle = "rgba(251, 191, 36, 0.65)";
+        c.lineWidth = 2;
+        c.stroke();
+        c.fillStyle = "#fde68a";
+        c.fillText(t, px + pw / 2, 793);
+        px += pw + 14;
+      });
+
+      // Crew circles
+      const cw = 110;
+      const totalCW = crewEntries.length * cw;
+      let cx0 = (W - totalCW) / 2 + cw / 2;
+      crewEntries.forEach(([cName, cnt]) => {
+        c.beginPath();
+        c.arc(cx0, 876, 30, 0, Math.PI * 2);
+        c.fillStyle = "rgba(255,255,255,0.08)";
+        c.fill();
+        c.strokeStyle = "rgba(255,255,255,0.22)";
+        c.lineWidth = 2;
+        c.stroke();
+        c.font = "28px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+        c.fillStyle = "#ffffff";
+        c.fillText(crewIconMap[cName] || "🎤", cx0, 886);
+        c.font = "700 16px 'Pretendard', 'Noto Sans KR', sans-serif";
+        c.fillStyle = "#cbd5e1";
+        c.fillText(`${cnt}시즌`, cx0, 932);
+        cx0 += cw;
+      });
+
+      // Footer
+      c.fillStyle = "#64748b";
+      c.font = "700 17px 'Pretendard', 'Noto Sans KR', sans-serif";
+      c.fillText("체온 공홈 · 여캠 키우기", W / 2, 998);
+
+      const link = document.createElement("a");
+      link.download = `${g.name || "여캠"}_커리어카드.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    };
+
+    const svgMarkup = renderAvatarSvg(g.avatarId);
+    const blob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      c.save();
+      roundRectPath(c, avX + 6, avY + 6, avSize - 12, avSize - 12, 24);
+      c.clip();
+      c.drawImage(img, avX + 6, avY + 6, avSize - 12, avSize - 12);
+      c.restore();
+      URL.revokeObjectURL(url);
+      finishAndDownload();
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      finishAndDownload();
+    };
+    img.src = url;
+  }
+
   function renderStage() {
     const setupEl = document.getElementById("streamer-setup");
     const playEl = document.getElementById("streamer-play");
@@ -532,15 +741,47 @@
         </div>
         <div class="sk-footer-brand">체온 공홈 · 여캠 키우기</div>
       `;
+      const btnRow = document.createElement("div");
+      btnRow.className = "row-between mt-12";
+      btnRow.style.gap = "8px";
+      btnRow.style.flexWrap = "wrap";
+
+      const saveImgBtn = document.createElement("button");
+      saveImgBtn.type = "button";
+      saveImgBtn.className = "btn btn-outline btn-sm";
+      saveImgBtn.style.background = "rgba(255,255,255,0.12)";
+      saveImgBtn.style.color = "#fef3c7";
+      saveImgBtn.style.borderColor = "#f59e0b";
+      saveImgBtn.textContent = "📸 결과 카드 이미지 저장";
+      saveImgBtn.addEventListener("click", () => {
+        downloadCareerCardImage({
+          game,
+          grade,
+          startYr,
+          endYr,
+          conceptShort,
+          rankNum,
+          statTotal,
+          trophyIcons,
+          crewEntries,
+          crewIconMap,
+          tier,
+          score,
+        });
+      });
+
       const replayBtn = document.createElement("button");
       replayBtn.type = "button";
-      replayBtn.className = "btn btn-pink btn-sm mt-12";
+      replayBtn.className = "btn btn-pink btn-sm";
       replayBtn.textContent = "🔄 새로운 인생 시작 (회귀)";
       replayBtn.addEventListener("click", () => {
         game = null;
         renderStage();
       });
-      resCard.appendChild(replayBtn);
+
+      btnRow.appendChild(saveImgBtn);
+      btnRow.appendChild(replayBtn);
+      resCard.appendChild(btnRow);
       playEl.appendChild(resCard);
 
       // Persona Match + Career Records + Crew History + Season Timeline + Trophies
