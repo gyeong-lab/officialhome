@@ -4729,18 +4729,7 @@ def finish_streamer_career(body: StreamerCareerFinishBody, session: dict = Depen
     summary_text = clean_text(body.summary_text, 300)
 
     with transaction() as conn:
-        today_reward_cnt = conn.execute(
-            """
-            SELECT COUNT(*) AS cnt FROM point_ledger
-            WHERE user_id = ? AND idempotency_key LIKE 'streamer_career:%' AND created_at >= ?
-            """,
-            (session["id"], today_start_utc),
-        ).fetchone()["cnt"]
-
         reward = 0
-        if today_reward_cnt < 3 and body.years_played >= 3:
-            reward = min(500, max(50, body.career_score // 40))
-
         cur = conn.execute(
             """
             INSERT INTO streamer_careers
@@ -4766,17 +4755,6 @@ def finish_streamer_career(body: StreamerCareerFinishBody, session: dict = Depen
         )
         career_id = cur.lastrowid
 
-        new_balance = session["points"]
-        if reward > 0:
-            _, new_balance = apply_point_delta(
-                conn,
-                session["id"],
-                reward,
-                f"여캠 키우기 커리어 정산 ({streamer_name} · {grade}등급)",
-                "game",
-                idempotency_key=f"streamer_career:{career_id}",
-            )
-
         higher_cnt = conn.execute(
             "SELECT COUNT(*) AS cnt FROM streamer_careers WHERE career_score > ?",
             (body.career_score,),
@@ -4785,8 +4763,8 @@ def finish_streamer_career(body: StreamerCareerFinishBody, session: dict = Depen
     return {
         "ok": True,
         "id": career_id,
-        "reward": reward,
-        "balance": new_balance,
+        "reward": 0,
+        "balance": session["points"],
         "rank": int(higher_cnt) + 1,
     }
 

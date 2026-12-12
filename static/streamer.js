@@ -302,9 +302,7 @@
           },
         });
         game.resultSaved = res;
-        if (typeof res.balance === "number") ctx.onPointsChanged(res.balance);
-        if (res.reward > 0) ctx.showToast(`🎤 커리어 정산 완료! +${res.reward}P 획득 (전체 ${res.rank}위)`);
-        else ctx.showToast(`🎤 명예의 전당 등록 완료! (전체 ${res.rank}위)`);
+        ctx.showToast(`🎤 커리어 완주! 명예의 전당 전체 ${res.rank}위에 등록되었습니다!`);
         await refreshLeaderboard();
       } catch (err) {
         ctx.showToast(err.message || "커리어 저장 중 오류가 발생했습니다.");
@@ -375,7 +373,7 @@
       const endYr = startYr + game.year - 1;
       const conceptShort = game.conceptId === "dance" ? "DANCE" : game.conceptId === "talk" ? "TALK" : "GAME";
       const rankNum = game.resultSaved ? game.resultSaved.rank : "-";
-      const rewardAmt = game.resultSaved && game.resultSaved.reward > 0 ? `+${game.resultSaved.reward}P` : "명예등록";
+      const statTotal = game.dance + game.talk + game.charm + game.mental;
 
       const trophyIcons = [
         ...Array(game.awards).fill("🏆"),
@@ -430,7 +428,7 @@
           <div><div class="sk-stat-val">${game.peakViewers.toLocaleString()}</div><div class="sk-stat-lbl">최고 시청자</div></div>
           <div><div class="sk-stat-val">${score.toLocaleString()}</div><div class="sk-stat-lbl">커리어 점수</div></div>
           <div><div class="sk-stat-val">${rankNum}위</div><div class="sk-stat-lbl">명예의 전당</div></div>
-          <div><div class="sk-stat-val">${rewardAmt}</div><div class="sk-stat-lbl">포인트 정산</div></div>
+          <div><div class="sk-stat-val">${statTotal}</div><div class="sk-stat-lbl">최종 총스탯</div></div>
         </div>
         <div class="sk-divider"></div>
         <div class="sk-pill-row">
@@ -573,7 +571,7 @@
         const retBtn = document.createElement("button");
         retBtn.type = "button";
         retBtn.className = "btn btn-outline btn-sm";
-        retBtn.textContent = "🎓 조기 은퇴 & 정산";
+        retBtn.textContent = "🎓 조기 은퇴하기";
         retBtn.addEventListener("click", finishCareer);
         actWrap.appendChild(retBtn);
       }
@@ -589,14 +587,19 @@
   async function refreshLeaderboard() {
     const lbWrap = document.getElementById("streamer-leaderboard");
     const histWrap = document.getElementById("streamer-my-history");
-    const ptsEl = document.getElementById("streamer-my-points");
+    const newsEl = document.getElementById("streamer-news-text");
+    const chalSub = document.getElementById("streamer-challenge-sub");
     const user = ctx && ctx.getUser ? ctx.getUser() : null;
-    if (ptsEl) ptsEl.textContent = user ? `보유 ${Number(user.points || 0).toLocaleString()} P` : "로그인 필요";
 
     if (lbWrap) {
       try {
         const data = await ctx.api("/api/games/streamer/leaderboard");
         const list = data.leaderboard || [];
+        if (list.length && newsEl) {
+          const top1 = list[0];
+          newsEl.textContent = `역대 1위 ${top1.streamer_name} (${top1.grade}) · ${Number(top1.career_score).toLocaleString()}점 달성!`;
+          if (chalSub) chalSub.textContent = `현재 1위 기록: ${top1.streamer_name} · 🎈 ${Number(top1.total_balloons).toLocaleString()}개`;
+        }
         lbWrap.innerHTML = "";
         if (!list.length) {
           lbWrap.innerHTML = `<p class="muted small">아직 명예의 전당 기록이 없습니다. 첫 SOOP 대상에 도전해 보세요!</p>`;
@@ -617,7 +620,7 @@
 
     if (histWrap) {
       if (!user) {
-        histWrap.innerHTML = `<p class="muted small">로그인하면 전생 기록과 정산 보상을 저장할 수 있습니다.</p>`;
+        histWrap.innerHTML = `<p class="muted small">로그인하면 내 전생 기록을 명예의 전당에 남길 수 있습니다.</p>`;
       } else {
         try {
           const me = await ctx.api("/api/games/streamer/me");

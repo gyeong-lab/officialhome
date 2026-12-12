@@ -2130,6 +2130,148 @@ html, body {
   padding-bottom: 6px;
   border-bottom: 1px dashed #e5e7eb;
 }
+
+/* 이번 생은 여캠이다 Lobby UI */
+.streamer-lobby-hero {
+  background: linear-gradient(180deg, #38bdf8 0%, #93c5fd 34%, #fbcfe8 74%, #fdf2f8 100%);
+  border-radius: 16px;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 2px solid #f9a8d4;
+  box-shadow: inset 0 0 32px rgba(255, 255, 255, 0.45);
+}
+.streamer-lobby-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.streamer-lobby-pill {
+  background: rgba(15, 23, 42, 0.52);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 5px 11px;
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+.streamer-logo-wrap {
+  text-align: center;
+  padding: 6px 0 2px;
+}
+.streamer-logo-sub-top {
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: -2px -2px 0 #1e293b, 2px -2px 0 #1e293b, -2px 2px 0 #1e293b, 2px 2px 0 #1e293b, 0 4px 10px rgba(15, 23, 42, 0.35);
+  line-height: 1.1;
+}
+.streamer-logo-main {
+  font-size: 2.35rem;
+  font-weight: 900;
+  color: #facc15;
+  text-shadow: -2px -2px 0 #1e293b, 2px -2px 0 #1e293b, -2px 2px 0 #1e293b, 2px 2px 0 #1e293b, 0 5px 14px rgba(236, 72, 153, 0.45);
+  line-height: 1.15;
+}
+.streamer-logo-eng {
+  margin-top: 4px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #1e293b;
+}
+.streamer-news-pill {
+  background: rgba(15, 23, 42, 0.8);
+  color: #f8fafc;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.streamer-news-tag {
+  color: #facc15;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.streamer-lobby-box {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1.5px solid #1e293b;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.streamer-lobby-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.streamer-btn-gold {
+  background: linear-gradient(180deg, #fef08a, #fde047);
+  border: 2px solid #1e293b;
+  border-radius: 14px;
+  padding: 14px 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: #0f172a;
+  box-shadow: 0 4px 0 #1e293b;
+  transition: transform 0.12s ease;
+}
+.streamer-btn-gold:hover {
+  transform: translateY(-1px);
+}
+.streamer-btn-gold:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #1e293b;
+}
+.streamer-btn-sky {
+  background: linear-gradient(180deg, #bae6fd, #93c5fd);
+  border: 2px solid #1e293b;
+  border-radius: 14px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #0f172a;
+  box-shadow: 0 4px 0 #1e293b;
+}
+.sb-small {
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.sb-big {
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+.streamer-challenge-card {
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid #1e293b;
+  border-radius: 14px;
+  padding: 11px 14px;
+  text-align: center;
+  box-shadow: 0 3px 0 #1e293b;
+}
+.streamer-challenge-tag {
+  display: inline-block;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 6px;
+  margin-right: 6px;
+}
 @media (max-width: 640px) {
   .streamer-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));

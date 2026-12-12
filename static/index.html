@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/static/images/logo.jpg?v=20261120b" />
   <link rel="manifest" href="/static/manifest.webmanifest?v=20261211a" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=Nanum+Myeongjo:wght@700&family=Noto+Sans+KR:wght@600;700&display=swap" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261212c" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261212d" />
 </head>
 <body>
   <header class="navbar">
@@ -766,28 +766,56 @@
       <div id="game-panel-streamer" class="hidden">
         <div class="page-head">
           <div>
-            <h1>🎤 여캠 키우기 (하꼬에서 SOOP 대상까지)</h1>
-            <p class="muted">20세 신입으로 시작해 10년 동안 방송·합방·돌발 이벤트를 거쳐 SOOP 대상과 명예의 전당에 도전하세요! (3년차 이상 완주 시 1일 3회 포인트 지급)</p>
-          </div>
-          <div class="row-gap">
-            <span class="badge-pink" id="streamer-my-points">로그인 필요</span>
+            <h1>🎤 이번 생은 여캠이다!</h1>
+            <p class="muted">방구석 하꼬에서 SOOP 대상까지 — 나만의 스트리머 커리어를 키워 명예의 전당에 이름을 남겨보세요!</p>
           </div>
         </div>
 
         <div class="suika-layout">
-          <div class="card suika-main-card">
-            <div id="streamer-setup" class="form-stack">
-              <h3>✨ 새 방송인 데뷔 설정</h3>
-              <label>스트리머 이름
-                <input type="text" id="streamer-name-input" value="체온" maxlength="20" placeholder="예: 체온" />
-              </label>
-              <div>
-                <div class="small" style="font-weight:700; margin-bottom:6px">주력 컨셉 선택</div>
-                <div id="streamer-concept-list" class="tab-pills"></div>
-                <div id="streamer-concept-desc" class="muted small mt-12">리액션 +8 · 별풍선 수익 보너스</div>
+          <div class="card suika-main-card" style="padding:14px">
+            <div id="streamer-setup" class="streamer-lobby-hero">
+              <div class="streamer-lobby-top">
+                <span class="streamer-lobby-pill">🎤 SOOP CAREER</span>
+                <span class="streamer-lobby-pill" id="streamer-lobby-best">명예의 전당 도전</span>
               </div>
-              <div>
-                <button type="button" class="btn btn-pink" id="streamer-start-btn">🎬 1년차 방송 데뷔하기</button>
+
+              <div class="streamer-logo-wrap">
+                <div class="streamer-logo-sub-top">이번 생은</div>
+                <div class="streamer-logo-main">💖 여캠이다!</div>
+                <div class="streamer-logo-eng">— STREAMER CAREER SIMULATION —</div>
+              </div>
+
+              <div class="streamer-news-pill" id="streamer-news-pill">
+                <span class="streamer-news-tag">NEWS</span>
+                <span id="streamer-news-text">방구석 하꼬에서 SOOP 대상까지, 당신의 전설을 써보세요!</span>
+              </div>
+
+              <div class="streamer-lobby-box">
+                <label class="small" style="font-weight:800; color:#1e293b">스트리머 이름
+                  <input type="text" id="streamer-name-input" value="체온" maxlength="20" placeholder="예: 체온" />
+                </label>
+                <div>
+                  <div class="small" style="font-weight:800; color:#1e293b; margin-bottom:6px">주력 컨셉 선택</div>
+                  <div id="streamer-concept-list" class="tab-pills"></div>
+                  <div id="streamer-concept-desc" class="muted small" style="margin-top:6px">리액션 +8 · 별풍선 수익 보너스</div>
+                </div>
+              </div>
+
+              <div class="streamer-lobby-grid">
+                <button type="button" class="streamer-btn-gold" id="streamer-start-btn">
+                  <span class="sb-small">이번 생은</span>
+                  <span class="sb-big">여캠 데뷔! ▶</span>
+                </button>
+                <div class="streamer-btn-sky">
+                  <span class="sb-small">목표</span>
+                  <span class="sb-big">🏆 SOOP 대상</span>
+                </div>
+              </div>
+
+              <div class="streamer-challenge-card">
+                <span class="streamer-challenge-tag">Challenge</span>
+                <strong>역대 1위 커리어 기록에 도전하세요!</strong>
+                <div class="muted small" id="streamer-challenge-sub">10년차 은퇴 후 명예의 전당에 자동 등록됩니다</div>
               </div>
             </div>
 
@@ -1036,7 +1064,7 @@
   <script src="/static/suika.js?v=20261123a"></script>
   <script src="/static/omok.js?v=20261122d"></script>
   <script src="/static/memory.js?v=20261127a"></script>
-  <script src="/static/streamer.js?v=20261212c"></script>
+  <script src="/static/streamer.js?v=20261212d"></script>
   <script src="/static/app.js?v=20261212a"></script>
 </body>
 </html>
