@@ -126,7 +126,54 @@
         { label: "🍗 치킨 기프티콘 100마리 쏘기", fx: (g) => { g.mental += 8; g.viewers += 260; return "통 큰 역조공으로 커뮤니티 민심 떡상! (+시청자 260, 멘탈 +8)"; } },
       ],
     },
+    {
+      title: "😤 방셀 누락 & 지각 항의 폭주!",
+      desc: "밀린 영상 방셀이 누락됐다거나 너무 늦었다는 팬들의 항의 글이 올라왔습니다!",
+      choices: [
+        { label: "🎬 밤새서 밀린 방셀 풀영상 + 사과 공지 올리기", fx: (g) => { g.mental -= 10; g.viewers += 160; g.charm += 4; return "진정성 있는 야근 방셀로 민심을 회복했습니다! (매력 +4, 시청자 +160, 멘탈 -10)"; } },
+        { label: "☕ 늦은 대신 사비로 커피 기프티콘 역조공하기", fx: (g) => { g.money = Math.max(0, g.money - 500000); g.mental += 4; g.viewers += 220; return "통 큰 커피 역조공으로 원성이 환호로 바뀌었습니다! (보유자금 -50만 원, 시청자 +220, 멘탈 +4)"; } },
+      ],
+    },
+    {
+      title: "🎂 스트리머 생일 축하 방송!",
+      desc: "오늘은 기다리던 생일! 방송 시작부터 축하 도네와 별풍선이 쏟아집니다.",
+      choices: [
+        { label: "🎉 생일 기념 리액션 풀코스 & 케이크 먹방", fx: (g) => { const gain = (2200 + g.charm * 35) * 100; g.balloons += gain; g.money += gain * 70; g.viewers += 240; g.mental += 6; return `최고의 생일 파티! 별풍선 +${gain.toLocaleString()}개 달성 (시청자 +240, 멘탈 +6)`; } },
+        { label: "💌 팬들과 도란도란 생일 Q&A + 손편지 낭독", fx: (g) => { g.balloons += 150000; g.money += 150000 * 70; g.talk += 5; g.mental += 12; return "감동적인 생일 방송으로 팬심이 깊어졌습니다! (+150,000개, 입담 +5, 멘탈 +12)"; } },
+      ],
+    },
   ];
+
+  function buildAnniversaryEvent(annivYear) {
+    return {
+      title: `🎉 데뷔 ${annivYear}주년 기념 방송!`,
+      desc: `어느덧 방송 데뷔 ${annivYear}주년을 맞이했습니다! 팬들이 특별 기념 방송을 기다리고 있어요.`,
+      choices: [
+        {
+          label: `🥂 ${annivYear}주년 1부 토크 + 2부 시그니처 댄스 올나잇`,
+          fx: (g) => {
+            const gain = (2600 + annivYear * 600 + g.dance * 30) * 100;
+            g.balloons += gain;
+            g.money += gain * 70;
+            g.viewers += 280 + annivYear * 50;
+            g.mental -= 10;
+            return `${annivYear}주년 레전드 방송 대성공! (+${gain.toLocaleString()}개, 시청자 +${280 + annivYear * 50}명, 멘탈 -10)`;
+          },
+        },
+        {
+          label: `💖 팬들과 함께하는 ${annivYear}주년 회고 & 롤링페이퍼`,
+          fx: (g) => {
+            g.balloons += 180000;
+            g.money += 180000 * 70;
+            g.talk += 5;
+            g.charm += 4;
+            g.mental += 10;
+            return `눈물과 감동의 ${annivYear}주년! (+180,000개, 입담 +5, 매력 +4, 멘탈 +10)`;
+          },
+        },
+      ],
+    };
+  }
 
   const AVATARS = [
     { id: "av1", name: "체온 핑크 리본", desc: "긴 생머리 · 핑크 리본 & 크롭 가디건", hairStyle: "long", hair: "#2b213a", hairHi: "#4c3b63", outfit: "#ec4899", outfitSub: "#fbcfe8", acc: "ribbon", eye: "#3b2338", bg: "#fff1f2" },
@@ -465,8 +512,12 @@
       badges: [...game.turnBadges],
     });
 
-    if (game.half === 1 && Math.random() < 0.38) {
-      game.pendingEvent = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+    if (game.half === 1) {
+      if (game.year === 2 || game.year === 3 || (game.year >= 4 && Math.random() < 0.35)) {
+        game.pendingEvent = buildAnniversaryEvent(game.year - 1);
+      } else if (Math.random() < 0.45) {
+        game.pendingEvent = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+      }
     }
 
     if (game.half < TURNS_PER_YEAR) {
