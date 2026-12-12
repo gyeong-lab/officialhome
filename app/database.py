@@ -1227,3 +1227,13 @@ def init_db() -> None:
                     """,
                     ("manager", "매니저", hash_password("Manager!1234"), utc_now_iso()),
                 )
+
+        hof_reset = conn.execute(
+            "SELECT value FROM site_settings WHERE key = 'streamer_hof_reset_v2'"
+        ).fetchone()
+        if not hof_reset:
+            conn.execute("DELETE FROM streamer_careers")
+            conn.execute(
+                "INSERT INTO site_settings (key, value, updated_at) VALUES ('streamer_hof_reset_v2', '1', ?)",
+                (utc_now_iso(),),
+            )

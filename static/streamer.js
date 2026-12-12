@@ -317,14 +317,21 @@
   }
 
   function calcScore(g) {
-    const statSum = g.dance + g.talk + g.charm + g.gameSkill;
-    return Math.round(g.peakViewers * 4 + g.balloons * 0.0025 + g.awards * 3000 + statSum * 25);
+    const viewerPts = Math.round((g.peakViewers || 0) * 3);
+    const balloonPts = Math.round((g.balloons || 0) * 0.002);
+    const awardPts =
+      (g.rookieAward ? 2000 : 0) +
+      (g.bestStreamer ? 3000 : 0) +
+      (g.partnerStreamer ? 5000 : 0) +
+      (g.grandAwards || 0) * 8000;
+    const rankPts = g.rankPoints || 0;
+    return viewerPts + balloonPts + awardPts + rankPts;
   }
 
   function calcGrade(score) {
-    if (score >= 30000) return "S+";
-    if (score >= 20000) return "S";
-    if (score >= 12000) return "A";
+    if (score >= 32000) return "S+";
+    if (score >= 22000) return "S";
+    if (score >= 13000) return "A";
     if (score >= 6000) return "B";
     return "C";
   }
@@ -382,6 +389,8 @@
       crew: wizState.crew || "개인 방송",
       crewRank: "",
       queenCount: 0,
+      grandAwards: 0,
+      rankPoints: 0,
       rookieAward: false,
       bestStreamer: false,
       partnerStreamer: false,
@@ -604,8 +613,9 @@
       }
       if (game.year >= 5 && game.viewers >= 2500 && game.balloons >= 6000000) {
         const scoreNow = calcScore(game);
-        if (scoreNow >= 34000 && Math.random() < 0.30) {
+        if (scoreNow >= 26000 && Math.random() < 0.30) {
           game.awards += 1;
+          game.grandAwards += 1;
           game.balloons += 500000;
           game.money += 500000 * 70;
           game.trophies.push("🏆");
@@ -668,6 +678,8 @@
       if (game.crew && game.crew !== "개인 방송" && game.crew !== "신인 크루") {
         yearCrewRank = calcCrewRank(game, seasonBal);
         game.crewRank = yearCrewRank;
+        const rankPtMap = { "👑 여왕": 4000, "👸 공주": 2000, "💎 귀족": 1000, "🎀 시녀": 400, "🧹 하녀": 150, "🐷 개돼지": 0 };
+        game.rankPoints += rankPtMap[yearCrewRank] || 0;
         if (yearCrewRank === "👑 여왕") {
           game.queenCount += 1;
           game.trophies.push("👑");
