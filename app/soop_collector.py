@@ -224,9 +224,14 @@ def start_collector(
         _collector_task = asyncio.create_task(_run_collector_loop(on_chat_message, on_live_started))
 
 
-def get_collector_status(soop_id: str | None = None) -> dict:
+def get_collector_status(soop_id: str | None = None, include_all: bool = False) -> dict:
     target = (soop_id or "").strip().lower()
-    if target:
+    if include_all:
+        logs = [
+            item["text"] if isinstance(item, dict) else str(item)
+            for item in collector_state["recent_logs"]
+        ][:20]
+    elif target:
         logs = [
             item["text"] if isinstance(item, dict) else str(item)
             for item in collector_state["recent_logs"]

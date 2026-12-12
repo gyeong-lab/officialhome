@@ -730,7 +730,7 @@ def _process_soop_chat_event(soop_id_raw: str, message_raw: str, event_id: str |
             pending_user = conn.execute(
                 """
                 SELECT id, nickname FROM users
-                WHERE soop_pending_id = ? AND soop_verify_code = ?
+                WHERE LOWER(TRIM(COALESCE(soop_pending_id, ''))) = ? AND UPPER(TRIM(COALESCE(soop_verify_code, ''))) = ?
                 """,
                 (soop_id, code),
             ).fetchone()
@@ -738,7 +738,7 @@ def _process_soop_chat_event(soop_id_raw: str, message_raw: str, event_id: str |
                 return {"status": "ignored", "reason": "일치하는 인증 대기 요청이 없습니다."}
 
             already = conn.execute(
-                "SELECT id FROM users WHERE soop_id = ? AND soop_verified = 1 AND id != ?",
+                "SELECT id FROM users WHERE LOWER(TRIM(COALESCE(soop_id, ''))) = ? AND soop_verified = 1 AND id != ?",
                 (soop_id, pending_user["id"]),
             ).fetchone()
             if already:
@@ -760,7 +760,7 @@ def _process_soop_chat_event(soop_id_raw: str, message_raw: str, event_id: str |
             }
 
         user = conn.execute(
-            "SELECT id, points FROM users WHERE soop_id = ? AND soop_verified = 1",
+            "SELECT id, points FROM users WHERE LOWER(TRIM(COALESCE(soop_id, ''))) = ? AND soop_verified = 1",
             (soop_id,),
         ).fetchone()
         if not user:
@@ -788,7 +788,7 @@ def _process_soop_chat_event(soop_id_raw: str, message_raw: str, event_id: str |
         applied, new_balance = apply_point_delta(
             conn,
             user["id"],
-            CHAT_POINTS_PER_MSG,
+            actual_award,
             f"SOOP 채팅 참여 적립 ({soop_id})",
             "soop_chat",
             idempotency_key=idem_key,
@@ -818,15 +818,29 @@ def _process_soop_chat_event(soop_id_raw: str, message_raw: str, event_id: str |
 
 @app.get("/api/integrations/soop/collector/status")
 def soop_collector_status(session: dict | None = Depends(get_current_session)):
+    is_mgr = bool(session and session.get("role") in ("admin", "staff"))
     my_soop = (session.get("soop_id") or "") if (session and session.get("soop_verified")) else None
-    st = get_collector_status(my_soop)
+    st = get_collector_status(my_soop, include_all=is_mgr)
     if session:
         conn = get_connection()
         try:
-            row = conn.execute(
-                "SELECT COUNT(*) AS cnt, COALESCE(SUM(delta), 0) AS total FROM point_ledger WHERE user_id = ? AND source = 'soop_chat'",
-                (session["id"],),
-            ).fetchone()
+            if is_mgr:
+                row = conn.execute(
+                    "SELECT COUNT(*) AS cnt, COALESCE(SUM(delta), 0) AS total FROM point_ledger WHERE source = 'soop_chat'"
+                ).fetchone()
+                v_row = conn.execute(
+                    "SELECT COUNT(*) AS cnt FROM users WHERE soop_verified = 1"
+                ).fetchone()
+                p_row = conn.execute(
+                    "SELECT COUNT(*) AS cnt FROM users WHERE soop_verified = 0 AND soop_pending_id IS NOT NULL AND soop_pending_id != ''"
+                ).fetchone()
+                st["verified_users"] = int(v_row["cnt"] or 0)
+                st["pending_users"] = int(p_row["cnt"] or 0)
+            else:
+                row = conn.execute(
+                    "SELECT COUNT(*) AS cnt, COALESCE(SUM(delta), 0) AS total FROM point_ledger WHERE user_id = ? AND source = 'soop_chat'",
+                    (session["id"],),
+                ).fetchone()
             st["messages_seen"] = int(row["cnt"] or 0)
             st["points_awarded"] = int(row["total"] or 0)
         finally:

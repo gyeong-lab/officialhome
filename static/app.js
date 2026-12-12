@@ -2440,10 +2440,14 @@
       const st = await api("/api/integrations/soop/collector/status");
       clear(box);
       box.appendChild(el("strong", { textContent: st.status_text }));
+      const extraMeta =
+        typeof st.verified_users === "number"
+          ? ` · SOOP 연동 완료 ${st.verified_users}명 (인증 대기 ${st.pending_users || 0}명)`
+          : "";
       box.appendChild(
         el("div", {
           className: "muted small",
-          textContent: `감지된 채팅 ${st.messages_seen.toLocaleString()}건 · 자동 지급 ${st.points_awarded.toLocaleString()}P`,
+          textContent: `감지된 채팅 ${st.messages_seen.toLocaleString()}건 · 자동 지급 ${st.points_awarded.toLocaleString()}P${extraMeta}`,
         })
       );
       clear(logsWrap);
