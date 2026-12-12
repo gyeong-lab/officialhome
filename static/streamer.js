@@ -473,6 +473,9 @@
       crew: wizState.crew || "개인 방송",
       crewRank: "",
       queenCount: 0,
+      rookieAward: false,
+      bestStreamer: false,
+      partnerStreamer: false,
       crewSeasons: { [wizState.crew || "개인 방송"]: 1 },
       trophies: [],
       awardRecords: [],
@@ -559,6 +562,10 @@
       shop: [
         "플렉스 미쳤다 ㄷㄷ 역시 잘 나가는 여캠은 다르네",
         "장비 업그레이드 하니까 화질이랑 분위기 바로 사네 ✨",
+      ],
+      award: [
+        "와 수상 축하해요!! 🎉 역시 갓캠이네 ㄷㄷ",
+        "드디어 달았구나 ㅠㅠ 지금까지 방송 본 보람이 있다 💖",
       ],
     }[kind] || ["오늘 방송도 꿀잼이었다 ㅋㅋㅋ 내일 또 보자!"];
 
@@ -654,17 +661,49 @@
       pushChatReaction("upgrade");
     }
 
-    if (game.half === 2 && game.year >= 4) {
-      const scoreNow = calcScore(game);
-      if (scoreNow >= 18000 && Math.random() < 0.45) {
+    if (game.half === 2) {
+      const calYear = new Date().getFullYear() + game.year - 1;
+      if (game.year <= 2 && !game.rookieAward && (game.viewers >= 100 || game.balloons >= 250000)) {
+        game.rookieAward = true;
         game.awards += 1;
-        game.balloons += 500000;
-        game.money += 500000 * 70;
-        game.trophies.push("🏆");
-        const calYear = new Date().getFullYear() + game.year - 1;
-        game.awardRecords.push({ name: "SOOP 연말 시상식 대상/인기상", year: calYear });
-        game.turnBadges.push("🏆 SOOP 대상");
-        addLog(`🏆 ${game.year}년차 SOOP 연말 시상식 대상/인기상 수상!! (+500,000개)`);
+        game.balloons += 150000;
+        game.money += 150000 * 70;
+        game.trophies.push("🌱");
+        game.awardRecords.push({ name: "SOOP 연말 시상식 신인상", year: calYear });
+        game.turnBadges.push("🌱 신인상");
+        pushChatReaction("award");
+      }
+      if (!game.bestStreamer && (game.viewers >= 700 || game.balloons >= 1500000)) {
+        game.bestStreamer = true;
+        game.awards += 1;
+        game.balloons += 250000;
+        game.money += 250000 * 70;
+        game.trophies.push("💎");
+        game.awardRecords.push({ name: "SOOP 베스트 스트리머 선정", year: calYear });
+        game.turnBadges.push("💎 베스트 스트리머");
+        pushChatReaction("award");
+      }
+      if (!game.partnerStreamer && (game.viewers >= 1800 || game.balloons >= 4000000)) {
+        game.partnerStreamer = true;
+        game.awards += 1;
+        game.balloons += 400000;
+        game.money += 400000 * 70;
+        game.trophies.push("✨");
+        game.awardRecords.push({ name: "SOOP 파트너 스트리머 선정", year: calYear });
+        game.turnBadges.push("✨ 파트너 스트리머");
+        pushChatReaction("award");
+      }
+      if (game.year >= 4) {
+        const scoreNow = calcScore(game);
+        if (scoreNow >= 18000 && Math.random() < 0.45) {
+          game.awards += 1;
+          game.balloons += 500000;
+          game.money += 500000 * 70;
+          game.trophies.push("🏆");
+          game.awardRecords.push({ name: "SOOP 연말 시상식 대상/인기상", year: calYear });
+          game.turnBadges.push("🏆 SOOP 대상");
+          pushChatReaction("award");
+        }
       }
     }
 
@@ -1285,10 +1324,10 @@
       const trophyIcons = [
         ...Array(game.awards).fill("🏆"),
         ...Array(game.queenCount || 0).fill("👑"),
-        ...(game.viewers >= 3500 ? ["💎"] : game.viewers >= 1200 ? ["💎"] : []),
+        ...(game.rookieAward ? ["🌱"] : []),
+        ...(game.bestStreamer ? ["💎"] : []),
+        ...(game.partnerStreamer ? ["✨"] : []),
         ...(game.balloons >= 3000000 ? ["🎈", "🎈"] : game.balloons >= 1000000 ? ["🎈"] : []),
-        ...(game.viralCount > 0 ? ["🔥"] : []),
-        ...(game.sponsorCount > 0 ? ["💖"] : []),
         "🎀",
       ].slice(0, 18);
 
@@ -1341,7 +1380,9 @@
         </div>
         <div class="sk-divider"></div>
         <div class="sk-pill-row">
-          <span class="sk-gold-pill">대상 ${game.awards}</span>
+          <span class="sk-gold-pill">수상·선정 ${game.awards}</span>
+          ${game.partnerStreamer ? `<span class="sk-gold-pill">파트너 스트리머</span>` : game.bestStreamer ? `<span class="sk-gold-pill">베스트 스트리머</span>` : ""}
+          ${game.rookieAward ? `<span class="sk-gold-pill">SOOP 신인상</span>` : ""}
           ${game.queenCount > 0 ? `<span class="sk-gold-pill">크루 여왕 ${game.queenCount}회</span>` : ""}
           <span class="sk-gold-pill">총스탯 ${statTotal}</span>
           <span class="sk-gold-pill">${tier}</span>
