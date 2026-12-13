@@ -3946,3 +3946,297 @@ body.dark-mode .comment-like-btn.liked {
   color: #db2777;
   font-weight: 800;
 }
+
+/* =========================================================
+   Slide-Over Full Menu Drawer (Mobile & Desktop)
+   ========================================================= */
+.menu-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(2px);
+  z-index: 2490;
+}
+.menu-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: 410px;
+  height: 100dvh;
+  background: #f4f6fa;
+  z-index: 2500;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -12px 0 36px rgba(15, 23, 42, 0.22);
+  animation: mdSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes mdSlideIn {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+.md-topbar {
+  background: #141923;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px;
+  flex-shrink: 0;
+}
+.md-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.md-brand-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.md-brand-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.md-close-btn {
+  background: transparent;
+  border: none;
+  color: #e2e8f0;
+  font-size: 1.25rem;
+  line-height: 1;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  transition: background 0.15s;
+}
+.md-close-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.md-user-panel {
+  background: #ffffff;
+  border-bottom: 1px solid #e9edf5;
+  padding: 14px 16px 12px;
+  flex-shrink: 0;
+}
+.md-profile-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 4px 2px;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 12px;
+  transition: background 0.15s;
+}
+.md-profile-row:hover {
+  background: #f8fafc;
+}
+.md-profile-meta {
+  flex: 1;
+  min-width: 0;
+}
+.md-profile-name {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.md-profile-sub {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.84rem;
+  color: #64748b;
+  margin-top: 3px;
+}
+.md-chevron {
+  font-size: 1.2rem;
+  color: #94a3b8;
+  font-weight: 600;
+  padding-left: 6px;
+}
+.md-quick-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+}
+.md-quick-row.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.md-quick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 4px;
+  border: none;
+  background: transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: background 0.15s, color 0.15s;
+}
+.md-quick-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+.md-quick-ico {
+  font-size: 1.22rem;
+  line-height: 1;
+}
+.md-scroll-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.md-card {
+  background: #ffffff;
+  border: 1px solid #eaedf3;
+  border-radius: 16px;
+  padding: 15px 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+}
+.md-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 12px;
+}
+.md-card-ico {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.md-card-logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.md-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+}
+.md-link-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 8px;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  text-align: left;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1e293b;
+  transition: background 0.14s, color 0.14s;
+}
+.md-link-item:hover {
+  background: #f8fafc;
+  color: #db2777;
+}
+.md-item-ico {
+  font-size: 1.02rem;
+  width: 20px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.md-theme-footer {
+  background: #ffffff;
+  border-top: 1px solid #e5e9f2;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  flex-shrink: 0;
+}
+.md-theme-segment {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #f1f3f8;
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+}
+.md-theme-opt {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 9px 6px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s, box-shadow 0.16s;
+}
+.md-theme-opt.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
+
+/* Dark Mode for Slide-Over Menu Drawer */
+body.dark-mode .menu-drawer {
+  background: #0f131a;
+}
+body.dark-mode .md-user-panel,
+body.dark-mode .md-theme-footer {
+  background: #151b28;
+  border-color: #252d42;
+}
+body.dark-mode .md-profile-row:hover,
+body.dark-mode .md-quick-btn:hover,
+body.dark-mode .md-link-item:hover {
+  background: #1e2638;
+}
+body.dark-mode .md-profile-name,
+body.dark-mode .md-card-head {
+  color: #f8fafc;
+}
+body.dark-mode .md-profile-sub {
+  color: #94a3b8;
+}
+body.dark-mode .md-quick-btn,
+body.dark-mode .md-link-item {
+  color: #cbd5e1;
+}
+body.dark-mode .md-link-item:hover {
+  color: #f9a8d4;
+}
+body.dark-mode .md-card {
+  background: #151b28;
+  border-color: #252d42;
+}
+body.dark-mode .md-theme-segment {
+  background: #0f131a;
+}
+body.dark-mode .md-theme-opt {
+  color: #94a3b8;
+}
+body.dark-mode .md-theme-opt.active {
+  background: #1e2638;
+  color: #f8fafc;
+}

@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/static/images/logo.jpg?v=20261120b" />
   <link rel="manifest" href="/static/manifest.webmanifest?v=20261211a" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=Nanum+Myeongjo:wght@700&family=Noto+Sans+KR:wght@600;700&display=swap" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261213l" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261213m" />
 </head>
 <body>
   <header class="navbar">
@@ -47,45 +47,6 @@
           <button type="button" id="header-menu-btn" class="header-icon-btn" title="전체 메뉴">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
-          <div id="header-menu-dropdown" class="header-dropdown header-menu-dropdown hidden">
-            <div class="hd-section-title">추가 서비스</div>
-            <button type="button" class="hd-menu-item" data-menu-page="gift">
-              <span>🎁</span>
-              <div><strong>선물하기</strong><div class="muted small">포인트 · 아이템 · 이모티콘 선물</div></div>
-            </button>
-            <button type="button" class="hd-menu-item" data-menu-page="emoticons">
-              <span>🎀</span>
-              <div><strong>이모티콘 상점</strong><div class="muted small">체온 이모티콘 구매 및 관리</div></div>
-            </button>
-            <button type="button" class="hd-menu-item" data-menu-page="playlist">
-              <span>🎵</span>
-              <div><strong>플레이리스트</strong><div class="muted small">공홈 BGM · 추천곡 듣기</div></div>
-            </button>
-            <button type="button" class="hd-menu-item" data-menu-page="game">
-              <span>🎮</span>
-              <div><strong>미니게임 전체보기</strong><div class="muted small">포인트 적립 & 커리어 시뮬</div></div>
-            </button>
-            <div class="hd-sub-grid">
-              <button type="button" class="hd-sub-chip" data-menu-page="game" data-menu-gtab="suika">🍉 수박게임</button>
-              <button type="button" class="hd-sub-chip" data-menu-page="game" data-menu-gtab="omok">⚫⚪ 오목</button>
-              <button type="button" class="hd-sub-chip" data-menu-page="game" data-menu-gtab="memory">🃏 카드 짝맞추기</button>
-              <button type="button" class="hd-sub-chip" data-menu-page="game" data-menu-gtab="streamer">🎤 여캠 키우기</button>
-              <button type="button" class="hd-sub-chip" data-menu-page="game" data-menu-gtab="duckrace">🦆 오리배 달리기</button>
-            </div>
-            <button type="button" class="hd-menu-item hidden" id="nav-admin-btn" data-menu-page="admin">
-              <span>🛡️</span>
-              <div><strong>관리자 대시보드</strong><div class="muted small">방송 · 시그 · 일정 · 회원 관리</div></div>
-            </button>
-            <div class="hd-section-title hd-mobile-only">기본 메뉴</div>
-            <div class="hd-sub-grid hd-mobile-only">
-              <button type="button" class="hd-sub-chip" data-menu-page="home">🏠 홈</button>
-              <button type="button" class="hd-sub-chip" data-menu-page="notice">📢 공지사항</button>
-              <button type="button" class="hd-sub-chip" data-menu-page="board">💬 게시판</button>
-              <button type="button" class="hd-sub-chip" data-menu-page="signatures">💃 시그니처</button>
-              <button type="button" class="hd-sub-chip" data-menu-page="calendar">📅 캘린더</button>
-              <button type="button" class="hd-sub-chip" data-menu-page="points">🪙 포인트·SOOP</button>
-            </div>
-          </div>
         </div>
 
         <div class="header-icon-wrap" id="header-noti-wrap">
@@ -1432,6 +1393,126 @@
 
   <button type="button" id="playlist-float-pill" class="playlist-float-pill hidden">🎵 플리 열기</button>
 
+  <!-- SLIDE-OVER FULL MENU DRAWER -->
+  <div id="menu-drawer-backdrop" class="menu-drawer-backdrop hidden"></div>
+  <aside id="menu-drawer" class="menu-drawer hidden" aria-hidden="true">
+    <div class="md-topbar">
+      <div class="md-brand">
+        <img src="/static/images/logo.jpg?v=20261120b" alt="체온 공홈" class="md-brand-logo" />
+        <span class="md-brand-title">체온 공홈</span>
+      </div>
+      <button type="button" id="menu-drawer-close" class="md-close-btn" title="닫기" aria-label="메뉴 닫기">✕</button>
+    </div>
+
+    <div class="md-user-panel" id="md-user-panel"></div>
+
+    <div class="md-scroll-body">
+      <div class="md-card">
+        <div class="md-card-head">
+          <span class="md-card-ico">💬</span>
+          <strong>게시판</strong>
+        </div>
+        <div class="md-grid-2">
+          <button type="button" class="md-link-item" data-menu-page="board" data-menu-btab="free">
+            <span class="md-item-ico">💬</span><span>자유게시판</span>
+          </button>
+          <button type="button" class="md-link-item" data-menu-page="board" data-menu-btab="all" data-menu-bsort="popular">
+            <span class="md-item-ico">🔥</span><span>인기글</span>
+          </button>
+          <button type="button" class="md-link-item" data-menu-page="board" data-menu-btab="fanart">
+            <span class="md-item-ico">🎨</span><span>팬아트</span>
+          </button>
+          <button type="button" class="md-link-item" data-menu-page="board" data-menu-btab="clip">
+            <span class="md-item-ico">🎬</span><span>레전드 클립</span>
+          </button>
+          <button type="button" class="md-link-item" data-menu-page="board" data-menu-btab="qna">
+            <span class="md-item-ico">🙋</span><span>질문·건의</span>
+          </button>
+          <button type="button" class="md-link-item" data-menu-page="notice">
+            <span class="md-item-ico">📢</span><span>공지사항</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="md-card">
+        <div class="md-card-head">
+          <img src="/static/images/logo.jpg?v=20261120b" alt="" class="md-card-logo" />
+          <strong>체온 정보</strong>
+        </div>
+        <div class="md-grid-2">
+          <button type="button" class="md-link-item" data-menu-page="home">
+            <span class="md-item-ico">🏠</span><span>홈</span>
+          </button>
+          <button type="button" class="md-link-item" data-menu-page="signatures">
+            <span class="md-item-ico">💃</span><span>시그니처</span>
+          </button>
+          <button type="button" class="md-link-item" data-menu-page="calendar">
+            <span class="md-item-ico">📅</span><span>방송 일정</span>
+          </button>
+          <button type="button" class="md-link-item" data-menu-page="playlist">
+            <span class="md-item-ico">🎵</span><span>플레이리스트</span>
+          </button>
+          <button type="button" class="md-link-item" data-menu-page="emoticons">
+            <span class="md-item-ico">🎀</span><span>이모티콘 상점</span>
+          </button>
+          <button type="button" class="md-link-item" data-menu-page="gift">
+            <span class="md-item-ico">🎁</span><span>선물하기</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="md-card">
+        <div class="md-card-head">
+          <span class="md-card-ico">🎮</span>
+          <strong>포인트 · 미니게임</strong>
+        </div>
+        <div class="md-grid-2">
+          <button type="button" class="md-link-item" data-menu-page="points">
+            <span class="md-item-ico">🪙</span><span>포인트·SOOP</span>
+          </button>
+          <button type="button" class="md-link-item" data-menu-page="game">
+            <span class="md-item-ico">🕹️</span><span>미니게임 홈</span>
+          </button>
+          <button type="button" class="md-link-item" data-menu-page="game" data-menu-gtab="suika">
+            <span class="md-item-ico">🍉</span><span>수박게임</span>
+          </button>
+          <button type="button" class="md-link-item" data-menu-page="game" data-menu-gtab="omok">
+            <span class="md-item-ico">⚫</span><span>오목</span>
+          </button>
+          <button type="button" class="md-link-item" data-menu-page="game" data-menu-gtab="memory">
+            <span class="md-item-ico">🃏</span><span>카드 짝맞추기</span>
+          </button>
+          <button type="button" class="md-link-item" data-menu-page="game" data-menu-gtab="streamer">
+            <span class="md-item-ico">🎤</span><span>여캠 키우기</span>
+          </button>
+          <button type="button" class="md-link-item" data-menu-page="game" data-menu-gtab="duckrace">
+            <span class="md-item-ico">🦆</span><span>오리배 달리기</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="md-card hidden" id="nav-admin-btn">
+        <div class="md-card-head">
+          <span class="md-card-ico">🛡️</span>
+          <strong>관리자</strong>
+        </div>
+        <div class="md-grid-2">
+          <button type="button" class="md-link-item" data-menu-page="admin">
+            <span class="md-item-ico">⚙️</span><span>관리자 대시보드</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="md-theme-footer">
+      <div class="md-theme-segment" id="md-theme-segment">
+        <button type="button" class="md-theme-opt" data-theme-mode="system">🖥️ 시스템</button>
+        <button type="button" class="md-theme-opt" data-theme-mode="light">☀️ 밝게</button>
+        <button type="button" class="md-theme-opt" data-theme-mode="dark">🌙 어둡게</button>
+      </div>
+    </div>
+  </aside>
+
   <script src="https://static.sooplive.com/build/chat-sdk/sooplive-chat-sdk.js"></script>
   <script src="/static/suika.js?v=20261123a"></script>
   <script src="/static/omok.js?v=20261122d"></script>
@@ -1439,6 +1520,6 @@
   <script src="/static/streamer.js?v=20261213m"></script>
   <script src="/static/duckrace.js?v=20261213g"></script>
   <script src="/static/playlist.js?v=20261213l"></script>
-  <script src="/static/app.js?v=20261213q"></script>
+  <script src="/static/app.js?v=20261213r"></script>
 </body>
 </html>

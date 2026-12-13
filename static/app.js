@@ -297,13 +297,203 @@
     return wrap;
   }
 
-  function applyTheme(dark) {
-    document.body.classList.toggle("dark-mode", !!dark);
-    try { localStorage.setItem("chaeon_theme", dark ? "dark" : "light"); } catch (_) {}
+  function getThemeMode() {
+    try {
+      const saved = localStorage.getItem("chaeon_theme");
+      if (saved === "system" || saved === "light" || saved === "dark") return saved;
+    } catch (_) {}
+    return "light";
+  }
+
+  function syncThemeSegmentUI(mode) {
+    const seg = document.getElementById("md-theme-segment");
+    if (!seg) return;
+    seg.querySelectorAll("[data-theme-mode]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.themeMode === mode);
+    });
+  }
+
+  function applyTheme(modeOrBool) {
+    const mode =
+      typeof modeOrBool === "string"
+        ? modeOrBool
+        : modeOrBool
+          ? "dark"
+          : "light";
+    const prefersDark =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const isDark = mode === "dark" || (mode === "system" && prefersDark);
+    document.body.classList.toggle("dark-mode", isDark);
+    try {
+      localStorage.setItem("chaeon_theme", mode);
+    } catch (_) {}
+    syncThemeSegmentUI(mode);
   }
 
   function isDarkTheme() {
     return document.body.classList.contains("dark-mode");
+  }
+
+  function renderMenuDrawerUser() {
+    const panel = document.getElementById("md-user-panel");
+    if (!panel) return;
+    clear(panel);
+
+    if (state.user) {
+      const lv = Number(state.user.profile_level || 0);
+      const markEl = createProfileMark(lv);
+      const subRow = el("div", { className: "md-profile-sub" }, [
+        markEl || document.createTextNode("👤 "),
+        document.createTextNode(`${lv > 0 ? `Lv.${lv} · ` : "일반회원 · "}${(state.user.points || 0).toLocaleString()}P`),
+      ]);
+
+      panel.appendChild(
+        el(
+          "button",
+          {
+            type: "button",
+            className: "md-profile-row",
+            onClick: () => {
+              closeMenuDrawer();
+              switchPage("account");
+            },
+          },
+          [
+            createAvatarNode(state.user.avatar_url, 46),
+            el("div", { className: "md-profile-meta" }, [
+              el("div", { className: "md-profile-name", textContent: state.user.nickname }),
+              subRow,
+            ]),
+            el("span", { className: "md-chevron", textContent: "›" }),
+          ]
+        )
+      );
+
+      panel.appendChild(
+        el("div", { className: "md-quick-row" }, [
+          el(
+            "button",
+            {
+              type: "button",
+              className: "md-quick-btn",
+              onClick: () => {
+                closeMenuDrawer();
+                openMyProfileModal();
+              },
+            },
+            [el("span", { className: "md-quick-ico", textContent: "📝" }), el("span", { textContent: "내 글" })]
+          ),
+          el(
+            "button",
+            {
+              type: "button",
+              className: "md-quick-btn",
+              onClick: () => {
+                closeMenuDrawer();
+                switchPage("account");
+              },
+            },
+            [el("span", { className: "md-quick-ico", textContent: "👤" }), el("span", { textContent: "내 계정" })]
+          ),
+          el(
+            "button",
+            {
+              type: "button",
+              className: "md-quick-btn",
+              onClick: () => {
+                closeMenuDrawer();
+                openPushSettingsModal();
+              },
+            },
+            [el("span", { className: "md-quick-ico", textContent: "⚙️" }), el("span", { textContent: "설정" })]
+          ),
+          el(
+            "button",
+            {
+              type: "button",
+              className: "md-quick-btn",
+              onClick: async () => {
+                closeMenuDrawer();
+                await api("/api/auth/logout", { method: "POST" });
+                state.user = null;
+                state.csrfToken = null;
+                showToast("로그아웃되었습니다.");
+                renderAuthArea();
+                renderHomeUserBox();
+                renderSoopLinkSection();
+                if (state.page === "admin" || state.page === "account") switchPage("home");
+              },
+            },
+            [el("span", { className: "md-quick-ico", textContent: "↪️" }), el("span", { textContent: "로그아웃" })]
+          ),
+        ])
+      );
+    } else {
+      panel.appendChild(
+        el(
+          "button",
+          {
+            type: "button",
+            className: "md-profile-row",
+            onClick: () => {
+              closeMenuDrawer();
+              showLoginModal();
+            },
+          },
+          [
+            createAvatarNode(null, 46),
+            el("div", { className: "md-profile-meta" }, [
+              el("div", { className: "md-profile-name", textContent: "로그인이 필요합니다" }),
+              el("div", { className: "md-profile-sub", textContent: "로그인하고 포인트를 적립해 보세요" }),
+            ]),
+            el("span", { className: "md-chevron", textContent: "›" }),
+          ]
+        )
+      );
+
+      panel.appendChild(
+        el("div", { className: "md-quick-row cols-3" }, [
+          el(
+            "button",
+            {
+              type: "button",
+              className: "md-quick-btn",
+              onClick: () => {
+                closeMenuDrawer();
+                showLoginModal();
+              },
+            },
+            [el("span", { className: "md-quick-ico", textContent: "🔑" }), el("span", { textContent: "로그인" })]
+          ),
+          el(
+            "button",
+            {
+              type: "button",
+              className: "md-quick-btn",
+              onClick: () => {
+                closeMenuDrawer();
+                showRegisterModal();
+              },
+            },
+            [el("span", { className: "md-quick-ico", textContent: "✨" }), el("span", { textContent: "회원가입" })]
+          ),
+          el(
+            "button",
+            {
+              type: "button",
+              className: "md-quick-btn",
+              onClick: () => {
+                closeMenuDrawer();
+                openPushSettingsModal();
+              },
+            },
+            [el("span", { className: "md-quick-ico", textContent: "⚙️" }), el("span", { textContent: "설정" })]
+          ),
+        ])
+      );
+    }
   }
 
   function renderAuthArea() {
@@ -495,6 +685,7 @@
         })
       );
     }
+    renderMenuDrawerUser();
   }
 
   function renderHomeUserBox() {
@@ -5404,9 +5595,12 @@
   }
 
   async function init() {
-    try {
-      if (localStorage.getItem("chaeon_theme") === "dark") applyTheme(true);
-    } catch (_) {}
+    applyTheme(getThemeMode());
+    if (window.matchMedia) {
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+        if (getThemeMode() === "system") applyTheme("system");
+      });
+    }
     initInstallBanner();
     getServiceWorkerReg();
     initHeaderTools();
@@ -5427,8 +5621,33 @@
 
   let headerSearchTimer = null;
 
+  function openMenuDrawer() {
+    closeHeaderDropdowns();
+    renderMenuDrawerUser();
+    syncThemeSegmentUI(getThemeMode());
+    const drawer = document.getElementById("menu-drawer");
+    const backdrop = document.getElementById("menu-drawer-backdrop");
+    if (backdrop) backdrop.classList.remove("hidden");
+    if (drawer) {
+      drawer.classList.remove("hidden");
+      drawer.setAttribute("aria-hidden", "false");
+    }
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeMenuDrawer() {
+    const drawer = document.getElementById("menu-drawer");
+    const backdrop = document.getElementById("menu-drawer-backdrop");
+    if (backdrop) backdrop.classList.add("hidden");
+    if (drawer) {
+      drawer.classList.add("hidden");
+      drawer.setAttribute("aria-hidden", "true");
+    }
+    document.body.style.overflow = "";
+  }
+
   function closeHeaderDropdowns(exceptId = "") {
-    ["header-search-dropdown", "header-menu-dropdown", "header-noti-dropdown", "header-profile-dropdown"].forEach((id) => {
+    ["header-search-dropdown", "header-noti-dropdown", "header-profile-dropdown"].forEach((id) => {
       if (id === exceptId) return;
       const node = document.getElementById(id);
       if (node) node.classList.add("hidden");
@@ -5640,7 +5859,9 @@
     const searchIn = document.getElementById("header-search-input");
     const searchBtn = document.getElementById("header-search-btn");
     const menuBtn = document.getElementById("header-menu-btn");
-    const menuDd = document.getElementById("header-menu-dropdown");
+    const menuDrawer = document.getElementById("menu-drawer");
+    const menuBackdrop = document.getElementById("menu-drawer-backdrop");
+    const menuClose = document.getElementById("menu-drawer-close");
     const notiBtn = document.getElementById("header-noti-btn");
     const notiDd = document.getElementById("header-noti-dropdown");
 
@@ -5664,23 +5885,51 @@
       searchBtn.addEventListener("click", () => runHeaderSearch(searchIn.value));
     }
 
-    if (menuBtn && menuDd) {
+    if (menuBtn && menuDrawer) {
       menuBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        const willOpen = menuDd.classList.contains("hidden");
-        closeHeaderDropdowns(willOpen ? "header-menu-dropdown" : "");
-        menuDd.classList.toggle("hidden", !willOpen);
+        const isOpen = !menuDrawer.classList.contains("hidden");
+        if (isOpen) closeMenuDrawer();
+        else openMenuDrawer();
       });
-      menuDd.querySelectorAll("[data-menu-page]").forEach((btn) => {
+      if (menuClose) menuClose.addEventListener("click", closeMenuDrawer);
+      if (menuBackdrop) menuBackdrop.addEventListener("click", closeMenuDrawer);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !menuDrawer.classList.contains("hidden")) {
+          closeMenuDrawer();
+        }
+      });
+      menuDrawer.querySelectorAll("[data-menu-page]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const targetPage = btn.dataset.menuPage;
           const targetGtab = btn.dataset.menuGtab;
-          closeHeaderDropdowns();
+          const targetBtab = btn.dataset.menuBtab;
+          const targetBsort = btn.dataset.menuBsort;
+          closeMenuDrawer();
+          if (targetPage === "board") {
+            if (targetBtab) {
+              state.boardTab = targetBtab;
+              document.querySelectorAll("#board-tabs .pill").forEach((p) => {
+                p.classList.toggle("active", p.dataset.tab === targetBtab);
+              });
+            }
+            const sortSel = document.getElementById("board-sort-select");
+            state.boardSort = targetBsort || "latest";
+            if (sortSel) sortSel.value = state.boardSort;
+          }
           await switchPage(targetPage);
           if (targetPage === "game" && targetGtab) {
             const gbtn = document.querySelector(`#game-tabs .pill[data-gtab="${targetGtab}"]`);
             if (gbtn) gbtn.click();
           }
+        });
+      });
+      menuDrawer.querySelectorAll("[data-theme-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mode = btn.dataset.themeMode || "light";
+          applyTheme(mode);
+          const labels = { system: "🖥️ 시스템 테마", light: "☀️ 라이트 모드", dark: "🌙 다크 모드" };
+          showToast(`${labels[mode] || mode}로 변경되었습니다.`);
         });
       });
     }
