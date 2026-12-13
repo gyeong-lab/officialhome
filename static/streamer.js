@@ -367,8 +367,9 @@
     return `${v.toLocaleString()}원`;
   }
 
-  function pickShopItems() {
-    const pool = [...SHOP_CATALOG].sort(() => Math.random() - 0.5);
+  function pickShopItems(ownedItems = []) {
+    const ownedIds = new Set((ownedItems || []).map((x) => x.id));
+    const pool = SHOP_CATALOG.filter((x) => !ownedIds.has(x.id)).sort(() => Math.random() - 0.5);
     return pool.slice(0, 3).sort((a, b) => a.price - b.price);
   }
 
@@ -972,7 +973,7 @@
       game.year += 1;
       game.half = 1;
       game.age += 1;
-      game.shopItems = pickShopItems();
+      game.shopItems = pickShopItems(game.ownedItems);
       game.shopBoughtThisSeason = false;
       game.yearStartSnapshot = {
         ovr: newOvr,
@@ -1014,12 +1015,13 @@
   function buyShopItem(itemId) {
     if (!game || game.shopBoughtThisSeason) return;
     const item = (game.shopItems || []).find((x) => x.id === itemId);
-    if (!item || game.money < item.price) return;
+    if (!item || game.money < item.price || (game.ownedItems || []).some((x) => x.id === itemId)) return;
     game.money -= item.price;
     const maxVal = 120;
     game[item.stat] = clamp((game[item.stat] || 0) + item.boost, 0, maxVal);
     game.shopBoughtThisSeason = true;
     game.ownedItems.push(item);
+    game.shopItems = (game.shopItems || []).filter((x) => x.id !== itemId);
     game.showShopModal = false;
     addLog(`🛍️ 상점 구매: ${item.icon} ${item.name} (${item.desc})`);
     pushChatReaction("shop");
@@ -2072,11 +2074,19 @@
         shopCard.className = "sk-dash-card";
         shopCard.style.textAlign = "left";
         shopCard.style.cursor = "pointer";
+        const allShopOwned = (game.ownedItems || []).length >= SHOP_CATALOG.length;
+        const hasShopDot = !game.shopBoughtThisSeason && (game.shopItems || []).length > 0;
+        const shopCardTitle = allShopOwned ? "모든 상품을 보유 중이에요" : "새 상품이 입고됐어요";
+        const shopCardSub = allShopOwned
+          ? "상점의 모든 아이템을 구매했어요."
+          : game.shopBoughtThisSeason
+            ? "이번 시즌 구매를 완료했어요."
+            : "번 돈으로 한 시즌에 하나를 살 수 있어요.";
         shopCard.innerHTML = `
           <div class="row-between">
             <div>
-              <div style="font-weight:800; color:#0f172a">새 상품이 입고됐어요${game.shopBoughtThisSeason ? "" : '<span class="sk-red-dot"></span>'}</div>
-              <div class="muted small" style="margin-top:2px">${game.shopBoughtThisSeason ? "이번 시즌 구매를 완료했어요." : "번 돈으로 한 시즌에 하나를 살 수 있어요."}</div>
+              <div style="font-weight:800; color:#0f172a">${shopCardTitle}${hasShopDot ? '<span class="sk-red-dot"></span>' : ""}</div>
+              <div class="muted small" style="margin-top:2px">${shopCardSub}</div>
             </div>
             <div style="display:flex; align-items:center; gap:4px; font-size:1.35rem">
               ${(game.shopItems || []).map((i) => `<span>${i.icon}</span>`).join("")}
@@ -2226,7 +2236,11 @@
         </div>
       `;
       const list = ov.querySelector("#sk-shop-list");
-      (game.shopItems || []).forEach((it) => {
+      const availShopItems = (game.shopItems || []).filter((it) => !(game.ownedItems || []).some((o) => o.id === it.id));
+      if (!availShopItems.length) {
+        list.innerHTML = `<div class="muted small" style="text-align:center; padding:18px 0">${(game.ownedItems || []).length >= SHOP_CATALOG.length ? "🎉 상점의 모든 상품을 이미 구매했습니다!" : "이번 시즌 입고 상품을 모두 구매했어요."}</div>`;
+      }
+      availShopItems.forEach((it) => {
         const canBuy = !game.shopBoughtThisSeason && game.money >= it.price;
         const row = document.createElement("button");
         row.type = "button";
