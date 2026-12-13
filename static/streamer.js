@@ -555,56 +555,86 @@
         "드디어 달았구나 ㅠㅠ 지금까지 방송 본 보람이 있다 💖",
       ],
       speech_normal_ok: [
-        "무난하게 소감 잘 말했네 ㅎㅎ 깔끔하다",
-        "안정감 있고 보기 좋다~ 앞으로도 화이팅!",
+        { text: "무난하게 소감 잘 말했네 ㅎㅎ 깔끔하다", s: "neu" },
+        { text: "안정감 있고 보기 좋다~ 앞으로도 화이팅!", s: "pos" },
       ],
       speech_humble_ok: [
-        "역시 겸손해~~ 팬들 챙기는 거 진짜 감동 ㅠㅠ",
-        "공을 다 팬들한테 돌리는 거 봐 인성 갓이네 💖",
-        "이렇게 겸손하니까 더 오래 응원하고 싶어진다 ❤️",
+        { text: "역시 겸손해~~ 팬들 챙기는 거 진짜 감동 ㅠㅠ", s: "pos" },
+        { text: "공을 다 팬들한테 돌리는 거 봐 인성 갓이네 💖", s: "pos" },
+        { text: "이렇게 겸손하니까 더 오래 응원하고 싶어진다 ❤️", s: "pos" },
       ],
       speech_humble_fail: [
-        "음.. 너무 겸손한 척하는 거 아님? ㅋ",
-        "뭔가 살짝 어색한 멘트네 ㅋㅋ",
+        { text: "음.. 너무 겸손한 척하는 거 아님? ㅋ", s: "neg" },
+        { text: "뭔가 살짝 어색한 멘트네 ㅋㅋ", s: "neu" },
       ],
       speech_dance_ok: [
-        "즉흥 세리머니 폼 미쳤다 ㄷㄷ 클립 바로 땄음!!",
-        "와 리액션 진짜 찢었네 🎈🎈 오늘 레전드!",
+        { text: "즉흥 세리머니 폼 미쳤다 ㄷㄷ 클립 바로 땄음!!", s: "pos" },
+        { text: "와 리액션 진짜 찢었네 🎈🎈 오늘 레전드!", s: "pos" },
       ],
       speech_dance_fail: [
-        "아 스텝 꼬인 거 개웃기네 ㅋㅋㅋㅋ",
-        "긴장했나 봐 살짝 민망한데 귀엽네 ㅋ",
+        { text: "아 스텝 꼬인 거 개웃기네 ㅋㅋㅋㅋ", s: "neg" },
+        { text: "긴장했나 봐 살짝 민망한데 귀엽네 ㅋ", s: "neu" },
       ],
       speech_provoke_ok: [
-        "크으 내가 원탑 선언 ㄷㄷ 카리스마 미쳤다!!",
-        "자신감 개멋있네 진짜 폼 오른 거 인정 🔥",
+        { text: "크으 내가 원탑 선언 ㄷㄷ 카리스마 미쳤다!!", s: "pos" },
+        { text: "자신감 개멋있네 진짜 폼 오른 거 인정 🔥", s: "pos" },
       ],
       speech_provoke_fail: [
-        "어우 이건 좀 과한데;; 타 방 팬들 몰려오겠다",
-        "거품 논란 뜨겠는데 ㅋㅋㅋ 멘트 조심해야 할 듯",
+        { text: "어우 이건 좀 과한데;; 타 방 팬들 몰려오겠다", s: "neg" },
+        { text: "거품 논란 뜨겠는데 ㅋㅋㅋ 멘트 조심해야 할 듯", s: "neg" },
       ],
       speech_bomb_ok: [
-        "와 사이다 어록 레전드 ㅋㅋㅋㅋ 커뮤 다 뒤집어졌다!!",
-        "멘트 미쳤다 ㄷㄷ 오늘 플랫폼 찢었네 🔥🔥",
+        { text: "와 사이다 어록 레전드 ㅋㅋㅋㅋ 커뮤 다 뒤집어졌다!!", s: "pos" },
+        { text: "멘트 미쳤다 ㄷㄷ 오늘 플랫폼 찢었네 🔥🔥", s: "pos" },
       ],
       speech_bomb_fail: [
-        "아 선 넘었네;; 커뮤 지금 불타는 중 🔥",
-        "해명방송 각이네 ㄷㄷ 매니저 일해야겠다",
+        { text: "아 선 넘었네;; 커뮤 지금 불타는 중 🔥", s: "neg" },
+        { text: "해명방송 각이네 ㄷㄷ 매니저 일해야겠다", s: "neg" },
       ],
-    }[kind] || ["오늘 방송도 꿀잼이었다 ㅋㅋㅋ 내일 또 보자!"];
+      crew_transfer: [
+        { text: "가지마~~ 나 버리고 떠나더니 꼴좋다! 거기서 개돼지 직급이나 달겠지 ㅋ", s: "neg" },
+        { text: "새 크루 가서 👑 여왕 직급까지 떡상 가즈아!! 무조건 응원해 💖", s: "pos" },
+        { text: "오 이적 오피셜 떴네 ㄷㄷ 새 크루 합방 케미 어떨지 궁금하다", s: "neu" },
+      ],
+      crew_graduate: [
+        { text: "가지마~~ ㅠㅠ 크루 합방 보는 맛으로 봤는데 너무 아쉽다;;", s: "neg" },
+        { text: "그동안 수고했어!! 개인 방송에서도 끝까지 응원할게 💖", s: "pos" },
+        { text: "명예 졸업 깔끔하네 ㅎㅎ 이제 솔방 집중하나 보다", s: "neu" },
+      ],
+      crew_stay: [
+        { text: "의리 미쳤다!! 역시 우리 크루 지킴이 💖", s: "pos" },
+        { text: "남아줘서 고마워요 앞으로도 화이팅!", s: "pos" },
+        { text: "재계약 했구나 이번 시즌 직급전도 기대됨", s: "neu" },
+      ],
+    }[kind] || [{ text: "오늘 방송도 꿀잼이었다 ㅋㅋㅋ 내일 또 보자!", s: "pos" }];
 
     const tag = `${game.year}년차 ${game.half === 1 ? "상" : "하"}`;
-    const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, 2);
+    const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, kind.startsWith("crew_") ? 3 : 2);
     const added = [];
-    picked.forEach((txt) => {
+    picked.forEach((raw) => {
+      const txt = typeof raw === "string" ? raw : raw.text;
+      const sent = (typeof raw === "object" && raw.s) || (kind.includes("fail") ? "neg" : "pos");
       const b = CHAT_BADGES[Math.floor(Math.random() * CHAT_BADGES.length)];
       const nick = CHAT_NICKS[Math.floor(Math.random() * CHAT_NICKS.length)];
-      const item = { badge: b.name, badgeColor: b.color, user: nick, text: txt, tag };
+      const item = { badge: b.name, badgeColor: b.color, user: nick, text: txt, tag, sentiment: sent };
       game.chatFeed.unshift(item);
       added.push(item);
     });
     if (game.chatFeed.length > 40) game.chatFeed.length = 40;
     return added;
+  }
+
+  function getSentimentStyle(c) {
+    let s = c && c.sentiment;
+    if (!s) {
+      const t = (c && c.text) || "";
+      if (/꼴좋|배신|가지마|실망|선 넘|논란|역풍|거품|어색|민망/.test(t)) s = "neg";
+      else if (/축하|미쳤|최고|응원|감동|갓|떡상|수고|레전드|고마|화이팅|꿀잼/.test(t)) s = "pos";
+      else s = "neu";
+    }
+    if (s === "pos") return { bg: "#f0fdf4", border: "#86efac", label: "긍정", labelBg: "#16a34a" };
+    if (s === "neg") return { bg: "#fef2f2", border: "#fca5a5", label: "부정", labelBg: "#dc2626" };
+    return { bg: "#f8fafc", border: "#cbd5e1", label: "중립", labelBg: "#64748b" };
   }
 
   function addLog(msg) {
@@ -779,6 +809,7 @@
                 g.balloons += 180000;
                 g.money += 180000 * 70;
                 g.viewers += 220;
+                g._lastChatKey = "crew_transfer";
                 return `${old} → ${nextCrew} 전격 이적! (+180,000개, 시청자 +220명)`;
               },
             },
@@ -791,6 +822,7 @@
                 g.balloons += 150000;
                 g.money += 150000 * 70;
                 g.viewers += 180;
+                g._lastChatKey = "crew_graduate";
                 return `${old} 명예 졸업! 개인 방송으로 홀로서기를 시작합니다 (+150,000개, 시청자 +180명)`;
               },
             },
@@ -800,6 +832,7 @@
                 g.balloons += 100000;
                 g.money += 100000 * 70;
                 g.charm += 3;
+                g._lastChatKey = "crew_stay";
                 return `${game.crew} 잔류 결정! 팬들의 호감도가 상승했습니다 (+100,000개, 매력 +3)`;
               },
             },
@@ -1733,14 +1766,16 @@
         fbCard.className = "sk-dash-card";
         fbCard.style.borderLeft = `4px solid ${isBad ? "#dc2626" : "#2563eb"}`;
         const commentsHtml = (game.lastEventComments || [])
-          .map(
-            (c) => `
-          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:8px 10px; margin-top:6px">
-            <span style="background:${c.badgeColor || "#ec4899"}; color:#fff; font-size:0.68rem; font-weight:800; padding:1px 6px; border-radius:999px; margin-right:5px">${c.badge}</span>
+          .map((c) => {
+            const st = getSentimentStyle(c);
+            return `
+          <div style="background:${st.bg}; border:1px solid ${st.border}; border-radius:10px; padding:8px 10px; margin-top:6px">
+            <span style="background:${st.labelBg}; color:#fff; font-size:0.66rem; font-weight:800; padding:1px 6px; border-radius:999px; margin-right:4px">${st.label}</span>
+            <span style="background:${c.badgeColor || "#ec4899"}; color:#fff; font-size:0.66rem; font-weight:800; padding:1px 6px; border-radius:999px; margin-right:5px">${c.badge}</span>
             <strong style="font-size:0.82rem; color:#0f172a">${c.user}</strong>
             <span style="font-size:0.85rem; color:#334155; margin-left:6px">${c.text}</span>
-          </div>`
-          )
+          </div>`;
+          })
           .join("");
         fbCard.innerHTML = `
           <div class="row-between">
@@ -1819,7 +1854,8 @@
           game.money += 150000 * 70;
           game.viewers += 180;
           game.pendingCrewMove = false;
-          pushChatReaction("event");
+          game.lastEventFeedback = `🎓 ${old} 명예 졸업! 개인 방송으로 복귀했습니다 (+150,000개, 시청자 +180명)`;
+          game.lastEventComments = pushChatReaction("crew_graduate") || [];
           addLog(`🎓 ${old} 명예 졸업! 개인 방송으로 복귀했습니다 (+150,000개)`);
           renderStage();
         });
@@ -1840,7 +1876,8 @@
               game.money += 180000 * 70;
               game.viewers += 220;
               game.pendingCrewMove = false;
-              pushChatReaction("event");
+              game.lastEventFeedback = `🔄 ${old} → ${nextCrew} 전격 이적!! (+180,000개, 시청자 +220명)`;
+              game.lastEventComments = pushChatReaction("crew_transfer") || [];
               addLog(`🔄 ${old} → ${nextCrew} 전격 이적!! (+180,000개)`);
               renderStage();
             });
@@ -2028,10 +2065,13 @@
       chatList.className = "form-stack mt-12";
       chatList.style.maxHeight = "340px";
       chatList.style.overflowY = "auto";
-      chatList.innerHTML = (game.chatFeed || []).map((c) => `
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:10px 12px">
+      chatList.innerHTML = (game.chatFeed || []).map((c) => {
+        const st = getSentimentStyle(c);
+        return `
+        <div style="background:${st.bg}; border:1px solid ${st.border}; border-radius:12px; padding:10px 12px">
           <div class="row-between" style="margin-bottom:4px">
-            <div style="display:flex; align-items:center; gap:6px">
+            <div style="display:flex; align-items:center; gap:5px">
+              <span style="background:${st.labelBg}; color:#fff; font-size:0.68rem; font-weight:800; padding:2px 6px; border-radius:999px">${st.label}</span>
               <span style="background:${c.badgeColor || "#ec4899"}; color:#fff; font-size:0.7rem; font-weight:800; padding:2px 7px; border-radius:999px">${c.badge}</span>
               <strong style="font-size:0.86rem; color:#0f172a">${c.user}</strong>
             </div>
@@ -2039,7 +2079,8 @@
           </div>
           <div style="font-size:0.88rem; color:#334155; line-height:1.4">${c.text}</div>
         </div>
-      `).join("");
+      `;
+      }).join("");
       logCard.appendChild(chatList);
       dash.appendChild(logCard);
     } else if (game.activeTab === "seasons") {
