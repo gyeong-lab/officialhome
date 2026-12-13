@@ -1203,7 +1203,7 @@ def _refresh_soop_notices_sync(page: int) -> dict:
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=6) as resp:
+        with urllib.request.urlopen(req, timeout=3.5) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         items = payload.get("data") or []
         meta = payload.get("meta") or {}
@@ -1289,7 +1289,7 @@ def _refresh_soop_vods_sync() -> dict:
                     "Origin": "https://www.sooplive.com",
                 },
             )
-            with urllib.request.urlopen(req, timeout=6) as resp:
+            with urllib.request.urlopen(req, timeout=3.5) as resp:
                 payload = json.loads(resp.read().decode("utf-8"))
             items = payload.get("data") or []
             if items:

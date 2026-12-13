@@ -1071,146 +1071,183 @@
     const homeNow = new Date();
     const homeYear = homeNow.getFullYear();
     const homeMonth = homeNow.getMonth() + 1;
-    const [stream, notices, cal, vodsRes, marquee] = await Promise.all([
-      api("/api/stream/status"),
-      api("/api/soop/notices"),
-      api(`/api/calendar?month=${homeYear}-${String(homeMonth).padStart(2, "0")}`),
-      api("/api/soop/vods"),
-      api("/api/marquee").catch(() => ({ label: "📢 공지", text: "" })),
-    ]);
-    renderHomeMarquee(marquee);
-    const liveLink = document.getElementById("home-live-link");
-    const liveText = document.getElementById("home-live-text");
-    if (liveLink && liveText) {
-      const isLive = Boolean(stream.is_live);
-      liveLink.classList.toggle("on", isLive);
-      liveLink.href = stream.live_url || "https://www.sooplive.com/station/leeso0403";
-      liveText.textContent = isLive
-        ? `LIVE 방송 중 · ${stream.title} (${(stream.viewers || 0).toLocaleString()}명 시청) ↗`
-        : `OFFLINE · 체온 SOOP 방송국 바로가기 ↗`;
-    }
+    const ym = `${homeYear}-${String(homeMonth).padStart(2, "0")}`;
 
-    const noticeWrap = document.getElementById("home-notices");
-    clear(noticeWrap);
-    const soopNotices = notices.posts || [];
-    if (!soopNotices.length) {
-      noticeWrap.appendChild(el("p", { className: "muted", textContent: "SOOP 공지사항이 없거나 불러오는 중입니다." }));
-    } else {
-      soopNotices.slice(0, 4).forEach((p) => {
-        noticeWrap.appendChild(
+    const renderHomeCalendar = (calEvents, broadcastDays) => {
+      const evWrap = document.getElementById("home-events");
+      if (!evWrap) return;
+      clear(evWrap);
+      const evByDay = {};
+      (calEvents || []).forEach((ev) => {
+        const dNum = Number((ev.event_date || "").split("-")[2]);
+        if (!evByDay[dNum]) evByDay[dNum] = [];
+        evByDay[dNum].push(ev);
+      });
+      const vodByDay = {};
+      (broadcastDays || []).forEach((b) => {
+        if ((b.date || "").startsWith(ym + "-")) {
+          const dNum = Number(b.date.split("-")[2]);
+          if (!vodByDay[dNum]) vodByDay[dNum] = [];
+          vodByDay[dNum].push(b);
+        }
+      });
+
+      evWrap.appendChild(el("div", { className: "mini-cal-header", textContent: `${homeYear}년 ${homeMonth}월` }));
+      evWrap.appendChild(
+        el("div", { className: "mini-cal-weekdays" }, ["일", "월", "화", "수", "목", "금", "토"].map((w) => el("div", { textContent: w })))
+      );
+
+      const miniGrid = el("div", { className: "mini-cal-grid" });
+      const firstWd = new Date(homeYear, homeMonth - 1, 1).getDay();
+      const totalDays = new Date(homeYear, homeMonth, 0).getDate();
+      const nowDate = new Date();
+      const isCurMonth = nowDate.getFullYear() === homeYear && nowDate.getMonth() + 1 === homeMonth;
+      const todayDay = nowDate.getDate();
+
+      for (let i = 0; i < firstWd; i++) {
+        miniGrid.appendChild(el("div", { className: "mini-cal-day empty" }));
+      }
+      for (let d = 1; d <= totalDays; d++) {
+        const dayEvs = evByDay[d] || [];
+        const dayVods = vodByDay[d] || [];
+        const dots = dayEvs.length
+          ? el(
+              "div",
+              { className: "mini-cal-dots" },
+              dayEvs.slice(0, 3).map((ev) => el("span", { className: "mini-cal-dot", style: `background:${ev.color || "#ec4899"}` }))
+            )
+          : null;
+        const onBadge = dayVods.length
+          ? el("span", {
+              className: "mini-cal-on",
+              textContent: dayVods[0].start_time ? `ON ${dayVods[0].start_time}` : "방송ON",
+            })
+          : null;
+        const tipLines = [
+          ...dayVods.map((v) => `📺 ${v.start_time || ""} 방송 ON · ${v.title}`),
+          ...dayEvs.map((ev) => `📅 ${ev.start_time} ${ev.title}`),
+        ];
+        miniGrid.appendChild(
           el(
             "div",
             {
-              className: "list-item",
-              style: "cursor:pointer",
-              onClick: () => window.open(p.url, "_blank", "noopener,noreferrer"),
+              className: `mini-cal-day${isCurMonth && d === todayDay ? " today" : ""}${dayVods.length ? " has-vod" : ""}`,
+              title: tipLines.join("\n") || `${ym}-${String(d).padStart(2, "0")}`,
+              onClick: () => switchPage("calendar"),
             },
-            [
-              el("div", { className: "row-gap", style: "flex:1; min-width:0" }, [
-                p.thumbnail ? el("img", { className: "soop-thumb-sm", src: p.thumbnail, alt: p.title, loading: "lazy" }) : null,
-                el("div", { style: "min-width:0" }, [
-                  p.is_pinned ? el("span", { className: "badge-pink badge-pin", textContent: "공지" }) : null,
-                  el("span", { textContent: ` ${p.title}`, style: "font-weight:700" }),
-                ]),
-              ]),
-              el("span", { className: "muted small", textContent: `${(p.reg_date || "").slice(0, 10)} ↗` }),
-            ]
+            [el("span", { textContent: String(d) }), onBadge, dots]
           )
         );
-      });
-    }
-
-    const evWrap = document.getElementById("home-events");
-    clear(evWrap);
-    const ym = `${homeYear}-${String(homeMonth).padStart(2, "0")}`;
-    const evByDay = {};
-    (cal.events || []).forEach((ev) => {
-      const dNum = Number(ev.event_date.split("-")[2]);
-      if (!evByDay[dNum]) evByDay[dNum] = [];
-      evByDay[dNum].push(ev);
-    });
-    const vodByDay = {};
-    (vodsRes.broadcast_days || []).forEach((b) => {
-      if ((b.date || "").startsWith(ym + "-")) {
-        const dNum = Number(b.date.split("-")[2]);
-        if (!vodByDay[dNum]) vodByDay[dNum] = [];
-        vodByDay[dNum].push(b);
       }
-    });
+      evWrap.appendChild(miniGrid);
 
-    evWrap.appendChild(el("div", { className: "mini-cal-header", textContent: `${homeYear}년 ${homeMonth}월` }));
-    evWrap.appendChild(
-      el("div", { className: "mini-cal-weekdays" }, ["일", "월", "화", "수", "목", "금", "토"].map((w) => el("div", { textContent: w })))
-    );
+      const todayStr = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, "0")}-${String(nowDate.getDate()).padStart(2, "0")}`;
+      const upcomingHomeEvents = (calEvents || [])
+        .filter((ev) => (ev.event_date || "") >= todayStr)
+        .sort((a, b) => `${a.event_date} ${a.start_time || ""}`.localeCompare(`${b.event_date} ${b.start_time || ""}`));
+      if (!upcomingHomeEvents.length) {
+        evWrap.appendChild(el("p", { className: "muted small mt-12", textContent: "예정된 방송일정이 없습니다." }));
+      } else {
+        upcomingHomeEvents.slice(0, 3).forEach((ev) => {
+          const evColor = ev.color || "#ec4899";
+          evWrap.appendChild(
+            el("div", { className: "list-item", style: `border-left: 4px solid ${evColor}` }, [
+              el("div", {}, [
+                el("span", {
+                  className: "badge-pink",
+                  style: `background:${evColor}; color:#fff`,
+                  textContent: CAL_CAT_LABELS[ev.category] || ev.category,
+                }),
+                el("strong", { textContent: ` ${ev.title}` }),
+              ]),
+              el("span", { className: "muted small", textContent: `${ev.event_date} ${ev.start_time}` }),
+            ])
+          );
+        });
+      }
+    };
 
-    const miniGrid = el("div", { className: "mini-cal-grid" });
-    const firstWd = new Date(homeYear, homeMonth - 1, 1).getDay();
-    const totalDays = new Date(homeYear, homeMonth, 0).getDate();
-    const nowDate = new Date();
-    const isCurMonth = nowDate.getFullYear() === homeYear && nowDate.getMonth() + 1 === homeMonth;
-    const todayDay = nowDate.getDate();
+    let cachedCalEvents = [];
+    let cachedBroadcastDays = [];
 
-    for (let i = 0; i < firstWd; i++) {
-      miniGrid.appendChild(el("div", { className: "mini-cal-day empty" }));
-    }
-    for (let d = 1; d <= totalDays; d++) {
-      const dayEvs = evByDay[d] || [];
-      const dayVods = vodByDay[d] || [];
-      const dots = dayEvs.length
-        ? el(
-            "div",
-            { className: "mini-cal-dots" },
-            dayEvs.slice(0, 3).map((ev) => el("span", { className: "mini-cal-dot", style: `background:${ev.color || "#ec4899"}` }))
-          )
-        : null;
-      const onBadge = dayVods.length
-        ? el("span", {
-            className: "mini-cal-on",
-            textContent: dayVods[0].start_time ? `ON ${dayVods[0].start_time}` : "방송ON",
-          })
-        : null;
-      const tipLines = [
-        ...dayVods.map((v) => `📺 ${v.start_time || ""} 방송 ON · ${v.title}`),
-        ...dayEvs.map((ev) => `📅 ${ev.start_time} ${ev.title}`),
-      ];
-      miniGrid.appendChild(
-        el(
-          "div",
-          {
-            className: `mini-cal-day${isCurMonth && d === todayDay ? " today" : ""}${dayVods.length ? " has-vod" : ""}`,
-            title: tipLines.join("\n") || `${ym}-${String(d).padStart(2, "0")}`,
-            onClick: () => switchPage("calendar"),
-          },
-          [el("span", { textContent: String(d) }), onBadge, dots]
-        )
-      );
-    }
-    evWrap.appendChild(miniGrid);
+    // 1. Marquee (fast local DB)
+    api("/api/marquee")
+      .then((marquee) => renderHomeMarquee(marquee))
+      .catch(() => renderHomeMarquee({ label: "📢 공지", text: "" }));
 
-    const todayStr = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, "0")}-${String(nowDate.getDate()).padStart(2, "0")}`;
-    const upcomingHomeEvents = (cal.events || [])
-      .filter((ev) => (ev.event_date || "") >= todayStr)
-      .sort((a, b) => `${a.event_date} ${a.start_time || ""}`.localeCompare(`${b.event_date} ${b.start_time || ""}`));
-    if (!upcomingHomeEvents.length) {
-      evWrap.appendChild(el("p", { className: "muted small mt-12", textContent: "예정된 방송일정이 없습니다." }));
-    } else {
-      upcomingHomeEvents.slice(0, 3).forEach((ev) => {
-        const evColor = ev.color || "#ec4899";
-        evWrap.appendChild(
-          el("div", { className: "list-item", style: `border-left: 4px solid ${evColor}` }, [
-            el("div", {}, [
-              el("span", {
-                className: "badge-pink",
-                style: `background:${evColor}; color:#fff`,
-                textContent: CAL_CAT_LABELS[ev.category] || ev.category,
-              }),
-              el("strong", { textContent: ` ${ev.title}` }),
-            ]),
-            el("span", { className: "muted small", textContent: `${ev.event_date} ${ev.start_time}` }),
-          ])
-        );
+    // 2. Stream status (fast local DB)
+    api("/api/stream/status")
+      .then((stream) => {
+        const liveLink = document.getElementById("home-live-link");
+        const liveText = document.getElementById("home-live-text");
+        if (liveLink && liveText) {
+          const isLive = Boolean(stream.is_live);
+          liveLink.classList.toggle("on", isLive);
+          liveLink.href = stream.live_url || "https://www.sooplive.com/station/leeso0403";
+          liveText.textContent = isLive
+            ? `LIVE 방송 중 · ${stream.title} (${(stream.viewers || 0).toLocaleString()}명 시청) ↗`
+            : `OFFLINE · 체온 SOOP 방송국 바로가기 ↗`;
+        }
+      })
+      .catch(() => {
+        const liveText = document.getElementById("home-live-text");
+        if (liveText) liveText.textContent = "OFFLINE · 체온 SOOP 방송국 바로가기 ↗";
       });
-    }
+
+    // 3. Calendar (fast local DB — renders immediately without waiting for SOOP VODs)
+    api(`/api/calendar?month=${ym}`)
+      .then((cal) => {
+        cachedCalEvents = cal.events || [];
+        renderHomeCalendar(cachedCalEvents, cachedBroadcastDays);
+      })
+      .catch(() => renderHomeCalendar([], cachedBroadcastDays));
+
+    // 4. SOOP Notices (independent)
+    api("/api/soop/notices")
+      .then((notices) => {
+        const noticeWrap = document.getElementById("home-notices");
+        if (!noticeWrap) return;
+        clear(noticeWrap);
+        const soopNotices = notices.posts || [];
+        if (!soopNotices.length) {
+          noticeWrap.appendChild(el("p", { className: "muted", textContent: "SOOP 공지사항이 없거나 불러오는 중입니다." }));
+          return;
+        }
+        soopNotices.slice(0, 4).forEach((p) => {
+          noticeWrap.appendChild(
+            el(
+              "div",
+              {
+                className: "list-item",
+                style: "cursor:pointer",
+                onClick: () => window.open(p.url, "_blank", "noopener,noreferrer"),
+              },
+              [
+                el("div", { className: "row-gap", style: "flex:1; min-width:0" }, [
+                  p.thumbnail ? el("img", { className: "soop-thumb-sm", src: p.thumbnail, alt: p.title, loading: "lazy" }) : null,
+                  el("div", { style: "min-width:0" }, [
+                    p.is_pinned ? el("span", { className: "badge-pink badge-pin", textContent: "공지" }) : null,
+                    el("span", { textContent: ` ${p.title}`, style: "font-weight:700" }),
+                  ]),
+                ]),
+                el("span", { className: "muted small", textContent: `${(p.reg_date || "").slice(0, 10)} ↗` }),
+              ]
+            )
+          );
+        });
+      })
+      .catch(() => {
+        const noticeWrap = document.getElementById("home-notices");
+        if (noticeWrap) {
+          clear(noticeWrap);
+          noticeWrap.appendChild(el("p", { className: "muted", textContent: "SOOP 공지사항을 불러오지 못했습니다." }));
+        }
+      });
+
+    // 5. SOOP VODs (independent — updates VOD grid and calendar ON badges)
+    const vodsRes = await api("/api/soop/vods").catch(() => ({ vods: [], broadcast_days: [] }));
+    cachedBroadcastDays = vodsRes.broadcast_days || [];
+    renderHomeCalendar(cachedCalEvents, cachedBroadcastDays);
 
     const vodWrap = document.getElementById("home-vods");
     clear(vodWrap);
