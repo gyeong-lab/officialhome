@@ -1562,6 +1562,8 @@ def list_posts(
                 else:
                     d["author_nickname"] = "익명"
                     d["author_profile_level"] = None
+                    d["author_role"] = "user"
+                    d["author_avatar_url"] = ""
             try:
                 d["attachments"] = json.loads(d.get("attachments") or "[]")
             except Exception:
@@ -1605,6 +1607,7 @@ def get_post(post_id: int, session: dict | None = Depends(get_current_session)):
             else:
                 post_dict["author_nickname"] = "익명"
                 post_dict["author_profile_level"] = None
+                post_dict["author_role"] = "user"
                 post_dict["author_avatar_url"] = ""
         try:
             post_dict["attachments"] = json.loads(post_dict.get("attachments") or "[]")

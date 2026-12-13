@@ -4240,3 +4240,24 @@ body.dark-mode .md-theme-opt.active {
   background: #1e2638;
   color: #f8fafc;
 }
+
+/* Role Verification & Staff Shield Badges */
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.role-badge svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+body.dark-mode .role-badge-staff svg path:first-child {
+  fill: #475569;
+  stroke: #94a3b8;
+  stroke-width: 1.2;
+}

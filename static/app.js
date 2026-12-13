@@ -164,6 +164,34 @@
     '<circle cx="17.5" cy="13" r="1.4" fill="#38bdf8"/>' +
     "</svg>";
 
+  function createRoleBadge(role) {
+    if (role === "admin") {
+      const span = el("span", {
+        className: "role-badge role-badge-broadcaster",
+        title: "방송인 공식 인증",
+      });
+      span.innerHTML =
+        `<svg viewBox="0 0 24 24" aria-hidden="true">` +
+        `<circle cx="12" cy="12" r="10.5" fill="#ec4899"/>` +
+        `<path d="M7.8 12.2l2.8 2.8 5.6-5.8" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `</svg>`;
+      return span;
+    }
+    if (role === "staff") {
+      const span = el("span", {
+        className: "role-badge role-badge-staff",
+        title: "관리자",
+      });
+      span.innerHTML =
+        `<svg viewBox="0 0 24 24" aria-hidden="true">` +
+        `<path d="M12 2.2l7.8 3.3v5.9c0 4.9-3.3 9.3-7.8 10.7-4.5-1.4-7.8-5.8-7.8-10.7V5.5L12 2.2z" fill="#1e293b"/>` +
+        `<path d="M9 12.1l2.1 2.1 4-4.2" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `</svg>`;
+      return span;
+    }
+    return null;
+  }
+
   function createProfileMark(level) {
     if (level === null || level === undefined || level === "") return null;
     const lv = Number(level);
@@ -363,7 +391,10 @@
           [
             createAvatarNode(state.user.avatar_url, 46),
             el("div", { className: "md-profile-meta" }, [
-              el("div", { className: "md-profile-name", textContent: state.user.nickname }),
+              el("div", { className: "md-profile-name", style: { display: "flex", alignItems: "center", gap: "5px" } }, [
+                el("span", { textContent: state.user.nickname }),
+                createRoleBadge(state.user.role),
+              ]),
               subRow,
             ]),
             el("span", { className: "md-chevron", textContent: "›" }),
@@ -527,7 +558,10 @@
         el("div", { className: "hp-head" }, [
           createAvatarNode(state.user.avatar_url, 38),
           el("div", { style: { minWidth: "0" } }, [
-            el("strong", { style: { display: "block", fontSize: "0.95rem" }, textContent: state.user.nickname }),
+            el("div", { style: { display: "flex", alignItems: "center", gap: "5px" } }, [
+              el("strong", { style: { fontSize: "0.95rem" }, textContent: state.user.nickname }),
+              createRoleBadge(state.user.role),
+            ]),
             el("div", { className: "hp-sub" }, [
               markEl || document.createTextNode("👤 "),
               document.createTextNode(`${lv > 0 ? `Lv.${lv} 뱃지 · ` : ""}${state.user.points.toLocaleString()}P`),
@@ -1291,7 +1325,9 @@
         el("span", { className: "post-meta", style: "display:inline-flex; align-items:center; gap:5px;" }, [
           createAvatarNode(p.is_anonymous ? "" : p.author_avatar_url, 22),
           createProfileMark(p.author_profile_level),
-          document.createTextNode(`${p.author_nickname} · ${formatDate(p.created_at).slice(0, 10)} · 조회 ${p.views}`),
+          document.createTextNode(p.author_nickname),
+          createRoleBadge(p.is_anonymous ? "" : p.author_role),
+          document.createTextNode(` · ${formatDate(p.created_at).slice(0, 10)} · 조회 ${p.views}`),
         ]),
         makeLikeButton(p),
       ]);
@@ -1411,6 +1447,7 @@
             el("div", { className: "nt-col-author" }, [
               createProfileMark(p.author_profile_level),
               document.createTextNode(p.author_nickname),
+              createRoleBadge(p.author_role),
             ]),
             el("div", { className: "nt-col-date", textContent: formatDate(p.created_at).slice(0, 10) }),
             el("div", { className: "nt-col-views", textContent: String(p.views) }),
@@ -1660,6 +1697,7 @@
             el("div", { style: { display: "flex", alignItems: "center", gap: "6px" } }, [
               createProfileMark(p.author_profile_level),
               el("strong", { textContent: p.author_nickname }),
+              createRoleBadge(p.is_anonymous ? "" : p.author_role),
             ]),
             el("div", {
               className: "muted small",
@@ -1700,6 +1738,7 @@
                 el("div", { style: { minWidth: "0", flex: "1" } }, [
                   el("div", { style: { display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" } }, [
                     el("strong", { textContent: bc.author_nickname }),
+                    createRoleBadge(bc.author_role),
                     createProfileMark(bc.author_profile_level),
                     el("span", { className: "best-badge", textContent: "BEST" }),
                     el("span", { className: "muted small", textContent: `· ${formatDate(bc.created_at)}` }),
@@ -1826,6 +1865,7 @@
               el("div", { style: { minWidth: "0", flex: "1" } }, [
                 el("div", { style: { display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" } }, [
                   el("strong", { textContent: c.author_nickname }),
+                  createRoleBadge(c.author_role),
                   createProfileMark(c.author_profile_level),
                   isBest ? el("span", { className: "best-badge", textContent: "BEST" }) : null,
                   el("span", { className: "muted small", textContent: `· ${formatDate(c.created_at)}` }),
@@ -4142,6 +4182,7 @@
                 el("div", { className: "row-gap" }, [
                   createProfileMark(u.profile_level),
                   el("strong", { textContent: `${u.nickname} (${u.username})` }),
+                  createRoleBadge(u.role),
                   banBadge,
                 ]),
                 el("div", { className: "muted small", textContent: `보유 ${Number(u.points || 0).toLocaleString()}P · 눌러서 SOOP 상세/제재` }),
