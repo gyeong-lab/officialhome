@@ -1294,8 +1294,12 @@
   </div>
 
   <div id="playlist-mini-bar" class="playlist-mini-bar hidden">
-    <div id="playlist-yt-wrap" class="hidden" style="width:100%; height:155px; border-radius:10px; overflow:hidden; background:#0f172a">
-      <div id="playlist-yt-host"></div>
+    <div id="playlist-yt-wrap" class="hidden" style="width:100%; border-radius:10px; overflow:hidden; background:#0f172a">
+      <div id="playlist-yt-host" style="width:100%; height:165px"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 8px; background:#1e293b; color:#e2e8f0; font-size:0.72rem">
+        <span>재생 안 될 땐 퍼가기 제한 영상일 수 있어요</span>
+        <a id="pl-yt-ext-link" href="#" target="_blank" rel="noopener noreferrer" style="color:#f472b6; font-weight:700; text-decoration:none">유튜브에서 열기 ↗</a>
+      </div>
     </div>
     <div class="pl-left">
       <button type="button" class="pl-play-btn" id="pl-play-btn" title="재생/일시정지">▶</button>
@@ -1335,7 +1339,7 @@
   <script src="/static/memory.js?v=20261127a"></script>
   <script src="/static/streamer.js?v=20261213m"></script>
   <script src="/static/duckrace.js?v=20261213e"></script>
-  <script src="/static/playlist.js?v=20261213i"></script>
+  <script src="/static/playlist.js?v=20261213j"></script>
   <script src="/static/app.js?v=20261213i"></script>
 </body>
 </html>

@@ -175,9 +175,10 @@
     if (audioEl) {
       try { audioEl.pause(); } catch (_) {}
     }
-    if (ytPlayer && ytReady && typeof ytPlayer.pauseVideo === "function") {
-      try { ytPlayer.pauseVideo(); } catch (_) {}
-    }
+    const ytHost = document.getElementById("playlist-yt-host");
+    if (ytHost) ytHost.innerHTML = "";
+    ytPlayer = null;
+    ytReady = false;
   }
 
   function playFromPlaylist(pid, idx = 0) {
@@ -201,25 +202,14 @@
     updateTrackUI();
 
     if (tr.source_type === "youtube") {
-      ytPendingVideoId = tr.youtube_id;
-      if (ytPlayer && ytReady) {
-        ytPlayer.setVolume(Math.round(volume * 100));
-        ytPlayer.loadVideoById(tr.youtube_id);
-        ytPlayer.playVideo();
-        isPlaying = true;
-        updatePlayBtnUI();
-      } else {
-        ensureYoutubeApi(() => {
-          if (!ytPlayer || !ytReady) return;
-          ytPlayer.setVolume(Math.round(volume * 100));
-          if (typeof ytPlayer.getVideoData === "function" && ytPlayer.getVideoData().video_id !== tr.youtube_id) {
-            ytPlayer.loadVideoById(tr.youtube_id);
-          }
-          ytPlayer.playVideo();
-          isPlaying = true;
-          updatePlayBtnUI();
-        });
+      const ytHost = document.getElementById("playlist-yt-host");
+      const extLink = document.getElementById("pl-yt-ext-link");
+      if (extLink) extLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(tr.youtube_id)}`;
+      if (ytHost) {
+        ytHost.innerHTML = `<iframe width="100%" height="165" src="https://www.youtube.com/embed/${encodeURIComponent(tr.youtube_id)}?autoplay=1&rel=0&playsinline=1" title="${tr.title || "YouTube"}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="display:block"></iframe>`;
       }
+      isPlaying = true;
+      updatePlayBtnUI();
     } else {
       const au = ensureAudio();
       au.src = tr.audio_url;
@@ -239,22 +229,14 @@
     if (!tracks.length) return;
     const tr = tracks[currentIdx];
     if (tr.source_type === "youtube") {
-      if (!ytReady || !ytPlayer) {
-        playTrackAt(currentIdx);
-        return;
-      }
+      const ytHost = document.getElementById("playlist-yt-host");
       if (isPlaying) {
-        ytPlayer.pauseVideo();
+        if (ytHost) ytHost.innerHTML = "";
         isPlaying = false;
+        updatePlayBtnUI();
       } else {
-        const curId = typeof ytPlayer.getVideoData === "function" ? ytPlayer.getVideoData().video_id : "";
-        if (curId !== tr.youtube_id) {
-          ytPlayer.loadVideoById(tr.youtube_id);
-        }
-        ytPlayer.playVideo();
-        isPlaying = true;
+        playTrackAt(currentIdx);
       }
-      updatePlayBtnUI();
     } else {
       const au = ensureAudio();
       if (!au.src || !au.src.includes(tr.audio_url)) {
