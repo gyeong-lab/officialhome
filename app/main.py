@@ -3185,7 +3185,7 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 @app.get("/uploads/{filename}")
 def serve_uploaded_file(filename: str):
-    if not re.fullmatch(r"[a-f0-9]{32}\.[a-z0-9]{2,5}", filename):
+    if not re.fullmatch(r"(?:music_\d+_[a-f0-9]{10}|[a-f0-9]{32})\.[a-z0-9]{2,5}", filename):
         raise HTTPException(status_code=404, detail="파일을 찾을 수 없습니다.")
     disk_path = UPLOAD_DIR / filename
     if disk_path.is_file():
@@ -5071,7 +5071,7 @@ async def upload_playlist_audio(file: UploadFile = File(...), staff: dict = Depe
     if len(data) > _MAX_AUDIO_BYTES:
         raise HTTPException(status_code=400, detail="음원 파일 크기는 최대 30MB까지 가능합니다.")
 
-    safe_filename = f"music_{int(time.time())}_{uuid.uuid4().hex[:10]}{ext}"
+    safe_filename = f"{uuid.uuid4().hex}{ext}"
     content_type = _ALLOWED_AUDIO_EXTS[ext]
     (UPLOAD_DIR / safe_filename).write_bytes(data)
     with transaction() as conn:

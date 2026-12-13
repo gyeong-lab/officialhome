@@ -108,10 +108,10 @@
     const host = document.getElementById("playlist-yt-host");
     if (!host) return;
     ytPlayer = new window.YT.Player("playlist-yt-host", {
-      height: "140",
-      width: "240",
+      height: "155",
+      width: "100%",
       videoId: ytPendingVideoId || "",
-      playerVars: { autoplay: 0, controls: 0, playsinline: 1, rel: 0, origin: window.location.origin },
+      playerVars: { autoplay: 0, controls: 1, playsinline: 1, rel: 0, origin: window.location.origin },
       events: {
         onReady: () => {
           ytReady = true;
@@ -307,6 +307,8 @@
     if (pill) pill.classList.toggle("hidden", !isMinimized);
 
     const tr = tracks[currentIdx] || tracks[0];
+    const ytWrap = document.getElementById("playlist-yt-wrap");
+    if (ytWrap) ytWrap.classList.toggle("hidden", tr.source_type !== "youtube");
     const pl = getPlaylistById(playingPlaylistId || tr.playlist_id);
     const titleEl = document.getElementById("pl-track-title");
     const artistEl = document.getElementById("pl-track-artist");

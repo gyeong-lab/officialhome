@@ -1275,8 +1275,6 @@
     </div>
   </div>
 
-  <div id="playlist-yt-host" style="position:fixed; right:0; bottom:0; width:1px; height:1px; pointer-events:none; opacity:0.01; z-index:-1"></div>
-
   <div id="playlist-drawer" class="playlist-drawer hidden">
     <div class="row-between mb-8">
       <strong id="pl-drawer-title">🎵 공홈 플레이리스트</strong>
@@ -1286,6 +1284,9 @@
   </div>
 
   <div id="playlist-mini-bar" class="playlist-mini-bar hidden">
+    <div id="playlist-yt-wrap" class="hidden" style="width:100%; height:155px; border-radius:10px; overflow:hidden; background:#0f172a">
+      <div id="playlist-yt-host"></div>
+    </div>
     <div class="pl-left">
       <button type="button" class="pl-play-btn" id="pl-play-btn" title="재생/일시정지">▶</button>
       <div class="pl-meta">
@@ -1324,7 +1325,7 @@
   <script src="/static/memory.js?v=20261127a"></script>
   <script src="/static/streamer.js?v=20261213m"></script>
   <script src="/static/duckrace.js?v=20261213b"></script>
-  <script src="/static/playlist.js?v=20261213f"></script>
+  <script src="/static/playlist.js?v=20261213g"></script>
   <script src="/static/app.js?v=20261213g"></script>
 </body>
 </html>
