@@ -280,6 +280,15 @@
     openModal("✨ 프로필 뱃지", wrap);
   }
 
+  function applyTheme(dark) {
+    document.body.classList.toggle("dark-mode", !!dark);
+    try { localStorage.setItem("chaeon_theme", dark ? "dark" : "light"); } catch (_) {}
+  }
+
+  function isDarkTheme() {
+    return document.body.classList.contains("dark-mode");
+  }
+
   function renderAuthArea() {
     const area = document.getElementById("auth-area");
     const adminBtn = document.getElementById("nav-admin-btn");
@@ -375,6 +384,26 @@
             },
           },
           [el("span", { textContent: "🔔" }), el("span", { textContent: "푸시 알림 설정" })]
+        ),
+        el(
+          "button",
+          {
+            type: "button",
+            className: "hp-item",
+            onClick: (e) => {
+              const nextDark = !isDarkTheme();
+              applyTheme(nextDark);
+              const labelSpan = e.currentTarget.querySelectorAll("span")[1];
+              const iconSpan = e.currentTarget.querySelectorAll("span")[0];
+              if (iconSpan) iconSpan.textContent = nextDark ? "☀️" : "🌙";
+              if (labelSpan) labelSpan.textContent = nextDark ? "라이트 모드" : "다크 모드";
+              showToast(nextDark ? "🌙 다크 모드가 켜졌습니다." : "☀️ 라이트 모드가 켜졌습니다.");
+            },
+          },
+          [
+            el("span", { textContent: isDarkTheme() ? "☀️" : "🌙" }),
+            el("span", { textContent: isDarkTheme() ? "라이트 모드" : "다크 모드" }),
+          ]
         ),
         el("div", { className: "hp-divider" }),
         el(
@@ -5057,6 +5086,9 @@
   }
 
   async function init() {
+    try {
+      if (localStorage.getItem("chaeon_theme") === "dark") applyTheme(true);
+    } catch (_) {}
     initInstallBanner();
     getServiceWorkerReg();
     initHeaderTools();
