@@ -307,10 +307,10 @@
   }
 
   function calcTier(g) {
-    if ((g.grandAwards || 0) > 0 || (g.viewers >= 4000 && g.balloons >= 8000000)) return "🏆 SOOP 대상";
-    if (g.viewers >= 2500 || g.balloons >= 5000000) return "🌟 SOOP 대상 후보";
-    if (g.partnerStreamer || g.viewers >= 1800 || g.balloons >= 3500000) return "✨ 파트너 스트리머";
-    if (g.bestStreamer || g.viewers >= 900 || g.balloons >= 1800000) return "💎 베스트 스트리머";
+    if ((g.grandAwards || 0) > 0) return "🏆 SOOP 대상";
+    if (g.year >= 5 && (g.viewers >= 3500 || g.balloons >= 8000000)) return "🌟 SOOP 대상 후보";
+    if (g.partnerStreamer || (g.year >= 5 && g.viewers >= 2500)) return "✨ 파트너 스트리머";
+    if (g.bestStreamer || (g.year >= 4 && g.viewers >= 1200)) return "💎 베스트 스트리머";
     if (g.crew && g.crew !== "개인 방송") return `🏢 ${g.crew}`;
     if (g.viewers >= 120 || g.balloons >= 120000) return "🌱 루키 스트리머";
     return "📦 방구석 하꼬";
@@ -414,6 +414,7 @@
         balloons: 0,
         money: 0,
         awards: 0,
+        grandAwards: 0,
       },
       turnBalloons: 0,
       turnBadges: [],
@@ -582,7 +583,7 @@
 
     if (game.half === 2) {
       const calYear = new Date().getFullYear() + game.year - 1;
-      if (game.year <= 2 && !game.rookieAward && (game.viewers >= 100 || game.balloons >= 250000)) {
+      if (game.year <= 3 && !game.rookieAward && (game.viewers >= 100 || game.balloons >= 250000)) {
         game.rookieAward = true;
         game.awards += 1;
         game.balloons += 150000;
@@ -592,7 +593,7 @@
         game.turnBadges.push("🌱 신인상");
         pushChatReaction("award");
       }
-      if (game.year >= 3 && !game.bestStreamer && (game.viewers >= 900 || game.balloons >= 2000000)) {
+      if (game.year >= 4 && !game.bestStreamer && (game.viewers >= 1200 || game.balloons >= 2500000)) {
         game.bestStreamer = true;
         game.awards += 1;
         game.balloons += 250000;
@@ -602,7 +603,7 @@
         game.turnBadges.push("💎 베스트 스트리머");
         pushChatReaction("award");
       }
-      if (game.year >= 4 && !game.partnerStreamer && (game.viewers >= 2200 || game.balloons >= 5000000)) {
+      if (game.year >= 5 && !game.partnerStreamer && (game.viewers >= 2500 || game.balloons >= 6000000)) {
         game.partnerStreamer = true;
         game.awards += 1;
         game.balloons += 400000;
@@ -612,9 +613,9 @@
         game.turnBadges.push("✨ 파트너 스트리머");
         pushChatReaction("award");
       }
-      if (game.year >= 5 && calcOvr(game) >= 75 && game.viewers >= 3500 && game.balloons >= 8000000) {
+      if (game.year >= 6 && calcOvr(game) >= 82 && game.viewers >= 4500 && game.balloons >= 12000000) {
         const scoreNow = calcScore(game);
-        if (scoreNow >= 32000 && Math.random() < 0.25) {
+        if (scoreNow >= 38000 && Math.random() < 0.20) {
           game.awards += 1;
           game.grandAwards += 1;
           game.balloons += 500000;
@@ -750,6 +751,8 @@
         charmDelta: game.charm - snap.charm,
         gameSkillDelta: game.gameSkill - snap.gameSkill,
         awardsGained: game.awards - snap.awards,
+        grandAwardsGained: (game.grandAwards || 0) - (snap.grandAwards || 0),
+        yearAwardsText: game.turnBadges.join(", "),
         crewRank: yearCrewRank,
       };
 
@@ -767,6 +770,7 @@
         balloons: game.balloons,
         money: game.money,
         awards: game.awards,
+        grandAwards: game.grandAwards || 0,
       };
     }
 
@@ -1281,7 +1285,7 @@
       const statTotal = game.dance + game.talk + game.charm + game.gameSkill;
 
       const trophyIcons = [
-        ...Array(game.awards).fill("🏆"),
+        ...Array(game.grandAwards || 0).fill("🏆"),
         ...Array(game.queenCount || 0).fill("👑"),
         ...(game.rookieAward ? ["🌱"] : []),
         ...(game.bestStreamer ? ["💎"] : []),
@@ -1460,15 +1464,17 @@
       const s = game.seasonSummary;
       const calYr = new Date().getFullYear() + s.year - 1;
       const reviewMsg =
-        s.awardsGained > 0
-          ? "대상 수상! 플랫폼을 지배한 레전드 시즌"
-          : s.crewRank === "👑 여왕"
-            ? "크루 직급전 여왕 등극! 압도적 존재감의 시즌"
-            : s.ovrDelta >= 4
-              ? "가파른 성장세! 차세대 간판 여캠으로 도약한 시즌"
-              : s.seasonBalloons >= 500000
-                ? "탄탄한 팬덤과 수익을 입증한 알찬 시즌"
-                : "경험치를 쌓으며 다음 도약을 준비한 시즌";
+        s.grandAwardsGained > 0
+          ? "🏆 대상 수상! 플랫폼을 지배한 레전드 시즌"
+          : s.awardsGained > 0
+            ? `🎉 ${s.yearAwardsText || "시상식 수상"}! 빛나는 성장을 이룬 시즌`
+            : s.crewRank === "👑 여왕"
+              ? "크루 직급전 여왕 등극! 압도적 존재감의 시즌"
+              : s.ovrDelta >= 4
+                ? "가파른 성장세! 차세대 간판 여캠으로 도약한 시즌"
+                : s.seasonBalloons >= 500000
+                  ? "탄탄한 팬덤과 수익을 입증한 알찬 시즌"
+                  : "경험치를 쌓으며 다음 도약을 준비한 시즌";
 
       const sumCard = document.createElement("div");
       sumCard.className = "sk-res-wrap";
@@ -1492,7 +1498,7 @@
 
         <div class="sk-tile-grid-4">
           <div class="sk-stat-tile"><div class="sk-stat-tile-lbl">크루 직급</div><div class="sk-stat-tile-val">${s.crewRank || "-"}</div></div>
-          <div class="sk-stat-tile"><div class="sk-stat-tile-lbl">올해 수상</div><div class="sk-stat-tile-val">${s.awardsGained > 0 ? `🏆 ${s.awardsGained}회` : "-"}</div></div>
+          <div class="sk-stat-tile"><div class="sk-stat-tile-lbl">올해 수상</div><div class="sk-stat-tile-val">${s.yearAwardsText || (s.awardsGained > 0 ? `🎉 ${s.awardsGained}회` : "-")}</div></div>
           <div class="sk-stat-tile"><div class="sk-stat-tile-lbl">커리어 점수</div><div class="sk-stat-tile-val">${score.toLocaleString()}</div></div>
           <div class="sk-stat-tile"><div class="sk-stat-tile-lbl">누적 별풍선</div><div class="sk-stat-tile-val">${game.balloons.toLocaleString()}</div></div>
         </div>
@@ -1533,7 +1539,7 @@
             <div class="sk-detail-cell"><span class="sk-detail-k">보유 자금</span><span class="sk-detail-v">${formatWon(game.money)}</span></div>
             <div class="sk-detail-cell"><span class="sk-detail-k">방송 시즌</span><span class="sk-detail-v">${game.turnsPlayed}턴</span></div>
             <div class="sk-detail-cell"><span class="sk-detail-k">크루 여왕</span><span class="sk-detail-v">${game.queenCount}회</span></div>
-            <div class="sk-detail-cell"><span class="sk-detail-k">SOOP 대상</span><span class="sk-detail-v">${game.awards}회</span></div>
+            <div class="sk-detail-cell"><span class="sk-detail-k">SOOP 대상</span><span class="sk-detail-v">${game.grandAwards || 0}회</span></div>
             <div class="sk-detail-cell"><span class="sk-detail-k">비주얼 시술</span><span class="sk-detail-v">${game.upgradeCount}회</span></div>
             <div class="sk-detail-cell"><span class="sk-detail-k">보유 아이템</span><span class="sk-detail-v">${game.ownedItems.length}개</span></div>
           </div>
@@ -1906,7 +1912,7 @@
           <div class="sk-detail-cell"><span class="sk-detail-k">최고 OVR</span><span class="sk-detail-v">${game.peakOvr} (${game.peakOvrYear})</span></div>
           <div class="sk-detail-cell"><span class="sk-detail-k">커리어 점수</span><span class="sk-detail-v">${score.toLocaleString()}점</span></div>
           <div class="sk-detail-cell"><span class="sk-detail-k">누적 별풍선</span><span class="sk-detail-v">${game.balloons.toLocaleString()}</span></div>
-          <div class="sk-detail-cell"><span class="sk-detail-k">SOOP 대상</span><span class="sk-detail-v">${game.awards}회</span></div>
+          <div class="sk-detail-cell"><span class="sk-detail-k">SOOP 대상</span><span class="sk-detail-v">${game.grandAwards || 0}회</span></div>
           <div class="sk-detail-cell"><span class="sk-detail-k">크루 여왕</span><span class="sk-detail-v">${game.queenCount}회</span></div>
           <div class="sk-detail-cell"><span class="sk-detail-k">비주얼 시술</span><span class="sk-detail-v">${game.upgradeCount}회</span></div>
           <div class="sk-detail-cell"><span class="sk-detail-k">보유 아이템</span><span class="sk-detail-v">${game.ownedItems.length}개</span></div>
