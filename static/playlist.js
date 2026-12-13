@@ -12,7 +12,8 @@
   let isPlaying = false;
   let isShuffle = false;
   let repeatMode = "all"; // "all" | "one"
-  let isMinimized = false;
+  let isMinimized = true;
+  let isExpanded = false;
   let drawerOpen = false;
   let volume = 0.7;
 
@@ -299,7 +300,10 @@
       if (pill) pill.classList.add("hidden");
       return;
     }
-    if (bar) bar.classList.toggle("hidden", isMinimized);
+    if (bar) {
+      bar.classList.toggle("hidden", isMinimized);
+      bar.classList.toggle("expanded", isExpanded);
+    }
     if (pill) pill.classList.toggle("hidden", !isMinimized);
 
     const tr = tracks[currentIdx] || tracks[0];
@@ -546,6 +550,7 @@
     const shufBtn = document.getElementById("pl-shuffle-btn");
     const repBtn = document.getElementById("pl-repeat-btn");
     const listBtn = document.getElementById("pl-list-btn");
+    const expandBtn = document.getElementById("pl-expand-btn");
     const minBtn = document.getElementById("pl-min-btn");
     const floatPill = document.getElementById("playlist-float-pill");
     const progress = document.getElementById("pl-progress");
@@ -575,6 +580,14 @@
         drawerOpen = !drawerOpen;
         const dr = document.getElementById("playlist-drawer");
         if (dr) dr.classList.toggle("hidden", !drawerOpen);
+      });
+    }
+    if (expandBtn) {
+      expandBtn.addEventListener("click", () => {
+        isExpanded = !isExpanded;
+        expandBtn.textContent = isExpanded ? "⤡" : "⤢";
+        expandBtn.title = isExpanded ? "작게 보기" : "크게 보기";
+        updateTrackUI();
       });
     }
     if (minBtn) {
