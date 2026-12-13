@@ -2803,6 +2803,12 @@ html, body {
   border-color: #ec4899;
   color: #be185d;
 }
+.pl-repeat-pill.active {
+  background: #fce7f3;
+  border-color: #ec4899;
+  color: #be185d;
+  font-weight: 800;
+}
 .pl-play-btn {
   border: none;
   background: linear-gradient(135deg, #ec4899, #f43f5e);

@@ -190,6 +190,13 @@
     const tr = tracks[currentIdx];
     if (!tr || tr.source_type !== "youtube") return;
     if (repeatMode === "one") {
+      if (ytPlayer && ytReady && typeof ytPlayer.seekTo === "function") {
+        try {
+          ytPlayer.seekTo(0, true);
+          ytPlayer.playVideo();
+          return;
+        } catch (_) {}
+      }
       playTrackAt(currentIdx);
     } else {
       playNext();
@@ -655,8 +662,10 @@
     if (repBtn) {
       repBtn.addEventListener("click", () => {
         repeatMode = repeatMode === "all" ? "one" : "all";
-        repBtn.textContent = repeatMode === "one" ? "🔂" : "🔁";
-        repBtn.title = repeatMode === "one" ? "한 곡 반복" : "전체 반복";
+        repBtn.textContent = repeatMode === "one" ? "🔂 한곡반복" : "🔁 전체반복";
+        repBtn.classList.toggle("active", repeatMode === "one");
+        repBtn.title = repeatMode === "one" ? "선택한 1곡만 반복 재생 중" : "플레이리스트 전체 연속 재생 중";
+        toastFn(repeatMode === "one" ? "🔂 한 곡만 반복 재생합니다." : "🔁 전체 연속 재생합니다.");
       });
     }
     if (listBtn) {
