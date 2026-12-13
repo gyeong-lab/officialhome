@@ -3962,6 +3962,8 @@
         ])
       );
     });
+      }
+    }
 
     const wrap = document.getElementById("admin-redemptions-list");
     if (wrap) {
