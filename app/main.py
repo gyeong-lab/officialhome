@@ -1793,9 +1793,11 @@ def update_post(post_id: int, body: PostCreateBody, admin: dict = Depends(requir
         raise HTTPException(status_code=400, detail="제목과 내용을 입력해 주세요.")
 
     with transaction() as conn:
-        post = conn.execute("SELECT id FROM posts WHERE id = ?", (post_id,)).fetchone()
+        post = conn.execute("SELECT id, author_id FROM posts WHERE id = ?", (post_id,)).fetchone()
         if not post:
             raise HTTPException(status_code=404, detail="게시글을 찾을 수 없습니다.")
+        if int(post["author_id"]) != int(admin["id"]):
+            raise HTTPException(status_code=403, detail="본인이 작성한 글만 수정할 수 있습니다.")
         conn.execute(
             """
             UPDATE posts
@@ -1883,9 +1885,11 @@ def update_comment(comment_id: int, body: CommentCreateBody, admin: dict = Depen
     if not content:
         raise HTTPException(status_code=400, detail="댓글 내용을 입력해 주세요.")
     with transaction() as conn:
-        row = conn.execute("SELECT id FROM comments WHERE id = ?", (comment_id,)).fetchone()
+        row = conn.execute("SELECT id, author_id FROM comments WHERE id = ?", (comment_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="댓글을 찾을 수 없습니다.")
+        if int(row["author_id"]) != int(admin["id"]):
+            raise HTTPException(status_code=403, detail="본인이 작성한 댓글만 수정할 수 있습니다.")
         conn.execute("UPDATE comments SET content = ? WHERE id = ?", (content, comment_id))
     return {"ok": True}
 

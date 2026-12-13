@@ -1118,16 +1118,18 @@
             },
           })
         );
-        rightControls.appendChild(
-          el("button", {
-            className: "btn btn-outline btn-sm",
-            textContent: "수정",
-            onClick: (e) => {
-              e.stopPropagation();
-              showEditPostModal(p);
-            },
-          })
-        );
+        if (state.user && Number(p.author_id) === Number(state.user.id)) {
+          rightControls.appendChild(
+            el("button", {
+              className: "btn btn-outline btn-sm",
+              textContent: "수정",
+              onClick: (e) => {
+                e.stopPropagation();
+                showEditPostModal(p);
+              },
+            })
+          );
+        }
         rightControls.appendChild(
           el("button", {
             className: "btn btn-danger btn-sm",
@@ -1185,7 +1187,7 @@
           el("span", { className: "post-title", textContent: p.title }),
           el("span", { className: "muted small", textContent: `[${p.comment_count || 0}]` }),
           makeLikeButton(p),
-          adminMode
+          adminMode && state.user && Number(p.author_id) === Number(state.user.id)
             ? el("button", {
                 className: "btn btn-outline btn-sm",
                 textContent: "수정",
@@ -1406,13 +1408,15 @@
             },
           })
         );
-        topActions.appendChild(
-          el("button", {
-            className: "btn btn-outline btn-sm",
-            textContent: "수정",
-            onClick: () => showEditPostModal(p),
-          })
-        );
+        if (state.user && Number(p.author_id) === Number(state.user.id)) {
+          topActions.appendChild(
+            el("button", {
+              className: "btn btn-outline btn-sm",
+              textContent: "수정",
+              onClick: () => showEditPostModal(p),
+            })
+          );
+        }
         topActions.appendChild(
           el("button", {
             className: "btn btn-danger btn-sm",
@@ -1587,27 +1591,29 @@
 
         const cActions = el("div", { className: "row-gap" }, [likeBtn, replyBtn]);
         if (adminMode) {
-          cActions.appendChild(
-            el("button", {
-              className: "btn btn-outline btn-xs",
-              textContent: "수정",
-              onClick: () => {
-                const editInput = el("input", { type: "text", required: "true", maxlength: "1000", value: c.content });
-                const editForm = el("form", { className: "form-stack" }, [
-                  el("label", {}, ["댓글 내용", editInput]),
-                  el("button", { type: "submit", className: "btn btn-pink", textContent: "수정 저장" }),
-                ]);
-                editForm.addEventListener("submit", async (e) => {
-                  e.preventDefault();
-                  await api(`/api/comments/${c.id}`, { method: "PUT", body: { content: editInput.value } });
-                  closeModal();
-                  showToast("댓글이 수정되었습니다.");
-                  openPostDetail(postId, false);
-                });
-                openModal("댓글 수정", editForm);
-              },
-            })
-          );
+          if (state.user && Number(c.author_id) === Number(state.user.id)) {
+            cActions.appendChild(
+              el("button", {
+                className: "btn btn-outline btn-xs",
+                textContent: "수정",
+                onClick: () => {
+                  const editInput = el("input", { type: "text", required: "true", maxlength: "1000", value: c.content });
+                  const editForm = el("form", { className: "form-stack" }, [
+                    el("label", {}, ["댓글 내용", editInput]),
+                    el("button", { type: "submit", className: "btn btn-pink", textContent: "수정 저장" }),
+                  ]);
+                  editForm.addEventListener("submit", async (e) => {
+                    e.preventDefault();
+                    await api(`/api/comments/${c.id}`, { method: "PUT", body: { content: editInput.value } });
+                    closeModal();
+                    showToast("댓글이 수정되었습니다.");
+                    openPostDetail(postId, false);
+                  });
+                  openModal("댓글 수정", editForm);
+                },
+              })
+            );
+          }
           cActions.appendChild(
             el("button", {
               className: "btn btn-danger btn-xs",

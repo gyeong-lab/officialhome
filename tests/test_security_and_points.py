@@ -230,7 +230,7 @@ class SecurityAndPointsTests(unittest.TestCase):
             403,
         )
 
-        # Manager (staff) CAN edit & delete all of them
+        # Manager (staff) CANNOT edit another user's post/comment, but CAN delete them
         mgr = ApiClient(self.base_url)
         s_m, d_m = mgr.request("POST", "/api/auth/login", {"username": "manager", "password": "Manager!1234"})
         self.assertEqual(s_m, 200)
@@ -238,9 +238,9 @@ class SecurityAndPointsTests(unittest.TestCase):
 
         self.assertEqual(
             mgr.request("PUT", f"/api/posts/{post_id}", {"tab": "free", "title": "매니저수정", "content": "수정됨"})[0],
-            200,
+            403,
         )
-        self.assertEqual(mgr.request("PUT", f"/api/comments/{comment_id}", {"content": "매니저댓글수정"})[0], 200)
+        self.assertEqual(mgr.request("PUT", f"/api/comments/{comment_id}", {"content": "매니저댓글수정"})[0], 403)
         self.assertEqual(mgr.request("DELETE", f"/api/comments/{comment_id}")[0], 200)
         self.assertEqual(mgr.request("DELETE", f"/api/posts/{post_id}")[0], 200)
         self.assertEqual(
