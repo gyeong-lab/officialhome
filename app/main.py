@@ -347,7 +347,8 @@ class SoopSdkMessageBody(BaseModel):
 
 
 class CommentCreateBody(BaseModel):
-    content: str = Field(min_length=1, max_length=1000)
+    content: str = Field(default="", max_length=1000)
+    image_url: str = Field(default="", max_length=400)
 
 
 class SignatureCreateBody(BaseModel):
@@ -1787,24 +1788,28 @@ def create_comment(post_id: int, body: CommentCreateBody, session: dict = Depend
         raise HTTPException(status_code=429, detail="댓글 작성 속도가 너무 빠릅니다.")
 
     content = clean_text(body.content, 1000)
-    if not content:
-        raise HTTPException(status_code=400, detail="댓글 내용을 입력해 주세요.")
+    image_url = (body.image_url or "").strip()[:400]
+    if image_url and not image_url.startswith(("/uploads/", "http://", "https://")):
+        raise HTTPException(status_code=400, detail="올바른 이미지 주소가 아닙니다.")
+    if not content and not image_url:
+        raise HTTPException(status_code=400, detail="댓글 내용이나 사진을 입력해 주세요.")
 
     with transaction() as conn:
         exists = conn.execute("SELECT id, author_id, title FROM posts WHERE id = ?", (post_id,)).fetchone()
         if not exists:
             raise HTTPException(status_code=404, detail="게시글이 존재하지 않습니다.")
-        _validate_emoticon_usage(conn, session["id"], content)
+        if content:
+            _validate_emoticon_usage(conn, session["id"], content)
         cur = conn.execute(
             """
-            INSERT INTO comments (post_id, author_id, content, created_at)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO comments (post_id, author_id, content, image_url, created_at)
+            VALUES (?, ?, ?, ?, ?)
             """,
-            (post_id, session["id"], content, utc_now_iso()),
+            (post_id, session["id"], content, image_url, utc_now_iso()),
         )
         comment_id = cur.lastrowid
         if int(exists["author_id"]) != int(session["id"]):
-            preview_txt = re.sub(r"\[\[이모티콘:\d+\]\]", "[이모티콘]", content)[:60]
+            preview_txt = re.sub(r"\[\[이모티콘:\d+\]\]", "[이모티콘]", content)[:60] if content else "[사진]"
             _create_user_notification(
                 conn,
                 int(exists["author_id"]),
@@ -1815,7 +1820,7 @@ def create_comment(post_id: int, body: CommentCreateBody, session: dict = Depend
                 post_id,
             )
     if int(exists["author_id"]) != int(session["id"]):
-        preview = re.sub(r"\[\[이모티콘:\d+\]\]", "[이모티콘]", content)[:60]
+        preview = re.sub(r"\[\[이모티콘:\d+\]\]", "[이모티콘]", content)[:60] if content else "[사진]"
         send_push_notification(
             title="💬 내 글에 새 댓글이 달렸어요!",
             body=f"{session['nickname']}: {preview}",

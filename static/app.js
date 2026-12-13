@@ -1453,7 +1453,23 @@
       }
       commentsList.forEach((c) => {
         const cBody = el("div", { style: { marginTop: "4px", fontSize: "0.95rem", lineHeight: "1.55" } });
-        renderRichPostBody(cBody, c.content, false);
+        if (c.content) renderRichPostBody(cBody, c.content, false);
+        const cImg = c.image_url
+          ? el("img", {
+              src: c.image_url,
+              alt: "댓글 이미지",
+              style: {
+                display: "block",
+                maxWidth: "260px",
+                maxHeight: "260px",
+                borderRadius: "12px",
+                marginTop: "8px",
+                objectFit: "cover",
+                cursor: "pointer",
+              },
+              onClick: () => window.open(c.image_url, "_blank", "noopener,noreferrer"),
+            })
+          : null;
 
         const cActions = el("div", { className: "row-gap" });
         if (adminMode) {
@@ -1502,6 +1518,7 @@
                   el("span", { className: "muted small", textContent: `· ${formatDate(c.created_at)}` }),
                 ]),
                 cBody,
+                cImg,
               ]),
             ]),
             cActions,
@@ -1514,11 +1531,67 @@
       commentInput.addEventListener("input", () => {
         commentCounter.textContent = `${commentInput.value.length} / 1,000`;
       });
+      let commentImageUrl = "";
+      const commentPreviewWrap = el("div", { className: "hidden", style: { marginTop: "8px", display: "flex", alignItems: "center", gap: "8px" } });
+      const commentFileInput = el("input", { type: "file", accept: "image/*", className: "hidden" });
+      const commentPhotoBtn = el("button", {
+        type: "button",
+        className: "btn btn-outline btn-xs",
+        textContent: "📷 사진",
+        onClick: () => {
+          if (!state.user) return showToast("로그인 후 사진을 첨부할 수 있습니다.");
+          commentFileInput.click();
+        },
+      });
+      commentFileInput.addEventListener("change", async () => {
+        if (!commentFileInput.files || !commentFileInput.files[0]) return;
+        try {
+          commentPhotoBtn.disabled = true;
+          commentPhotoBtn.textContent = "업로드 중...";
+          const fd = new FormData();
+          fd.append("files", commentFileInput.files[0]);
+          const up = await api("/api/uploads", { method: "POST", body: fd });
+          const first = (up.files || [])[0];
+          if (first && first.url) {
+            commentImageUrl = first.url;
+            clear(commentPreviewWrap);
+            commentPreviewWrap.classList.remove("hidden");
+            commentPreviewWrap.appendChild(
+              el("img", {
+                src: commentImageUrl,
+                alt: "미리보기",
+                style: { width: "68px", height: "68px", objectFit: "cover", borderRadius: "10px", border: "1px solid #fbcfe8" },
+              })
+            );
+            commentPreviewWrap.appendChild(
+              el("button", {
+                type: "button",
+                className: "btn btn-outline btn-xs",
+                textContent: "✕ 사진 제거",
+                onClick: () => {
+                  commentImageUrl = "";
+                  commentFileInput.value = "";
+                  clear(commentPreviewWrap);
+                  commentPreviewWrap.classList.add("hidden");
+                },
+              })
+            );
+          }
+        } catch (err) {
+          showToast(err.message || "사진 업로드에 실패했습니다.");
+        } finally {
+          commentPhotoBtn.disabled = false;
+          commentPhotoBtn.textContent = "📷 사진";
+        }
+      });
+
       const { toggleBtn: commentEmojiBtn, pickerBox: commentEmojiPicker } = buildEmoticonPicker(commentInput, 5);
       const commentForm = el("form", { className: "post-comment-box" }, [
         commentInput,
+        commentFileInput,
+        commentPreviewWrap,
         el("div", { className: "post-comment-box-foot" }, [
-          el("div", { className: "row-gap" }, [commentEmojiBtn, commentCounter]),
+          el("div", { className: "row-gap" }, [commentPhotoBtn, commentEmojiBtn, commentCounter]),
           el("button", { type: "submit", className: "btn btn-pink btn-sm", textContent: "등록" }),
         ]),
       ]);
@@ -1528,7 +1601,7 @@
         try {
           await api(`/api/posts/${postId}/comments`, {
             method: "POST",
-            body: { content: commentInput.value },
+            body: { content: commentInput.value, image_url: commentImageUrl },
           });
           openPostDetail(postId, false);
         } catch (err) {

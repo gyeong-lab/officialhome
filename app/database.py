@@ -320,6 +320,7 @@ _PG_SCHEMA_STATEMENTS = [
         post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
         author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         content TEXT NOT NULL,
+        image_url TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL
     )
     """,
@@ -654,6 +655,7 @@ def _init_pg_schema(conn: Any) -> None:
     conn.execute("ALTER TABLE streamer_careers ALTER COLUMN career_score TYPE BIGINT")
     conn.execute("ALTER TABLE streamer_careers ALTER COLUMN total_balloons TYPE BIGINT")
     conn.execute("ALTER TABLE playlist_tracks ADD COLUMN IF NOT EXISTS playlist_id INTEGER REFERENCES playlists(id) ON DELETE CASCADE")
+    conn.execute("ALTER TABLE comments ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT ''")
     conn.execute(
         """
         INSERT INTO shop_items (name, description, cost, stock, is_active)
@@ -789,6 +791,7 @@ def init_db() -> None:
                 post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
                 author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 content TEXT NOT NULL,
+                image_url TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL
             );
 
@@ -1088,6 +1091,9 @@ def init_db() -> None:
                 conn.execute("ALTER TABLE posts ADD COLUMN attachments TEXT NOT NULL DEFAULT '[]'")
             if "is_hidden" not in post_cols:
                 conn.execute("ALTER TABLE posts ADD COLUMN is_hidden INTEGER NOT NULL DEFAULT 0")
+            comment_cols = {row["name"] for row in conn.execute("PRAGMA table_info(comments)").fetchall()}
+            if "image_url" not in comment_cols:
+                conn.execute("ALTER TABLE comments ADD COLUMN image_url TEXT NOT NULL DEFAULT ''")
 
             cal_cols = {row["name"] for row in conn.execute("PRAGMA table_info(calendar_events)").fetchall()}
             if "color" not in cal_cols:
