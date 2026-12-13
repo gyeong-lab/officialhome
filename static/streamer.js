@@ -503,13 +503,32 @@
     renderStage();
   }
 
-  const CHAT_NICKS = ["체온업", "별풍선장인", "방셀대기중", "온나인팬", "새벽감성", "실버단", "도네폭격기", "클립장인", "리액션감별사", "고정닉"];
+  const CHAT_NICKS = [
+    "체온업", "별풍선장인", "방셀대기중", "온나인팬", "새벽감성", "실버단",
+    "도네폭격기", "클립장인", "리액션감별사", "고정닉", "여캠감별사", "밤샘시청자",
+    "치킨기부천사", "유동77", "팬닉단단", "별풍쏘는곰", "알고리즘유입", "오늘도출석",
+    "닉변장인", "하꼬수호단", "초코우유", "밤하늘별", "캠빨인정", "단골손님"
+  ];
+  const MANAGER_NICKS = ["매니저_서아", "총괄매니저", "매니저_민수", "채팅관리자"];
   const CHAT_BADGES = [
     { name: "열혈팬", color: "#ec4899" },
     { name: "구독자", color: "#2563eb" },
-    { name: "매니저", color: "#10b981" },
     { name: "시청자", color: "#64748b" },
   ];
+  const MANAGER_BADGE = { name: "매니저", color: "#10b981" };
+  const MANAGER_CHATS = {
+    normal: [
+      { text: "방제 및 공지 수정했습니다! 다들 매너 채팅 부탁드려요~", s: "neu" },
+      { text: "잠시 후 시그니처 타임 시작합니다! 📌", s: "neu" },
+      { text: "방셀·팬닉 문의는 쪽지로 남겨주세요~", s: "neu" },
+      { text: "도배 및 분란 조장 채팅은 제재합니다 🛡️", s: "neu" },
+    ],
+    alert: [
+      { text: "어그로·도배 채팅은 바로 블랙 처리 중입니다 🛡️", s: "neu" },
+      { text: "잠시 채팅창 얼리고 공지 정리하겠습니다! 매너 지켜주세요", s: "neu" },
+      { text: "허위사실 유포 및 뇌절 채팅 즉시 강퇴합니다 ⚠️", s: "neu" },
+    ],
+  };
 
   function pushChatReaction(kind) {
     if (!game) return;
@@ -594,7 +613,7 @@
       ],
       speech_bomb_fail: [
         { text: "아 선 넘었네;; 커뮤 지금 불타는 중 🔥", s: "neg" },
-        { text: "해명방송 각이네 ㄷㄷ 매니저 일해야겠다", s: "neg" },
+        { text: "해명방송 각이네 ㄷㄷ 채팅창 난리났다", s: "neg" },
       ],
       crew_transfer: [
         { text: "가지마~~ 나 버리고 떠나더니 꼴좋다! 거기서 개돼지 직급이나 달겠지 ㅋ", s: "neg" },
@@ -615,16 +634,33 @@
 
     const tag = `${game.year}년차 ${game.half === 1 ? "상" : "하"}`;
     const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, kind.startsWith("crew_") ? 3 : 2);
+    const usedNicks = new Set((game.chatFeed || []).slice(0, 6).map((x) => x.user));
+    const pickUniqueNick = (list) => {
+      const avail = list.filter((n) => !usedNicks.has(n));
+      const src = avail.length ? avail : list;
+      const chosen = src[Math.floor(Math.random() * src.length)];
+      usedNicks.add(chosen);
+      return chosen;
+    };
     const added = [];
     picked.forEach((raw) => {
       const txt = typeof raw === "string" ? raw : raw.text;
       const sent = (typeof raw === "object" && raw.s) || (kind.includes("fail") ? "neg" : "pos");
       const b = CHAT_BADGES[Math.floor(Math.random() * CHAT_BADGES.length)];
-      const nick = CHAT_NICKS[Math.floor(Math.random() * CHAT_NICKS.length)];
+      const nick = pickUniqueNick(CHAT_NICKS);
       const item = { badge: b.name, badgeColor: b.color, user: nick, text: txt, tag, sentiment: sent };
       game.chatFeed.unshift(item);
       added.push(item);
     });
+    if (Math.random() < 0.35) {
+      const isAlert = kind.includes("fail") || kind === "crew_leave" || kind === "protest";
+      const mgrPool = isAlert ? MANAGER_CHATS.alert : MANAGER_CHATS.normal;
+      const mgrMsg = mgrPool[Math.floor(Math.random() * mgrPool.length)];
+      const mgrNick = pickUniqueNick(MANAGER_NICKS);
+      const mgrItem = { badge: MANAGER_BADGE.name, badgeColor: MANAGER_BADGE.color, user: mgrNick, text: mgrMsg.text, tag, sentiment: mgrMsg.s };
+      game.chatFeed.unshift(mgrItem);
+      added.push(mgrItem);
+    }
     if (game.chatFeed.length > 40) game.chatFeed.length = 40;
     return added;
   }
