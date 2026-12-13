@@ -23,6 +23,8 @@
   let ytApiLoading = false;
   let ytPendingVideoId = null;
   let ytTimer = null;
+  let ytMsgBound = false;
+  let ytLastEndedAt = 0;
   let bound = false;
 
   function formatTime(sec) {
@@ -181,6 +183,87 @@
     ytReady = false;
   }
 
+  function handleYtEnded() {
+    const now = Date.now();
+    if (now - ytLastEndedAt < 1200) return;
+    ytLastEndedAt = now;
+    const tr = tracks[currentIdx];
+    if (!tr || tr.source_type !== "youtube") return;
+    if (repeatMode === "one") {
+      playTrackAt(currentIdx);
+    } else {
+      playNext();
+    }
+  }
+
+  function bindYoutubeMessageListener() {
+    if (ytMsgBound) return;
+    ytMsgBound = true;
+    window.addEventListener("message", (ev) => {
+      if (!ev.origin || (!ev.origin.includes("youtube.com") && !ev.origin.includes("youtube-nocookie.com"))) return;
+      const tr = tracks[currentIdx];
+      if (!tr || tr.source_type !== "youtube") return;
+      let data = ev.data;
+      if (typeof data === "string") {
+        try { data = JSON.parse(data); } catch (_) { return; }
+      }
+      if (!data || typeof data !== "object") return;
+      if (data.event === "onStateChange" && data.info === 0) {
+        handleYtEnded();
+      } else if (data.event === "infoDelivery" && data.info) {
+        if (typeof data.info.currentTime === "number" && typeof data.info.duration === "number") {
+          updateProgressUI(data.info.currentTime, data.info.duration);
+        }
+        if (data.info.playerState === 0) {
+          handleYtEnded();
+        } else if (data.info.playerState === 1) {
+          isPlaying = true;
+          updatePlayBtnUI();
+        } else if (data.info.playerState === 2) {
+          isPlaying = false;
+          updatePlayBtnUI();
+        }
+      }
+    });
+  }
+
+  function attachYtIframeEvents(iframeEl) {
+    bindYoutubeMessageListener();
+    const registerListening = () => {
+      try {
+        if (iframeEl && iframeEl.contentWindow) {
+          iframeEl.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*");
+          iframeEl.contentWindow.postMessage(JSON.stringify({ event: "command", func: "addEventListener", args: ["onStateChange"] }), "*");
+        }
+      } catch (_) {}
+    };
+    iframeEl.addEventListener("load", () => {
+      registerListening();
+      setTimeout(registerListening, 600);
+    });
+    if (window.YT && window.YT.Player) {
+      try {
+        ytPlayer = new window.YT.Player(iframeEl, {
+          events: {
+            onReady: () => {
+              ytReady = true;
+              if (typeof ytPlayer.setVolume === "function") ytPlayer.setVolume(Math.round(volume * 100));
+            },
+            onStateChange: (e) => {
+              if (e.data === 0) handleYtEnded();
+              else if (e.data === 1) { isPlaying = true; updatePlayBtnUI(); }
+              else if (e.data === 2) { isPlaying = false; updatePlayBtnUI(); }
+            },
+            onError: () => {
+              toastFn("이 유튜브 영상은 외부 재생이 제한되어 있습니다. 다음 곡으로 넘어갑니다.");
+              if (tracks.length > 1) playNext();
+            },
+          },
+        });
+      } catch (_) {}
+    }
+  }
+
   function playFromPlaylist(pid, idx = 0) {
     const list = tracksForPlaylist(pid);
     if (!list.length) {
@@ -206,7 +289,9 @@
       const extLink = document.getElementById("pl-yt-ext-link");
       if (extLink) extLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(tr.youtube_id)}`;
       if (ytHost) {
-        ytHost.innerHTML = `<iframe width="100%" height="165" src="https://www.youtube.com/embed/${encodeURIComponent(tr.youtube_id)}?autoplay=1&rel=0&playsinline=1" title="${tr.title || "YouTube"}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="display:block"></iframe>`;
+        ytHost.innerHTML = `<iframe id="pl-yt-iframe" width="100%" height="165" src="https://www.youtube.com/embed/${encodeURIComponent(tr.youtube_id)}?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}" title="${tr.title || "YouTube"}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen style="display:block"></iframe>`;
+        const iframeEl = document.getElementById("pl-yt-iframe");
+        if (iframeEl) attachYtIframeEvents(iframeEl);
       }
       isPlaying = true;
       updatePlayBtnUI();
