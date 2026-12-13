@@ -317,6 +317,10 @@ class PlaylistTrackCreateBody(BaseModel):
     youtube_url: str = Field(default="", max_length=400)
 
 
+class PlaylistMetaBody(BaseModel):
+    title: str = Field(min_length=1, max_length=60)
+
+
 class SoopSdkTokenBody(BaseModel):
     code: str = Field(default="", max_length=200)
     certification_number: str = Field(default="", max_length=20)
@@ -4966,9 +4970,30 @@ def get_playlist_tracks():
             ORDER BY sort_order ASC, id ASC
             """
         ).fetchall()
-        return {"tracks": [dict(r) for r in rows]}
+        title_row = conn.execute(
+            "SELECT value FROM site_settings WHERE key = 'playlist_title'"
+        ).fetchone()
+        pl_title = title_row["value"] if title_row and title_row["value"] else "🎵 체온 공홈 플레이리스트"
+        return {"tracks": [dict(r) for r in rows], "playlist_title": pl_title}
     finally:
         conn.close()
+
+
+@app.post("/api/admin/playlist/meta")
+def update_playlist_meta(body: PlaylistMetaBody, staff: dict = Depends(require_admin)):
+    title = clean_text(body.title, 60)
+    if not title:
+        raise HTTPException(status_code=400, detail="플레이리스트 제목을 입력해 주세요.")
+    with transaction() as conn:
+        conn.execute(
+            """
+            INSERT INTO site_settings (key, value, updated_at)
+            VALUES ('playlist_title', ?, ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+            """,
+            (title, utc_now_iso()),
+        )
+    return {"ok": True, "playlist_title": title}
 
 
 @app.post("/api/admin/playlist/upload")

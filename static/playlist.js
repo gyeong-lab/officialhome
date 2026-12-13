@@ -2,6 +2,8 @@
   let apiFn = null;
   let toastFn = (m) => console.log(m);
   let tracks = [];
+  let playlistTitle = "🎵 체온 공홈 플레이리스트";
+  let isAdminUser = false;
   let currentIdx = 0;
   let isPlaying = false;
   let isShuffle = false;
@@ -300,11 +302,20 @@
   }
 
   function renderAdminPlaylist() {
-    const wrap = document.getElementById("adm-playlist-list");
+    const pageTitle = document.getElementById("pl-page-title");
+    const drawerTitle = document.getElementById("pl-drawer-title");
+    const metaIn = document.getElementById("pl-meta-title-input");
+    const countBadge = document.getElementById("pl-page-count");
+    if (pageTitle) pageTitle.textContent = playlistTitle;
+    if (drawerTitle) drawerTitle.textContent = playlistTitle;
+    if (metaIn && document.activeElement !== metaIn) metaIn.value = playlistTitle;
+    if (countBadge) countBadge.textContent = `총 ${tracks.length}곡`;
+
+    const wrap = document.getElementById("pl-page-list");
     if (!wrap) return;
     wrap.innerHTML = "";
     if (!tracks.length) {
-      wrap.innerHTML = `<p class="muted small">아직 등록된 곡이 없습니다. 위에서 음원 파일이나 유튜브 링크를 추가해 주세요!</p>`;
+      wrap.innerHTML = `<p class="muted small">아직 등록된 곡이 없습니다.${isAdminUser ? " 위에서 음원 파일이나 유튜브 링크를 추가해 주세요!" : ""}</p>`;
       return;
     }
     tracks.forEach((tr, idx) => {
@@ -320,22 +331,25 @@
         </div>
         <div style="display:flex; gap:6px; flex-shrink:0">
           <button type="button" class="btn btn-outline btn-xs adm-pl-play">▶ 재생</button>
-          <button type="button" class="btn btn-danger btn-xs adm-pl-del">삭제</button>
+          ${isAdminUser ? '<button type="button" class="btn btn-danger btn-xs adm-pl-del">삭제</button>' : ""}
         </div>
       `;
       row.querySelector(".adm-pl-t").textContent = tr.title;
       row.querySelector(".adm-pl-a").textContent = tr.artist || "체온";
       row.querySelector(".adm-pl-play").addEventListener("click", () => playTrackAt(idx));
-      row.querySelector(".adm-pl-del").addEventListener("click", async () => {
-        if (!apiFn) return;
-        try {
-          await apiFn(`/api/admin/playlist/${tr.id}`, { method: "DELETE" });
-          toastFn("곡이 삭제되었습니다.");
-          await refresh();
-        } catch (err) {
-          toastFn(err.message || "삭제에 실패했습니다.");
-        }
-      });
+      const delBtn = row.querySelector(".adm-pl-del");
+      if (delBtn) {
+        delBtn.addEventListener("click", async () => {
+          if (!apiFn) return;
+          try {
+            await apiFn(`/api/admin/playlist/${tr.id}`, { method: "DELETE" });
+            toastFn("곡이 삭제되었습니다.");
+            await refresh();
+          } catch (err) {
+            toastFn(err.message || "삭제에 실패했습니다.");
+          }
+        });
+      }
       wrap.appendChild(row);
     });
   }
@@ -345,10 +359,16 @@
     try {
       const data = await apiFn("/api/playlist");
       tracks = data.tracks || [];
+      if (data.playlist_title) playlistTitle = data.playlist_title;
       if (currentIdx >= tracks.length) currentIdx = 0;
       updateTrackUI();
       renderAdminPlaylist();
     } catch (_) {}
+  }
+
+  function setAdmin(flag) {
+    isAdminUser = !!flag;
+    renderAdminPlaylist();
   }
 
   function bindEvents() {
@@ -424,6 +444,29 @@
         if (audioEl) audioEl.volume = volume;
         if (ytPlayer && ytReady && typeof ytPlayer.setVolume === "function") {
           ytPlayer.setVolume(Math.round(volume * 100));
+        }
+      });
+    }
+
+    // Admin Playlist Title Form
+    const metaForm = document.getElementById("pl-meta-form");
+    if (metaForm) {
+      metaForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const title = (document.getElementById("pl-meta-title-input").value || "").trim();
+        if (!title) {
+          toastFn("플레이리스트 제목을 입력해 주세요.");
+          return;
+        }
+        try {
+          await apiFn("/api/admin/playlist/meta", {
+            method: "POST",
+            body: { title },
+          });
+          toastFn("플레이리스트 제목이 저장되었습니다!");
+          await refresh();
+        } catch (err) {
+          toastFn(err.message || "제목 저장에 실패했습니다.");
         }
       });
     }
@@ -504,5 +547,5 @@
     await refresh();
   }
 
-  window.ChaeonPlaylist = { init, refresh };
+  window.ChaeonPlaylist = { init, refresh, setAdmin };
 })();
