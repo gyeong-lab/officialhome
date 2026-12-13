@@ -897,14 +897,20 @@
       // Year completed -> apply aging curve if age >= 28, check auto-retire, build Season Summary
       if (game.age >= 28) {
         const decay =
-          game.age >= 39 ? 7 : game.age >= 35 ? 5 : game.age >= 31 ? 3 : 2;
-        game.dance = clamp(game.dance - (decay + Math.round(Math.random())), 20, 120);
-        game.talk = clamp(game.talk - Math.max(1, decay - 1 + Math.round(Math.random())), 20, 120);
-        game.charm = clamp(game.charm - (decay + Math.round(Math.random())), 20, 120);
-        game.gameSkill = clamp(game.gameSkill - (decay + Math.round(Math.random())), 20, 120);
+          game.age >= 39 ? 18 : game.age >= 37 ? 13 : game.age >= 35 ? 9 : game.age >= 31 ? 3 : 2;
+        const randExtra = () => Math.floor(Math.random() * (game.age >= 35 ? 3 : 2));
+        game.dance = clamp(game.dance - (decay + randExtra()), 20, 120);
+        game.talk = clamp(game.talk - Math.max(1, (game.age >= 35 ? Math.round(decay * 0.8) : decay - 1) + randExtra()), 20, 120);
+        game.charm = clamp(game.charm - (decay + randExtra()), 20, 120);
+        game.gameSkill = clamp(game.gameSkill - (decay + randExtra()), 20, 120);
         if (game.age >= 32) {
-          const viewerKeep = Math.max(0.72, 0.96 - (game.age - 31) * 0.02);
+          const viewerKeep = game.age >= 35
+            ? Math.max(0.55, 0.86 - (game.age - 34) * 0.06)
+            : Math.max(0.72, 0.96 - (game.age - 31) * 0.02);
           game.viewers = Math.max(20, Math.round(game.viewers * viewerKeep));
+        }
+        if (game.age >= 35) {
+          addLog(`⏳ ${game.age}세 에이징 커브로 능력치가 크게 하락했습니다! (연간 -${decay}~${decay + 2})`);
         }
       }
 
