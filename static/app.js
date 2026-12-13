@@ -287,6 +287,7 @@
     clear(area);
 
     if (state.user) {
+      refreshHeaderNotifications();
       const lv = Number(state.user.profile_level || 0);
       const markEl = createProfileMark(lv);
       const chipChildren = [];
@@ -362,6 +363,7 @@
     const soopEl = document.getElementById("home-soop-status");
     const shopPtsEl = document.getElementById("shop-my-points");
     if (state.user) {
+      refreshHeaderNotifications();
       ptsEl.textContent = `${state.user.points.toLocaleString()} P`;
       shopPtsEl.textContent = `보유: ${state.user.points.toLocaleString()} P`;
       soopEl.textContent = state.user.soop_verified
@@ -4677,6 +4679,7 @@
   async function init() {
     initInstallBanner();
     getServiceWorkerReg();
+    initHeaderTools();
     const pushBtn = document.getElementById("open-push-btn");
     if (pushBtn) pushBtn.addEventListener("click", openPushSettingsModal);
     bindEvents();
@@ -4684,8 +4687,288 @@
       syncFromLocation();
     });
     await refreshMe();
+    await refreshHeaderNotifications();
     await loadEmoticons();
     await syncFromLocation();
+  }
+
+  let headerSearchTimer = null;
+
+  function closeHeaderDropdowns(exceptId = "") {
+    ["header-search-dropdown", "header-menu-dropdown", "header-noti-dropdown"].forEach((id) => {
+      if (id === exceptId) return;
+      const node = document.getElementById(id);
+      if (node) node.classList.add("hidden");
+    });
+  }
+
+  async function runHeaderSearch(rawQuery) {
+    const dd = document.getElementById("header-search-dropdown");
+    if (!dd) return;
+    const q = (rawQuery || "").trim();
+    if (!q) {
+      dd.classList.add("hidden");
+      dd.innerHTML = "";
+      return;
+    }
+    try {
+      const data = await api(`/api/search?q=${encodeURIComponent(q)}`);
+      const sigs = data.signatures || [];
+      const members = data.members || [];
+      const posts = data.posts || [];
+      clear(dd);
+
+      if (!sigs.length && !members.length && !posts.length) {
+        dd.appendChild(el("p", { className: "muted small", textContent: `'${q}' 검색 결과가 없습니다.` }));
+        dd.classList.remove("hidden");
+        return;
+      }
+
+      if (sigs.length) {
+        const grp = el("div", { className: "hd-search-group" }, [
+          el("div", { className: "hd-section-title", textContent: `💃 시그니처 (${sigs.length})` }),
+        ]);
+        sigs.forEach((s) => {
+          const row = el(
+            "button",
+            {
+              type: "button",
+              className: "hd-search-row",
+              onClick: async () => {
+                closeHeaderDropdowns();
+                await switchPage("signatures");
+                const sigIn = document.getElementById("sig-search-input");
+                if (sigIn) {
+                  sigIn.value = String(s.sig_number);
+                  sigIn.dispatchEvent(new Event("input", { bubbles: true }));
+                }
+              },
+            },
+            [
+              el("strong", { textContent: `${s.sig_number}개 · ${s.title}` }),
+              el("span", { className: "muted small", textContent: "이동 →" }),
+            ]
+          );
+          grp.appendChild(row);
+        });
+        dd.appendChild(grp);
+      }
+
+      if (members.length) {
+        const grp = el("div", { className: "hd-search-group" }, [
+          el("div", { className: "hd-section-title", textContent: `👤 멤버 · 회원 (${members.length})` }),
+        ]);
+        members.forEach((m) => {
+          const row = el(
+            "button",
+            {
+              type: "button",
+              className: "hd-search-row",
+              onClick: async () => {
+                closeHeaderDropdowns();
+                await switchPage("gift");
+                const recIn = document.getElementById("gift-recipient");
+                if (recIn) recIn.value = m.nickname;
+              },
+            },
+            [
+              el("strong", { textContent: `${m.nickname}${m.soop_id ? ` (${m.soop_id})` : ""}` }),
+              el("span", { className: "muted small", textContent: "선물하기 →" }),
+            ]
+          );
+          grp.appendChild(row);
+        });
+        dd.appendChild(grp);
+      }
+
+      if (posts.length) {
+        const grp = el("div", { className: "hd-search-group" }, [
+          el("div", { className: "hd-section-title", textContent: `📝 게시글 (${posts.length})` }),
+        ]);
+        posts.forEach((p) => {
+          const row = el(
+            "button",
+            {
+              type: "button",
+              className: "hd-search-row",
+              onClick: async () => {
+                closeHeaderDropdowns();
+                await switchPage(p.category === "notice" ? "notice" : "board");
+                await openPostDetail(p.id);
+              },
+            },
+            [
+              el("strong", { textContent: p.title }),
+              el("span", { className: "muted small", textContent: p.author_nickname }),
+            ]
+          );
+          grp.appendChild(row);
+        });
+        dd.appendChild(grp);
+      }
+
+      dd.classList.remove("hidden");
+    } catch (_) {}
+  }
+
+  async function refreshHeaderNotifications() {
+    const badge = document.getElementById("header-noti-badge");
+    const dd = document.getElementById("header-noti-dropdown");
+    if (!state.user) {
+      if (badge) badge.classList.add("hidden");
+      if (dd && !dd.classList.contains("hidden")) {
+        clear(dd);
+        dd.appendChild(el("p", { className: "muted small", textContent: "로그인하면 댓글·좋아요·선물 알림을 확인할 수 있습니다." }));
+      }
+      return;
+    }
+    try {
+      const data = await api("/api/notifications");
+      const unread = Number(data.unread_count || 0);
+      if (badge) {
+        badge.textContent = unread > 99 ? "99+" : String(unread);
+        badge.classList.toggle("hidden", unread <= 0);
+      }
+      if (dd) {
+        clear(dd);
+        const head = el("div", { className: "row-between mb-8" }, [
+          el("strong", { textContent: `🔔 내 알림 (${unread}건 안 읽음)` }),
+          el("div", { style: { display: "flex", gap: "6px" } }, [
+            unread > 0
+              ? el("button", {
+                  type: "button",
+                  className: "btn btn-outline btn-xs",
+                  textContent: "모두 읽음",
+                  onClick: async () => {
+                    await api("/api/notifications/read", { method: "POST" });
+                    await refreshHeaderNotifications();
+                  },
+                })
+              : null,
+            el("button", {
+              type: "button",
+              className: "btn btn-outline btn-xs",
+              textContent: "푸시 설정",
+              onClick: () => {
+                closeHeaderDropdowns();
+                openPushSettingsModal();
+              },
+            }),
+          ]),
+        ]);
+        dd.appendChild(head);
+
+        const list = data.notifications || [];
+        if (!list.length) {
+          dd.appendChild(el("p", { className: "muted small", textContent: "새로운 댓글, 좋아요, 선물 알림이 아직 없습니다." }));
+        } else {
+          list.forEach((n) => {
+            const item = el(
+              "button",
+              {
+                type: "button",
+                className: `hd-noti-item${n.is_read ? "" : " unread"}`,
+                onClick: async () => {
+                  if (!n.is_read) {
+                    try {
+                      await api(`/api/notifications/read?notification_id=${n.id}`, { method: "POST" });
+                    } catch (_) {}
+                  }
+                  closeHeaderDropdowns();
+                  await refreshHeaderNotifications();
+                  if (n.link_page === "board" && n.link_id) {
+                    await switchPage("board");
+                    await openPostDetail(n.link_id);
+                  } else if (n.link_page) {
+                    await switchPage(n.link_page);
+                  }
+                },
+              },
+              [
+                el("div", { className: "row-between" }, [
+                  el("strong", { style: { fontSize: "0.84rem" }, textContent: n.title }),
+                  el("span", { className: "muted small", textContent: formatDate(n.created_at) }),
+                ]),
+                n.body ? el("div", { className: "muted small", style: { marginTop: "3px" }, textContent: n.body }) : null,
+              ]
+            );
+            dd.appendChild(item);
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  function initHeaderTools() {
+    const searchIn = document.getElementById("header-search-input");
+    const searchBtn = document.getElementById("header-search-btn");
+    const menuBtn = document.getElementById("header-menu-btn");
+    const menuDd = document.getElementById("header-menu-dropdown");
+    const notiBtn = document.getElementById("header-noti-btn");
+    const notiDd = document.getElementById("header-noti-dropdown");
+
+    if (searchIn) {
+      searchIn.addEventListener("input", () => {
+        clearTimeout(headerSearchTimer);
+        headerSearchTimer = setTimeout(() => runHeaderSearch(searchIn.value), 220);
+      });
+      searchIn.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          clearTimeout(headerSearchTimer);
+          runHeaderSearch(searchIn.value);
+        }
+      });
+      searchIn.addEventListener("focus", () => {
+        if (searchIn.value.trim()) runHeaderSearch(searchIn.value);
+      });
+    }
+    if (searchBtn && searchIn) {
+      searchBtn.addEventListener("click", () => runHeaderSearch(searchIn.value));
+    }
+
+    if (menuBtn && menuDd) {
+      menuBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = menuDd.classList.contains("hidden");
+        closeHeaderDropdowns(willOpen ? "header-menu-dropdown" : "");
+        menuDd.classList.toggle("hidden", !willOpen);
+      });
+      menuDd.querySelectorAll("[data-menu-page]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const targetPage = btn.dataset.menuPage;
+          const targetGtab = btn.dataset.menuGtab;
+          closeHeaderDropdowns();
+          await switchPage(targetPage);
+          if (targetPage === "game" && targetGtab) {
+            const gbtn = document.querySelector(`#game-tabs .pill[data-gtab="${targetGtab}"]`);
+            if (gbtn) gbtn.click();
+          }
+        });
+      });
+    }
+
+    if (notiBtn && notiDd) {
+      notiBtn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const willOpen = notiDd.classList.contains("hidden");
+        closeHeaderDropdowns(willOpen ? "header-noti-dropdown" : "");
+        notiDd.classList.toggle("hidden", !willOpen);
+        if (willOpen) {
+          await refreshHeaderNotifications();
+        }
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (
+        !e.target.closest("#header-search-wrap") &&
+        !e.target.closest("#header-menu-wrap") &&
+        !e.target.closest("#header-noti-wrap")
+      ) {
+        closeHeaderDropdowns();
+      }
+    });
   }
 
   init();

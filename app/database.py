@@ -28,6 +28,7 @@ _TABLES_WITH_ID = {
     "memory_daily_settlements",
     "push_subscriptions",
     "streamer_careers",
+    "user_notifications",
 }
 
 _INSERT_TABLE_RE = re.compile(r"^\s*INSERT\s+INTO\s+([a-zA-Z_][a-zA-Z0-9_]*)\b", re.IGNORECASE)
@@ -595,6 +596,19 @@ _PG_SCHEMA_STATEMENTS = [
         created_at TEXT NOT NULL
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS user_notifications (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL DEFAULT 'info',
+        title TEXT NOT NULL,
+        body TEXT NOT NULL DEFAULT '',
+        link_page TEXT NOT NULL DEFAULT 'home',
+        link_id INTEGER,
+        is_read INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+    )
+    """,
 ]
 
 
@@ -1000,6 +1014,18 @@ def init_db() -> None:
                 years_played INTEGER NOT NULL DEFAULT 10,
                 reward INTEGER NOT NULL DEFAULT 0,
                 summary_text TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS user_notifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                kind TEXT NOT NULL DEFAULT 'info',
+                title TEXT NOT NULL,
+                body TEXT NOT NULL DEFAULT '',
+                link_page TEXT NOT NULL DEFAULT 'home',
+                link_id INTEGER,
+                is_read INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL
             );
             """

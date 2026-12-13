@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile, status
+from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile, status
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -1610,6 +1610,15 @@ def toggle_post_like(post_id: int, session: dict = Depends(require_csrf)):
                         "board",
                         idempotency_key=f"like_milestone:{post_id}:{threshold}",
                     )
+            _create_user_notification(
+                conn,
+                int(post["author_id"]),
+                "like",
+                "❤️ 내 글에 좋아요가 눌렸어요!",
+                f"{session['nickname']}님이 '{post['title'][:30]}' 글을 좋아합니다.",
+                "board",
+                post_id,
+            )
         return {"liked": liked, "like_count": cnt}
 
 
@@ -1770,6 +1779,17 @@ def create_comment(post_id: int, body: CommentCreateBody, session: dict = Depend
             (post_id, session["id"], content, utc_now_iso()),
         )
         comment_id = cur.lastrowid
+        if int(exists["author_id"]) != int(session["id"]):
+            preview_txt = re.sub(r"\[\[이모티콘:\d+\]\]", "[이모티콘]", content)[:60]
+            _create_user_notification(
+                conn,
+                int(exists["author_id"]),
+                "comment",
+                "💬 내 글에 새 댓글이 달렸어요!",
+                f"{session['nickname']}: {preview_txt}",
+                "board",
+                post_id,
+            )
     if int(exists["author_id"]) != int(session["id"]):
         preview = re.sub(r"\[\[이모티콘:\d+\]\]", "[이모티콘]", content)[:60]
         send_push_notification(
@@ -2533,6 +2553,15 @@ def send_gift(body: GiftSendBody, session: dict = Depends(require_csrf)):
                 """,
                 (recipient["id"], title, now),
             )
+        _create_user_notification(
+            conn,
+            int(recipient["id"]),
+            "gift",
+            "🎁 새 선물이 도착했어요!",
+            f"{session['nickname']}님이 {title}을(를) 보냈습니다.",
+            "gift",
+            None,
+        )
     send_push_notification(
         title="🎁 선물이 도착했어요!",
         body=f"{session['nickname']}님이 {title}을(를) 보냈습니다.",
@@ -4786,6 +4815,115 @@ def finish_streamer_career(body: StreamerCareerFinishBody, session: dict = Depen
         "balance": session["points"],
         "rank": int(higher_cnt) + 1,
     }
+
+
+def _create_user_notification(
+    conn: Any,
+    user_id: int,
+    kind: str,
+    title: str,
+    body: str = "",
+    link_page: str = "home",
+    link_id: int | None = None,
+) -> None:
+    conn.execute(
+        """
+        INSERT INTO user_notifications (user_id, kind, title, body, link_page, link_id, is_read, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, 0, ?)
+        """,
+        (user_id, kind, clean_text(title, 120), clean_text(body, 220), clean_text(link_page, 30), link_id, utc_now_iso()),
+    )
+
+
+@app.get("/api/search")
+def unified_search(q: str = Query(default="", max_length=60)):
+    kw = q.strip()
+    if not kw:
+        return {"signatures": [], "members": [], "posts": []}
+    like_pat = f"%{kw}%"
+    conn = get_connection()
+    try:
+        sigs = conn.execute(
+            """
+            SELECT id, sig_number, title, description, image_url
+            FROM signatures
+            WHERE CAST(sig_number AS TEXT) LIKE ? OR title LIKE ? OR description LIKE ?
+            ORDER BY sig_number ASC
+            LIMIT 6
+            """,
+            (like_pat, like_pat, like_pat),
+        ).fetchall()
+        members = conn.execute(
+            """
+            SELECT id, nickname, role, profile_level, soop_id
+            FROM users
+            WHERE is_blacklisted = 0 AND (nickname LIKE ? OR COALESCE(soop_id, '') LIKE ?)
+            ORDER BY id ASC
+            LIMIT 6
+            """,
+            (like_pat, like_pat),
+        ).fetchall()
+        posts = conn.execute(
+            """
+            SELECT p.id, p.category, p.title, p.created_at,
+                   CASE WHEN p.is_anonymous = 1 THEN '익명' ELSE u.nickname END AS author_nickname
+            FROM posts p
+            JOIN users u ON u.id = p.author_id
+            WHERE p.title LIKE ? OR p.content LIKE ?
+            ORDER BY p.id DESC
+            LIMIT 6
+            """,
+            (like_pat, like_pat),
+        ).fetchall()
+        return {
+            "signatures": [dict(r) for r in sigs],
+            "members": [dict(r) for r in members],
+            "posts": [dict(r) for r in posts],
+        }
+    finally:
+        conn.close()
+
+
+@app.get("/api/notifications")
+def list_user_notifications(session: dict = Depends(require_user)):
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT id, kind, title, body, link_page, link_id, is_read, created_at
+            FROM user_notifications
+            WHERE user_id = ?
+            ORDER BY id DESC
+            LIMIT 25
+            """,
+            (session["id"],),
+        ).fetchall()
+        unread = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM user_notifications WHERE user_id = ? AND is_read = 0",
+            (session["id"],),
+        ).fetchone()["cnt"]
+        return {"notifications": [dict(r) for r in rows], "unread_count": int(unread)}
+    finally:
+        conn.close()
+
+
+@app.post("/api/notifications/read")
+def mark_notifications_read(
+    notification_id: int | None = Query(default=None),
+    session: dict = Depends(require_csrf),
+):
+    with transaction() as conn:
+        if notification_id is not None:
+            conn.execute(
+                "UPDATE user_notifications SET is_read = 1 WHERE id = ? AND user_id = ?",
+                (notification_id, session["id"]),
+            )
+        else:
+            conn.execute(
+                "UPDATE user_notifications SET is_read = 1 WHERE user_id = ? AND is_read = 0",
+                (session["id"],),
+            )
+    return {"ok": True}
 
 
 @app.get("/")
