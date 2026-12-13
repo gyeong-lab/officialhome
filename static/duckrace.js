@@ -19,6 +19,7 @@
   let durationSec = 15;
   let winMode = "first"; // "first" | "last"
   let bgmEnabled = true;
+  let hazardsEnabled = true;
 
   // Lightweight Web Audio Arcade Duck-Race BGM + SFX
   let audioCtx = null;
@@ -71,6 +72,21 @@
       [1046.5, 0.45, 0.70],
     ];
     notes.forEach(([f, d, dl]) => playTone(f, d, "triangle", 0.11, dl));
+  }
+
+  function playHazardSfx(kind) {
+    if (!bgmEnabled) return;
+    if (kind === "shock") {
+      playTone(880, 0.06, "sawtooth", 0.09, 0);
+      playTone(440, 0.08, "sawtooth", 0.09, 0.06);
+      playTone(980, 0.08, "sawtooth", 0.09, 0.14);
+    } else if (kind === "meteor") {
+      playTone(180, 0.18, "sawtooth", 0.12, 0);
+      playTone(95, 0.28, "triangle", 0.14, 0.08);
+    } else {
+      playTone(360, 0.12, "sine", 0.09, 0);
+      playTone(260, 0.18, "sine", 0.09, 0.1);
+    }
   }
 
   const BGM_LEAD = [
@@ -235,6 +251,8 @@
           burstTimer: Math.random() * 1.1,
           burstMult: 1,
           isTurbo: false,
+          stunTimer: 0,
+          stunKind: "",
           bobPhase: Math.random() * Math.PI * 2,
           finished: false,
           finishTime: null,
@@ -259,9 +277,11 @@
     return { width, height, dpr };
   }
 
-  function drawDuckSprite(ctx, x, y, color, scale, bobY, label, rankNum, isTurbo, isFocusTarget) {
+  function drawDuckSprite(ctx, x, y, color, scale, bobY, label, rankNum, isTurbo, isFocusTarget, stunKind, stunTimer, elapsed) {
     ctx.save();
-    ctx.translate(x, y + bobY);
+    const shakeX = stunTimer > 0 ? Math.sin(elapsed * 45) * 3.5 : 0;
+    const shakeY = stunTimer > 0 ? Math.cos(elapsed * 38) * 2.2 : 0;
+    ctx.translate(x + shakeX, y + bobY + shakeY);
 
     // Water wake / turbo splash
     ctx.strokeStyle = isTurbo ? "rgba(253, 224, 71, 0.9)" : "rgba(255,255,255,0.68)";
@@ -324,7 +344,8 @@
 
     // Nickname + live rank badge above duck
     const rankStr = rankNum === 1 ? "👑1위" : `${rankNum}위`;
-    const fullTxt = `${rankStr} ${label}${isTurbo ? " 🔥" : ""}`;
+    const stunIcon = stunTimer > 0 ? (stunKind === "shock" ? " ⚡감전!" : stunKind === "meteor" ? " ☄️충돌!" : " 🌀휘청!") : "";
+    const fullTxt = `${rankStr} ${label}${stunIcon || (isTurbo ? " 🔥" : "")}`;
     ctx.font = `800 ${Math.max(10.5, Math.round(12 * Math.min(1.08, scale + 0.12)))}px Pretendard, sans-serif`;
     const tw = ctx.measureText(fullTxt).width;
     const padX = 7;
@@ -333,7 +354,7 @@
     const boxX = -boxW / 2;
     const boxY = -30 * scale - 9;
 
-    ctx.fillStyle = rankNum === 1 ? "rgba(190, 24, 93, 0.92)" : "rgba(15, 23, 42, 0.82)";
+    ctx.fillStyle = stunTimer > 0 ? "rgba(220, 38, 38, 0.92)" : rankNum === 1 ? "rgba(190, 24, 93, 0.92)" : "rgba(15, 23, 42, 0.82)";
     ctx.beginPath();
     ctx.roundRect(boxX, boxY, boxW, boxH, 9.5);
     ctx.fill();
@@ -342,6 +363,15 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(fullTxt, 0, boxY + boxH / 2 + 0.5);
+
+    // Hazard visual aura on duck
+    if (stunTimer > 0) {
+      ctx.strokeStyle = stunKind === "shock" ? "#facc15" : stunKind === "meteor" ? "#fb7185" : "#38bdf8";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(2 * scale, 0, 22 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     ctx.restore();
   }
@@ -530,8 +560,28 @@
 
       const bobY = d.finished ? 0 : Math.sin(elapsed * 6.5 + d.bobPhase) * 2.5;
       const rankNum = sorted.indexOf(d) + 1;
-      drawDuckSprite(ctx, sx, cy, d.color, scale, bobY, d.label, rankNum, d.isTurbo, d === focusDuck);
+      drawDuckSprite(ctx, sx, cy, d.color, scale, bobY, d.label, rankNum, d.isTurbo, d === focusDuck, d.stunKind, d.stunTimer, elapsed);
     });
+
+    // Active Hazard Alert Banner on canvas
+    if (raceState && raceState.hazardBanner && raceState.hazardBannerTimer > 0) {
+      const msg = raceState.hazardBanner;
+      ctx.font = "800 13.5px Pretendard, sans-serif";
+      const bw = Math.min(width - 28, ctx.measureText(msg).width + 32);
+      const bx = (width - bw) / 2;
+      const by = 68;
+      ctx.fillStyle = "rgba(185, 28, 28, 0.92)";
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, 32, 999);
+      ctx.fill();
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(msg, width / 2, by + 16.5);
+    }
 
     ctx.restore();
   }
@@ -625,28 +675,76 @@
     let prevTs = startTs;
     const camState = { x: 0 };
 
-    raceState = { ducks, totalDur, camState, running: true };
+    // Schedule 1~3 random mid-race hazard triggers
+    const hazardTriggers = [];
+    if (hazardsEnabled && ducks.length >= 2) {
+      const count = totalDur >= 25 ? 3 : totalDur >= 12 ? 2 : 1;
+      for (let h = 0; h < count; h++) {
+        const minF = 0.22 + h * 0.24;
+        const maxF = Math.min(0.84, minF + 0.18);
+        hazardTriggers.push({ frac: minF + Math.random() * (maxF - minF), fired: false });
+      }
+    }
+
+    raceState = { ducks, totalDur, camState, running: true, hazardBanner: "", hazardBannerTimer: 0 };
     const canvas = document.getElementById("duck-canvas");
     startRaceBgm();
+
+    const triggerRandomHazard = () => {
+      const active = ducks.filter((d) => !d.finished);
+      if (!active.length) return;
+      const kinds = [
+        { id: "shock", icon: "⚡", name: "전기 충격", stun: 1.5, knock: 0 },
+        { id: "meteor", icon: "☄️", name: "운석 낙하", stun: 1.3, knock: 0.022 },
+        { id: "whirl", icon: "🌀", name: "물 소용돌이", stun: 1.6, knock: 0.008 },
+      ];
+      const k = kinds[Math.floor(Math.random() * kinds.length)];
+      const hitCount = Math.max(1, Math.min(active.length - 1 || 1, Math.ceil(active.length * 0.35)));
+      const victims = [...active].sort(() => Math.random() - 0.5).slice(0, hitCount);
+      victims.forEach((v) => {
+        v.stunKind = k.id;
+        v.stunTimer = k.stun;
+        v.isTurbo = false;
+        if (k.knock > 0) v.progress = Math.max(0.01, v.progress - k.knock);
+      });
+      const names = victims.slice(0, 3).map((v) => v.label).join(", ") + (victims.length > 3 ? ` 외 ${victims.length - 3}명` : "");
+      raceState.hazardBanner = `${k.icon} ${k.name} 발생! (${names} 피해!)`;
+      raceState.hazardBannerTimer = 2.4;
+      playHazardSfx(k.id);
+    };
 
     const step = (now) => {
       if (!raceState || !raceState.running) return;
       const dt = Math.min(0.05, Math.max(0.001, (now - prevTs) / 1000));
       prevTs = now;
       const elapsed = (now - startTs) / 1000;
+      if (raceState.hazardBannerTimer > 0) raceState.hazardBannerTimer = Math.max(0, raceState.hazardBannerTimer - dt);
+
+      const maxProg = ducks.reduce((m, d) => Math.max(m, d.progress), 0);
+      hazardTriggers.forEach((ht) => {
+        if (!ht.fired && maxProg >= ht.frac) {
+          ht.fired = true;
+          triggerRandomHazard();
+        }
+      });
 
       let allFinished = true;
       ducks.forEach((d) => {
         if (d.finished) return;
         allFinished = false;
-        d.burstTimer -= dt;
-        if (d.burstTimer <= 0) {
-          d.burstTimer = 0.35 + Math.random() * 0.85;
-          d.burstMult = 0.55 + Math.random() * 1.1;
-          d.isTurbo = d.burstMult > 1.32;
+        if (d.stunTimer > 0) {
+          d.stunTimer = Math.max(0, d.stunTimer - dt);
+        } else {
+          d.burstTimer -= dt;
+          if (d.burstTimer <= 0) {
+            d.burstTimer = 0.35 + Math.random() * 0.85;
+            d.burstMult = 0.55 + Math.random() * 1.1;
+            d.isTurbo = d.burstMult > 1.32;
+          }
         }
+        const stunSlow = d.stunTimer > 0 ? 0.16 : 1;
         const baseVel = (1 / totalDur) * d.speedFactor;
-        d.progress += baseVel * d.burstMult * dt;
+        d.progress += baseVel * d.burstMult * stunSlow * dt;
         if (d.progress >= 1) {
           d.progress = 1;
           d.finished = true;
@@ -743,9 +841,16 @@
     const retryBtn = document.getElementById("duck-retry-btn");
     const openSettingsBtn = document.getElementById("duck-open-settings-btn");
     const bgmBtn = document.getElementById("duck-bgm-btn");
+    const hazardChk = document.getElementById("duck-hazard-chk");
     const closeSettingsBtn = document.getElementById("duck-close-settings-btn");
     const applySettingsBtn = document.getElementById("duck-apply-settings-btn");
     const settingsModal = document.getElementById("duck-settings-modal");
+
+    if (hazardChk) {
+      hazardChk.addEventListener("change", () => {
+        hazardsEnabled = !!hazardChk.checked;
+      });
+    }
 
     if (bgmBtn) {
       bgmBtn.addEventListener("click", () => {
