@@ -1213,16 +1213,17 @@
           <div class="card">
             <h3>🎵 음원 파일 직접 업로드 (MP3/M4A/WAV)</h3>
             <form id="admin-pl-audio-form" class="form-stack mt-12">
-              <label>음원 파일 (최대 30MB)
-                <input type="file" id="adm-pl-file" accept=".mp3,.wav,.m4a,.ogg,.aac,.webm,audio/*" required />
+              <label>음원 파일 여러 개 선택 가능 (최대 30MB/곡)
+                <input type="file" id="adm-pl-file" accept=".mp3,.wav,.m4a,.ogg,.aac,.webm,audio/*" multiple required />
               </label>
-              <label>곡 제목
-                <input type="text" id="adm-pl-audio-title" placeholder="예: 체온 테마송" maxlength="100" required />
+              <div class="muted small" id="adm-pl-file-count"></div>
+              <label>곡 제목 (여러 개 선택 시 파일명으로 자동 등록)
+                <input type="text" id="adm-pl-audio-title" placeholder="비워두면 파일 이름으로 자동 등록" maxlength="100" />
               </label>
               <label>아티스트
                 <input type="text" id="adm-pl-audio-artist" value="체온" maxlength="60" />
               </label>
-              <button type="submit" class="btn btn-pink">업로드 & 플리 추가</button>
+              <button type="submit" class="btn btn-pink" id="adm-pl-audio-submit">업로드 & 플리 추가</button>
             </form>
           </div>
 
@@ -1325,7 +1326,7 @@
   <script src="/static/memory.js?v=20261127a"></script>
   <script src="/static/streamer.js?v=20261213m"></script>
   <script src="/static/duckrace.js?v=20261213b"></script>
-  <script src="/static/playlist.js?v=20261213g"></script>
+  <script src="/static/playlist.js?v=20261213h"></script>
   <script src="/static/app.js?v=20261213g"></script>
 </body>
 </html>

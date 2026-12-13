@@ -661,44 +661,76 @@
       });
     }
 
-    // Admin Audio File Form
+    // Admin Audio File Form (supports bulk multi-file upload)
     const fileIn = document.getElementById("adm-pl-file");
     const audioTitleIn = document.getElementById("adm-pl-audio-title");
+    const fileCountEl = document.getElementById("adm-pl-file-count");
     if (fileIn && audioTitleIn) {
       fileIn.addEventListener("change", () => {
-        if (fileIn.files && fileIn.files[0] && !audioTitleIn.value.trim()) {
-          audioTitleIn.value = fileIn.files[0].name.replace(/\.[^.]+$/, "");
+        const files = Array.from(fileIn.files || []);
+        if (fileCountEl) {
+          fileCountEl.textContent = files.length > 1
+            ? `📂 ${files.length}개 파일 선택됨 — 각 파일 이름으로 자동 추가됩니다.`
+            : files.length === 1
+              ? `🎵 1개 파일 선택됨`
+              : "";
+        }
+        if (files.length === 1) {
+          audioTitleIn.value = files[0].name.replace(/\.[^.]+$/, "").trim();
+        } else if (files.length > 1) {
+          audioTitleIn.value = "";
         }
       });
     }
 
     const audioForm = document.getElementById("admin-pl-audio-form");
+    const audioSubmitBtn = document.getElementById("adm-pl-audio-submit");
     if (audioForm) {
       audioForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (!fileIn || !fileIn.files || !fileIn.files[0]) {
+        const files = Array.from((fileIn && fileIn.files) || []);
+        if (!files.length) {
           toastFn("음원 파일을 선택해 주세요.");
           return;
         }
-        const title = (audioTitleIn.value || "").trim();
-        const artist = (document.getElementById("adm-pl-audio-artist").value || "체온").trim();
-        if (!title) {
-          toastFn("곡 제목을 입력해 주세요.");
-          return;
-        }
+        const customTitle = (audioTitleIn.value || "").trim();
+        const artist = (document.getElementById("adm-pl-audio-artist").value || "체온").trim() || "체온";
+        if (audioSubmitBtn) audioSubmitBtn.disabled = true;
+
+        let okCount = 0;
+        let failCount = 0;
         try {
-          const fd = new FormData();
-          fd.append("file", fileIn.files[0]);
-          const up = await apiFn("/api/admin/playlist/upload", { method: "POST", body: fd });
-          await apiFn("/api/admin/playlist", {
-            method: "POST",
-            body: { playlist_id: adminPlaylistId, title, artist, source_type: "audio", audio_url: up.url },
-          });
+          for (let i = 0; i < files.length; i++) {
+            const f = files[i];
+            if (audioSubmitBtn) audioSubmitBtn.textContent = `업로드 중 (${i + 1}/${files.length})...`;
+            const autoTitle = f.name.replace(/\.[^.]+$/, "").trim() || `트랙 ${i + 1}`;
+            const title = (files.length === 1 && customTitle) ? customTitle : autoTitle;
+            try {
+              const fd = new FormData();
+              fd.append("file", f);
+              const up = await apiFn("/api/admin/playlist/upload", { method: "POST", body: fd });
+              await apiFn("/api/admin/playlist", {
+                method: "POST",
+                body: { playlist_id: adminPlaylistId, title, artist, source_type: "audio", audio_url: up.url },
+              });
+              okCount += 1;
+            } catch (_) {
+              failCount += 1;
+            }
+          }
           audioForm.reset();
-          toastFn("🎵 음원 파일이 플레이리스트에 추가되었습니다!");
+          if (fileCountEl) fileCountEl.textContent = "";
+          if (okCount > 0) {
+            toastFn(`🎵 ${okCount}곡이 플레이리스트에 추가되었습니다!${failCount ? ` (${failCount}곡 실패)` : ""}`);
+          } else {
+            toastFn("음원 업로드에 실패했습니다.");
+          }
           await refresh();
-        } catch (err) {
-          toastFn(err.message || "음원 업로드에 실패했습니다.");
+        } finally {
+          if (audioSubmitBtn) {
+            audioSubmitBtn.disabled = false;
+            audioSubmitBtn.textContent = "업로드 & 플리 추가";
+          }
         }
       });
     }
