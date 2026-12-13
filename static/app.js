@@ -4161,6 +4161,7 @@
         resWrap.appendChild(el("p", { className: "muted small", textContent: "조건에 맞는 회원이 없습니다." }));
         return;
       }
+      resWrap.appendChild(el("div", { className: "muted small", style: "margin-bottom:4px; font-weight:700", textContent: `총 ${list.length}명` }));
       const nowMs = Date.now();
       list.forEach((u) => {
         const isTempBanned = Boolean(u.ban_until && new Date(u.ban_until).getTime() > nowMs);
@@ -4825,6 +4826,14 @@
       e.preventDefault();
       await runAdminSoopLookup(document.getElementById("adm-soop-lookup-input").value);
     });
+    const soopLookupToggle = document.getElementById("adm-soop-lookup-toggle");
+    const soopLookupBody = document.getElementById("admin-soop-lookup-body");
+    if (soopLookupToggle && soopLookupBody) {
+      soopLookupToggle.addEventListener("click", () => {
+        const collapsed = soopLookupBody.classList.toggle("hidden");
+        soopLookupToggle.textContent = collapsed ? "펼치기" : "접기";
+      });
+    }
 
     document.getElementById("admin-sdk-config-form").addEventListener("submit", async (e) => {
       e.preventDefault();

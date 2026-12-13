@@ -3105,7 +3105,6 @@ def admin_soop_lookup(q: str = "", admin: dict = Depends(require_admin)):
                 FROM users
                 WHERE username LIKE ? OR nickname LIKE ? OR COALESCE(soop_id, '') LIKE ? OR COALESCE(soop_pending_id, '') LIKE ?
                 ORDER BY soop_verified DESC, id ASC
-                LIMIT 200
                 """,
                 (like, like, like, like),
             ).fetchall()
@@ -3116,7 +3115,6 @@ def admin_soop_lookup(q: str = "", admin: dict = Depends(require_admin)):
                        ban_until, is_blacklisted, ban_reason
                 FROM users
                 ORDER BY soop_verified DESC, id ASC
-                LIMIT 200
                 """
             ).fetchall()
         results = []

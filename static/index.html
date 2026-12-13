@@ -1097,14 +1097,19 @@
 
       <div class="card mt-16" id="admin-soop-lookup-card">
         <div class="card-header">
-          <h3>🔍 SOOP 인증 계정 조회</h3>
-          <span class="muted small">공홈 회원이 어떤 SOOP 아이디로 인증했는지 조회합니다</span>
+          <div>
+            <h3>🔍 SOOP 인증 계정 조회</h3>
+            <span class="muted small">공홈 회원이 어떤 SOOP 아이디로 인증했는지 조회합니다</span>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="adm-soop-lookup-toggle">접기</button>
         </div>
-        <form id="admin-soop-lookup-form" class="search-form mt-12">
-          <input type="text" id="adm-soop-lookup-input" placeholder="아이디, 닉네임 또는 SOOP ID 검색 (클릭 시 SOOP 조회·제재)..." maxlength="40" />
-          <button type="submit" class="btn btn-pink btn-sm">조회</button>
-        </form>
-        <div id="admin-soop-lookup-result" class="list-stack mt-12"></div>
+        <div id="admin-soop-lookup-body">
+          <form id="admin-soop-lookup-form" class="search-form mt-12">
+            <input type="text" id="adm-soop-lookup-input" placeholder="아이디, 닉네임 또는 SOOP ID 검색 (클릭 시 SOOP 조회·제재)..." maxlength="40" />
+            <button type="submit" class="btn btn-pink btn-sm">조회</button>
+          </form>
+          <div id="admin-soop-lookup-result" class="list-stack mt-12"></div>
+        </div>
       </div>
 
       <div class="card mt-16" id="admin-soop-sdk-card">
@@ -1516,6 +1521,6 @@
   <script src="/static/streamer.js?v=20261213m"></script>
   <script src="/static/duckrace.js?v=20261213g"></script>
   <script src="/static/playlist.js?v=20261213l"></script>
-  <script src="/static/app.js?v=20261213w"></script>
+  <script src="/static/app.js?v=20261213x"></script>
 </body>
 </html>
