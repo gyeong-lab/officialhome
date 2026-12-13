@@ -364,13 +364,78 @@
     ctx.textBaseline = "middle";
     ctx.fillText(fullTxt, 0, boxY + boxH / 2 + 0.5);
 
-    // Hazard visual aura on duck
+    // Hazard visual animations directly on struck ducks!
     if (stunTimer > 0) {
-      ctx.strokeStyle = stunKind === "shock" ? "#facc15" : stunKind === "meteor" ? "#fb7185" : "#38bdf8";
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.arc(2 * scale, 0, 22 * scale, 0, Math.PI * 2);
-      ctx.stroke();
+      if (stunKind === "shock") {
+        // Jagged yellow lightning bolt striking from above
+        ctx.save();
+        ctx.strokeStyle = "#fef08a";
+        ctx.shadowColor = "#facc15";
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 3.2;
+        const jx = Math.sin(elapsed * 55) * 4;
+        ctx.beginPath();
+        ctx.moveTo(jx - 8, -110 * scale);
+        ctx.lineTo(jx + 7, -75 * scale);
+        ctx.lineTo(jx - 5, -50 * scale);
+        ctx.lineTo(jx + 9, -25 * scale);
+        ctx.lineTo(0, -2 * scale);
+        ctx.stroke();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.restore();
+      } else if (stunKind === "meteor") {
+        // Falling fiery meteor during initial impact (stunTimer > 0.75) + expanding splash ring
+        ctx.save();
+        if (stunTimer > 0.78) {
+          const dropFrac = Math.max(0, Math.min(1, (stunTimer - 0.78) / 0.52));
+          const mx = 48 * dropFrac;
+          const my = -125 * dropFrac;
+          // Fire trail
+          const tGrad = ctx.createLinearGradient(mx + 22, my - 30, mx, my);
+          tGrad.addColorStop(0, "rgba(251, 146, 60, 0)");
+          tGrad.addColorStop(1, "rgba(239, 68, 68, 0.95)");
+          ctx.strokeStyle = tGrad;
+          ctx.lineWidth = 12 * scale;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(mx + 26, my - 36);
+          ctx.lineTo(mx, my);
+          ctx.stroke();
+          // Meteor rock
+          ctx.fillStyle = "#f97316";
+          ctx.beginPath();
+          ctx.arc(mx, my, 10 * scale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fef08a";
+          ctx.beginPath();
+          ctx.arc(mx - 2, my - 2, 5 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Impact shockwave ring
+          const ringP = 1 - stunTimer / 0.78;
+          ctx.strokeStyle = `rgba(251, 146, 60, ${Math.max(0, 1 - ringP)})`;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.ellipse(0, 4 * scale, (18 + ringP * 32) * scale, (10 + ringP * 16) * scale, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else {
+        // Spinning water whirlpool around duck
+        ctx.save();
+        ctx.translate(0, 5 * scale);
+        ctx.rotate(elapsed * 9);
+        ctx.strokeStyle = "rgba(186, 230, 253, 0.95)";
+        ctx.lineWidth = 2.4;
+        for (let r = 10; r <= 24; r += 7) {
+          ctx.beginPath();
+          ctx.arc(0, 0, r * scale, r * 0.4, r * 0.4 + Math.PI * 1.4);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
     }
 
     ctx.restore();
@@ -695,12 +760,22 @@
       if (!active.length) return;
       const kinds = [
         { id: "shock", icon: "⚡", name: "전기 충격", stun: 1.5, knock: 0 },
-        { id: "meteor", icon: "☄️", name: "운석 낙하", stun: 1.3, knock: 0.022 },
-        { id: "whirl", icon: "🌀", name: "물 소용돌이", stun: 1.6, knock: 0.008 },
+        { id: "meteor", icon: "☄️", name: "운석 낙하", stun: 1.3, knock: 0.028 },
+        { id: "whirl", icon: "🌀", name: "물 소용돌이", stun: 1.6, knock: 0.01 },
       ];
       const k = kinds[Math.floor(Math.random() * kinds.length)];
-      const hitCount = Math.max(1, Math.min(active.length - 1 || 1, Math.ceil(active.length * 0.35)));
-      const victims = [...active].sort(() => Math.random() - 0.5).slice(0, hitCount);
+      const hitCount = Math.max(1, Math.min(active.length - 1 || 1, Math.ceil(active.length * 0.38)));
+      const byLead = [...active].sort((a, b) => b.progress - a.progress);
+      const victims = [];
+      // 75% chance to target 1st/2nd place leader so lead upsets happen!
+      if (byLead.length >= 2 && Math.random() < 0.75) {
+        const topPick = byLead[Math.random() < 0.7 ? 0 : 1];
+        victims.push(topPick);
+      }
+      const restPool = active.filter((d) => !victims.includes(d)).sort(() => Math.random() - 0.5);
+      while (victims.length < hitCount && restPool.length) {
+        victims.push(restPool.shift());
+      }
       victims.forEach((v) => {
         v.stunKind = k.id;
         v.stunTimer = k.stun;
