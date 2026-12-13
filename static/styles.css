@@ -3026,6 +3026,11 @@ html, body {
   }
 }
 
+/* Centered Sub-tabs (#points-subtabs) */
+#points-subtabs {
+  justify-content: safe center;
+}
+
 /* Header Profile Dropdown */
 .header-profile-dropdown {
   width: 250px;
