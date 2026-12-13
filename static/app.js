@@ -5138,7 +5138,19 @@
       if (typeSel) {
         typeSel.addEventListener("change", () => {
           const v = typeSel.value;
-          if (amtWrap) amtWrap.classList.toggle("hidden", v !== "point");
+          const amtInput = document.getElementById("adm-gift-amount");
+          if (amtWrap) amtWrap.classList.remove("hidden");
+          if (amtInput) {
+            if (v === "point") {
+              amtInput.disabled = false;
+              amtInput.min = "1";
+              if (Number(amtInput.value || 0) <= 0) amtInput.value = "1000";
+            } else {
+              amtInput.value = "0";
+              amtInput.min = "0";
+              amtInput.disabled = true;
+            }
+          }
           if (itemWrap) itemWrap.classList.toggle("hidden", v !== "item");
           if (packWrap) packWrap.classList.toggle("hidden", v !== "emoticon");
         });
