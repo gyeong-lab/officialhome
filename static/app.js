@@ -3488,46 +3488,53 @@
   // Admin
   async function loadAdminPage() {
     if (!state.user || !["admin", "staff"].includes(state.user.role)) return;
-    const [stream, redRes, usersRes] = await Promise.all([
-      api("/api/stream/status"),
-      api("/api/admin/redemptions"),
-      api("/api/admin/users"),
-    ]);
-    document.getElementById("adm-is-live").checked = Boolean(stream.is_live);
-    document.getElementById("adm-stream-title").value = stream.title || "";
-    document.getElementById("adm-stream-cat").value = stream.category || "";
-    document.getElementById("adm-stream-banner").value = stream.notice_banner || "";
     try {
-      const mq = await api("/api/marquee");
-      const mqLabel = document.getElementById("adm-marquee-label");
-      const mqText = document.getElementById("adm-marquee-text");
-      const mqColor = document.getElementById("adm-marquee-color");
-      const mqFont = document.getElementById("adm-marquee-font");
-      if (mqLabel) mqLabel.value = mq.label || "📢 공지";
-      if (mqText) mqText.value = mq.text || "";
-      if (mqColor) mqColor.value = mq.text_color || "#9d174d";
-      if (mqFont) mqFont.value = mq.font_family || "default";
-    } catch (_) {}
+      const [stream, redRes, usersRes] = await Promise.all([
+        api("/api/stream/status"),
+        api("/api/admin/redemptions"),
+        api("/api/admin/users"),
+      ]);
+      const admIsLive = document.getElementById("adm-is-live");
+      const admTitle = document.getElementById("adm-stream-title");
+      const admCat = document.getElementById("adm-stream-cat");
+      const admBanner = document.getElementById("adm-stream-banner");
+      if (admIsLive) admIsLive.checked = Boolean(stream.is_live);
+      if (admTitle) admTitle.value = stream.title || "";
+      if (admCat) admCat.value = stream.category || "";
+      if (admBanner) admBanner.value = stream.notice_banner || "";
+      try {
+        const mq = await api("/api/marquee");
+        const mqLabel = document.getElementById("adm-marquee-label");
+        const mqText = document.getElementById("adm-marquee-text");
+        const mqColor = document.getElementById("adm-marquee-color");
+        const mqFont = document.getElementById("adm-marquee-font");
+        if (mqLabel) mqLabel.value = mq.label || "📢 공지";
+        if (mqText) mqText.value = mq.text || "";
+        if (mqColor) mqColor.value = mq.text_color || "#9d174d";
+        if (mqFont) mqFont.value = mq.font_family || "default";
+      } catch (_) {}
 
-    state.adminUsers = usersRes.users || [];
-    renderAdminBalances(state.adminUsers);
-    renderAdminBulkGiftUsers(state.adminUsers);
-    loadAdminBulkGiftOptions();
+      state.adminUsers = usersRes.users || [];
+      renderAdminBalances(state.adminUsers);
+      renderAdminBulkGiftUsers(state.adminUsers);
+      loadAdminBulkGiftOptions();
 
-    const usersWrap = document.getElementById("admin-users-list");
-    clear(usersWrap);
-    const searchKw = (document.getElementById("adm-user-search")?.value || "").trim().toLowerCase();
-    const ROLE_LABEL = { admin: "방송인", staff: "관리자(매니저)", user: "일반팬" };
-    (usersRes.users || [])
-      .filter((u) => {
+      const usersWrap = document.getElementById("admin-users-list");
+      clear(usersWrap);
+      const searchKw = (document.getElementById("adm-user-search")?.value || "").trim().toLowerCase();
+      const ROLE_LABEL = { admin: "방송인", staff: "관리자(매니저)", user: "일반팬" };
+      const filteredUsers = (usersRes.users || []).filter((u) => {
         if (!searchKw) return true;
         return (
-          u.username.toLowerCase().includes(searchKw) ||
-          u.nickname.toLowerCase().includes(searchKw) ||
+          (u.username || "").toLowerCase().includes(searchKw) ||
+          (u.nickname || "").toLowerCase().includes(searchKw) ||
           (u.soop_id || "").toLowerCase().includes(searchKw)
         );
-      })
-      .forEach((u) => {
+      });
+      if (!filteredUsers.length) {
+        usersWrap.appendChild(el("p", { className: "muted small", textContent: "표시할 회원이 없습니다." }));
+      }
+      filteredUsers.forEach((u) => {
       const isTempBanned = Boolean(u.ban_until && new Date(u.ban_until) > new Date());
       const isBanned = Boolean(u.is_blacklisted || isTempBanned);
       const banLabel = u.is_blacklisted
@@ -3597,6 +3604,9 @@
 
     const wrap = document.getElementById("admin-redemptions-list");
     clear(wrap);
+    if (!(redRes.redemptions || []).length) {
+      wrap.appendChild(el("p", { className: "muted small", textContent: "상점 교환 신청 내역이 없습니다." }));
+    }
     (redRes.redemptions || []).forEach((r) => {
       wrap.appendChild(
         el("div", { className: "list-item" }, [
@@ -3634,9 +3644,13 @@
       );
     });
 
-    const lookupInput = document.getElementById("adm-soop-lookup-input");
-    await runAdminSoopLookup(lookupInput ? lookupInput.value : "");
-    await loadSoopSdkCard();
+      const lookupInput = document.getElementById("adm-soop-lookup-input");
+      await runAdminSoopLookup(lookupInput ? lookupInput.value : "");
+      await loadSoopSdkCard();
+    } catch (err) {
+      showToast(`관리자 대시보드 로딩 오류: ${(err && err.message) || err}`);
+      console.error("loadAdminPage error:", err);
+    }
   }
 
   let soopSdkInstance = null;
