@@ -1,5 +1,4 @@
 (() => {
-  const MAX_YEARS = 10;
   const TURNS_PER_YEAR = 2; // 상반기 / 하반기
   const LAST_CFG_KEY = "chaeon_streamer_last_cfg_v1";
 
@@ -711,7 +710,20 @@
     if (game.half < TURNS_PER_YEAR) {
       game.half += 1;
     } else {
-      // Year completed -> build Season Summary screen (like Image 2)
+      // Year completed -> apply aging curve if age >= 28, check auto-retire, build Season Summary
+      if (game.age >= 28) {
+        const decay =
+          game.age >= 39 ? 7 : game.age >= 35 ? 5 : game.age >= 31 ? 3 : 2;
+        game.dance = clamp(game.dance - (decay + Math.round(Math.random())), 20, 120);
+        game.talk = clamp(game.talk - Math.max(1, decay - 1 + Math.round(Math.random())), 20, 120);
+        game.charm = clamp(game.charm - (decay + Math.round(Math.random())), 20, 120);
+        game.gameSkill = clamp(game.gameSkill - (decay + Math.round(Math.random())), 20, 120);
+        if (game.age >= 32) {
+          const viewerKeep = Math.max(0.72, 0.96 - (game.age - 31) * 0.02);
+          game.viewers = Math.max(20, Math.round(game.viewers * viewerKeep));
+        }
+      }
+
       const snap = game.yearStartSnapshot;
       const newOvr = calcOvr(game);
       game.ovrDelta = newOvr - snap.ovr;
@@ -733,7 +745,11 @@
         }
       }
 
-      if (game.year >= MAX_YEARS) {
+      if ((game.age >= 28 && newOvr <= 36) || game.age >= 45) {
+        game.autoRetiredReason =
+          game.age >= 45
+            ? "최고령(45세) 도달로 인한 명예 은퇴"
+            : "세월의 흐름으로 능력치가 하락해 자동 은퇴";
         finishCareer();
         return;
       }
@@ -1450,7 +1466,7 @@
         <div class="sk-story-chapter" style="border-left-color:#10b981">
           <div class="sk-story-chap-tag" style="color:#047857">에필로그 · 아름다운 박수 속 은퇴</div>
           <div class="sk-story-body">
-            <strong>${endYr}년</strong>, ${game.age}세에 <strong>${game.turnsPlayed}시즌</strong>의 대장정을 마무리하며 은퇴를 선언했습니다.
+            <strong>${endYr}년</strong>, ${game.age}세에 <strong>${game.turnsPlayed}시즌</strong>의 대장정을 마무리하며 ${game.autoRetiredReason ? `<strong>${game.autoRetiredReason}</strong>로 ` : ""}은퇴를 맞이했습니다.
             최종 등급 <strong>${tier} (${grade}등급 · ${score.toLocaleString()}점)</strong>으로 팬들의 오랜 기억 속에 영원한 레전드로 남게 되었습니다.
           </div>
         </div>
@@ -1540,8 +1556,12 @@
             <div class="sk-detail-cell"><span class="sk-detail-k">방송 시즌</span><span class="sk-detail-v">${game.turnsPlayed}턴</span></div>
             <div class="sk-detail-cell"><span class="sk-detail-k">크루 여왕</span><span class="sk-detail-v">${game.queenCount}회</span></div>
             <div class="sk-detail-cell"><span class="sk-detail-k">SOOP 대상</span><span class="sk-detail-v">${game.grandAwards || 0}회</span></div>
+            <div class="sk-detail-cell"><span class="sk-detail-k">SOOP 신인상</span><span class="sk-detail-v">${game.rookieAward ? "수상" : "-"}</span></div>
+            <div class="sk-detail-cell"><span class="sk-detail-k">베스트 스트리머</span><span class="sk-detail-v">${game.bestStreamer ? "선정" : "-"}</span></div>
+            <div class="sk-detail-cell"><span class="sk-detail-k">파트너 스트리머</span><span class="sk-detail-v">${game.partnerStreamer ? "선정" : "-"}</span></div>
             <div class="sk-detail-cell"><span class="sk-detail-k">비주얼 시술</span><span class="sk-detail-v">${game.upgradeCount}회</span></div>
             <div class="sk-detail-cell"><span class="sk-detail-k">보유 아이템</span><span class="sk-detail-v">${game.ownedItems.length}개</span></div>
+            <div class="sk-detail-cell"><span class="sk-detail-k">현재 나이</span><span class="sk-detail-v">${game.age - 1}세</span></div>
           </div>
         </div>
 
@@ -1569,7 +1589,7 @@
         <div style="flex:1">
           <div class="muted small">${game.name} · 🏢 ${game.crew}${game.crewRank ? ` (${game.crewRank})` : ""} · ${game.age}세</div>
           <div class="sk-ovr-big">종합 능력치 ${curOvr}</div>
-          ${game.ovrDelta > 0 ? `<div class="sk-delta-up">지난 시즌보다 +${game.ovrDelta}</div>` : `<div class="muted small">${game.year}/${MAX_YEARS}년차 ${game.half === 1 ? "상반기" : "하반기"} · ${tier}</div>`}
+          ${game.ovrDelta > 0 ? `<div class="sk-delta-up">지난 시즌보다 +${game.ovrDelta}</div>` : game.ovrDelta < 0 ? `<div class="muted small" style="color:#2563eb">지난 시즌보다 ${game.ovrDelta} · ${game.year}년차</div>` : `<div class="muted small">${game.year}년차 ${game.half === 1 ? "상반기" : "하반기"} · ${tier}</div>`}
         </div>
       </div>
       <div class="sk-kpi3">
@@ -1913,9 +1933,13 @@
           <div class="sk-detail-cell"><span class="sk-detail-k">커리어 점수</span><span class="sk-detail-v">${score.toLocaleString()}점</span></div>
           <div class="sk-detail-cell"><span class="sk-detail-k">누적 별풍선</span><span class="sk-detail-v">${game.balloons.toLocaleString()}</span></div>
           <div class="sk-detail-cell"><span class="sk-detail-k">SOOP 대상</span><span class="sk-detail-v">${game.grandAwards || 0}회</span></div>
+          <div class="sk-detail-cell"><span class="sk-detail-k">SOOP 신인상</span><span class="sk-detail-v">${game.rookieAward ? "수상" : "-"}</span></div>
+          <div class="sk-detail-cell"><span class="sk-detail-k">베스트 스트리머</span><span class="sk-detail-v">${game.bestStreamer ? "선정" : "-"}</span></div>
+          <div class="sk-detail-cell"><span class="sk-detail-k">파트너 스트리머</span><span class="sk-detail-v">${game.partnerStreamer ? "선정" : "-"}</span></div>
           <div class="sk-detail-cell"><span class="sk-detail-k">크루 여왕</span><span class="sk-detail-v">${game.queenCount}회</span></div>
           <div class="sk-detail-cell"><span class="sk-detail-k">비주얼 시술</span><span class="sk-detail-v">${game.upgradeCount}회</span></div>
           <div class="sk-detail-cell"><span class="sk-detail-k">보유 아이템</span><span class="sk-detail-v">${game.ownedItems.length}개</span></div>
+          <div class="sk-detail-cell"><span class="sk-detail-k">현재 나이</span><span class="sk-detail-v">${game.age}세</span></div>
         </div>
       `;
       dash.appendChild(recCard);
