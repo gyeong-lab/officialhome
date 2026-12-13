@@ -5171,7 +5171,7 @@
 
       if (members.length) {
         const grp = el("div", { className: "hd-search-group" }, [
-          el("div", { className: "hd-section-title", textContent: `👤 멤버 · 회원 (${members.length})` }),
+          el("div", { className: "hd-section-title", textContent: `👤 회원 (${members.length})` }),
         ]);
         members.forEach((m) => {
           const row = el(
