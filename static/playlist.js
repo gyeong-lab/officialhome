@@ -70,6 +70,10 @@
         updatePlayBtnUI();
       }
     });
+    audioEl.addEventListener("error", () => {
+      toastFn("음원 파일을 불러올 수 없습니다. 다음 곡으로 넘어갑니다.");
+      if (tracks.length > 1) playNext();
+    });
     return audioEl;
   }
 
@@ -106,12 +110,17 @@
       height: "140",
       width: "240",
       videoId: ytPendingVideoId || "",
-      playerVars: { autoplay: 0, controls: 0, playsinline: 1, rel: 0 },
+      playerVars: { autoplay: 0, controls: 0, playsinline: 1, rel: 0, origin: window.location.origin },
       events: {
         onReady: () => {
           ytReady = true;
           ytPlayer.setVolume(Math.round(volume * 100));
           if (onReadyCb) onReadyCb();
+        },
+        onError: () => {
+          stopYtTicker();
+          toastFn("이 유튜브 영상은 외부 재생이 제한되어 있습니다. 다음 곡으로 넘어갑니다.");
+          if (tracks.length > 1) playNext();
         },
         onStateChange: (e) => {
           const tr = tracks[currentIdx];
@@ -175,6 +184,7 @@
     }
     playingPlaylistId = pid;
     tracks = list;
+    isMinimized = false;
     playTrackAt(idx);
   }
 
@@ -199,9 +209,13 @@
       const au = ensureAudio();
       au.src = tr.audio_url;
       au.volume = volume;
-      au.play().catch(() => {
+      au.play().then(() => {
+        isPlaying = true;
+        updatePlayBtnUI();
+      }).catch(() => {
         isPlaying = false;
         updatePlayBtnUI();
+        toastFn("브라우저 자동재생이 제한되었습니다. ▶ 버튼을 눌러 재생해 주세요.");
       });
     }
   }
@@ -503,6 +517,13 @@
       }
       tracks = playingPlaylistId ? tracksForPlaylist(playingPlaylistId) : allTracks;
       if (currentIdx >= tracks.length) currentIdx = 0;
+
+      // Preload YouTube API if any YouTube track exists so playback starts immediately on click
+      if (allTracks.some((t) => t.source_type === "youtube") && !ytReady) {
+        const firstYt = allTracks.find((t) => t.source_type === "youtube");
+        if (firstYt) ytPendingVideoId = firstYt.youtube_id;
+        ensureYoutubeApi(() => {});
+      }
 
       updateTrackUI();
       renderPublicPlaylistPage();

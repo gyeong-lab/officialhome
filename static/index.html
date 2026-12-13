@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/static/images/logo.jpg?v=20261120b" />
   <link rel="manifest" href="/static/manifest.webmanifest?v=20261211a" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=Nanum+Myeongjo:wght@700&family=Noto+Sans+KR:wght@600;700&display=swap" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261213c" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261213d" />
 </head>
 <body>
   <header class="navbar">
@@ -1275,7 +1275,7 @@
     </div>
   </div>
 
-  <div id="playlist-yt-host" style="position:fixed; left:-9999px; top:-9999px; width:240px; height:140px; pointer-events:none; opacity:0"></div>
+  <div id="playlist-yt-host" style="position:fixed; right:0; bottom:0; width:1px; height:1px; pointer-events:none; opacity:0.01; z-index:-1"></div>
 
   <div id="playlist-drawer" class="playlist-drawer hidden">
     <div class="row-between mb-8">
@@ -1287,29 +1287,31 @@
 
   <div id="playlist-mini-bar" class="playlist-mini-bar hidden">
     <div class="pl-left">
-      <button type="button" class="pl-ctrl-btn" id="pl-prev-btn" title="이전 곡">⏮</button>
       <button type="button" class="pl-play-btn" id="pl-play-btn" title="재생/일시정지">▶</button>
-      <button type="button" class="pl-ctrl-btn" id="pl-next-btn" title="다음 곡">⏭</button>
       <div class="pl-meta">
         <div class="pl-title-row">
           <strong id="pl-track-title">곡을 선택해 주세요</strong>
-          <span class="badge-pink" id="pl-track-type">🎵 MP3</span>
+          <span class="badge-pink" id="pl-track-type" style="font-size:0.65rem; padding:1px 5px">🎵</span>
         </div>
-        <div class="muted small" id="pl-track-artist">체온</div>
+        <div class="muted small" id="pl-track-artist" style="font-size:0.75rem">체온</div>
       </div>
+      <button type="button" class="pl-ctrl-btn" id="pl-prev-btn" title="이전 곡">⏮</button>
+      <button type="button" class="pl-ctrl-btn" id="pl-next-btn" title="다음 곡">⏭</button>
+      <button type="button" class="pl-ctrl-btn" id="pl-min-btn" title="접기">▼</button>
     </div>
 
     <div class="pl-center">
       <input type="range" id="pl-progress" min="0" max="100" value="0" />
-      <span class="muted small" id="pl-time">0:00 / 0:00</span>
+      <span class="muted small" id="pl-time" style="font-size:0.72rem; white-space:nowrap">0:00 / 0:00</span>
     </div>
 
     <div class="pl-right">
-      <button type="button" class="pl-ctrl-btn" id="pl-shuffle-btn" title="셔플">🔀</button>
-      <button type="button" class="pl-ctrl-btn" id="pl-repeat-btn" title="전체 반복">🔁</button>
-      <input type="range" id="pl-volume" min="0" max="100" value="70" title="볼륨" class="pl-vol" />
-      <button type="button" class="btn btn-outline btn-xs" id="pl-list-btn">📜 플리</button>
-      <button type="button" class="pl-ctrl-btn" id="pl-min-btn" title="접기">▼</button>
+      <div style="display:flex; align-items:center; gap:4px">
+        <button type="button" class="pl-ctrl-btn" id="pl-shuffle-btn" title="셔플">🔀</button>
+        <button type="button" class="pl-ctrl-btn" id="pl-repeat-btn" title="전체 반복">🔁</button>
+        <input type="range" id="pl-volume" min="0" max="100" value="70" title="볼륨" class="pl-vol" />
+      </div>
+      <button type="button" class="btn btn-outline btn-xs" id="pl-list-btn">📜 목록</button>
     </div>
   </div>
 
@@ -1321,7 +1323,7 @@
   <script src="/static/memory.js?v=20261127a"></script>
   <script src="/static/streamer.js?v=20261213m"></script>
   <script src="/static/duckrace.js?v=20261213b"></script>
-  <script src="/static/playlist.js?v=20261213d"></script>
+  <script src="/static/playlist.js?v=20261213e"></script>
   <script src="/static/app.js?v=20261213g"></script>
 </body>
 </html>
