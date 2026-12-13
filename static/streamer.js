@@ -75,6 +75,87 @@
     { id: "villa", icon: "🏝️", name: "한강뷰 펜트하우스", stat: "dance", boost: 14, price: 2500000000, desc: "리액션 +14 상승" },
   ];
 
+  function buildSpeechChoices(contextLabel) {
+    return [
+      {
+        label: "😊 평범하고 무난하게 소감 전하기 (성공 확률 95%)",
+        fx: (g) => {
+          if (Math.random() < 0.95) {
+            g.viewers += 100;
+            g.balloons += 80000;
+            g.money += 80000 * 70;
+            g.talk = clamp(g.talk + 2, 0, 120);
+            return `[성공] ${contextLabel} 무난한 소감으로 안정적인 호감을 얻었습니다! (입담 +2, 시청자 +100, +80,000개)`;
+          }
+          return `[아쉬움] ${contextLabel} 소감이 살짝 밋밋해 큰 화제는 되지 못했습니다.`;
+        },
+      },
+      {
+        label: "🙇‍♀️ 겸손하게 모든 공을 팬들에게 돌리기 (성공 확률 85%)",
+        fx: (g) => {
+          if (Math.random() < 0.85) {
+            g.viewers += 180;
+            g.balloons += 150000;
+            g.money += 150000 * 70;
+            g.charm = clamp(g.charm + 4, 0, 120);
+            return `[성공] ${contextLabel} 진심 어린 겸손함으로 팬심이 단단해졌습니다! (매력 +4, 시청자 +180, +150,000개)`;
+          }
+          g.viewers = Math.max(20, g.viewers - 30);
+          return `[실패] 너무 과한 겸손에 가식 논란이 살짝 일었습니다 (시청자 -30)`;
+        },
+      },
+      {
+        label: "💃 즉흥 시그니처 리액션 세리머니 선보이기 (성공 확률 65%)",
+        fx: (g) => {
+          if (Math.random() < 0.65) {
+            g.viewers += 280;
+            g.balloons += 380000;
+            g.money += 380000 * 70;
+            g.dance = clamp(g.dance + 6, 0, 120);
+            return `[대성공] ${contextLabel} 즉흥 세리머니 클립 떡상!! (리액션 +6, 시청자 +280, +380,000개)`;
+          }
+          g.viewers = Math.max(20, g.viewers - 80);
+          return `[실패] 세리머니 도중 스텝이 꼬여 민망해졌습니다 (시청자 -80)`;
+        },
+      },
+      {
+        label: '🔥 도발적으로 "내가 플랫폼 원탑!" 선언하기 (성공 확률 45%)',
+        fx: (g) => {
+          if (Math.random() < 0.45) {
+            g.viewers += 550;
+            g.balloons += 650000;
+            g.money += 650000 * 70;
+            g.charm = clamp(g.charm + 7, 0, 120);
+            g.talk = clamp(g.talk + 6, 0, 120);
+            return `[대박] ${contextLabel} 압도적 카리스마 선언에 커뮤 올킬!! (매력 +7, 입담 +6, 시청자 +550, +650,000개)`;
+          }
+          g.viewers = Math.max(20, g.viewers - 220);
+          g.charm = clamp(g.charm - 4, 15, 120);
+          return `[역풍] 과도한 자신감에 타 팬덤 반발이 거셉니다 (시청자 -220, 매력 -4)`;
+        },
+      },
+      {
+        label: "😈 역대급 폭탄 발언 던지기 · 하이리스크 하이리턴 (성공 확률 25%)",
+        fx: (g) => {
+          if (Math.random() < 0.25) {
+            g.viewers += 1100;
+            g.balloons += 1300000;
+            g.money += 1300000 * 70;
+            g.dance = clamp(g.dance + 5, 0, 120);
+            g.talk = clamp(g.talk + 5, 0, 120);
+            g.charm = clamp(g.charm + 5, 0, 120);
+            g.gameSkill = clamp(g.gameSkill + 5, 0, 120);
+            return `[전설 등극!!] ${contextLabel} 역대급 사이다 어록으로 플랫폼을 찢었습니다!! (전 스탯 +5, 시청자 +1,100, +1,300,000개)`;
+          }
+          g.viewers = Math.max(20, g.viewers - 380);
+          g.charm = clamp(g.charm - 6, 15, 120);
+          g.talk = clamp(g.talk - 4, 15, 120);
+          return `[대형 논란] 선 넘은 폭탄 발언으로 커뮤니티가 불탔습니다 (시청자 -380, 매력 -6, 입담 -4)`;
+        },
+      },
+    ];
+  }
+
   const EVENTS = [
     {
       title: "🎬 숏츠/클립 알고리즘 떡상!",
@@ -132,11 +213,8 @@
     },
     {
       title: "🎂 스트리머 생일 축하 방송!",
-      desc: "오늘은 기다리던 생일! 방송 시작부터 축하 도네와 별풍선이 쏟아집니다.",
-      choices: [
-        { label: "🎉 생일 기념 리액션 풀코스 & 케이크 먹방", fx: (g) => { const gain = (2200 + g.charm * 35) * 100; g.balloons += gain; g.money += gain * 70; g.viewers += 240; return `최고의 생일 파티! 별풍선 +${gain.toLocaleString()}개 달성 (시청자 +240)`; } },
-        { label: "💌 팬들과 도란도란 생일 Q&A + 손편지 낭독", fx: (g) => { g.balloons += 150000; g.money += 150000 * 70; g.talk += 5; return "감동적인 생일 방송으로 팬심이 깊어졌습니다! (+150,000개, 입담 +5)"; } },
-      ],
+      desc: "오늘은 기다리던 생일! 축하 도네와 별풍선이 쏟아지는 가운데, 생일 소감을 어떻게 말할까요?",
+      choices: buildSpeechChoices("생일 방송"),
     },
     {
       title: "🚨 커뮤 인기글 박제! 해명방송 긴급 편성",
@@ -151,29 +229,8 @@
   function buildAnniversaryEvent(annivYear) {
     return {
       title: `🎉 데뷔 ${annivYear}주년 기념 방송!`,
-      desc: `어느덧 방송 데뷔 ${annivYear}주년을 맞이했습니다! 팬들이 특별 기념 방송을 기다리고 있어요.`,
-      choices: [
-        {
-          label: `🥂 ${annivYear}주년 1부 토크 + 2부 시그니처 댄스 올나잇`,
-          fx: (g) => {
-            const gain = (2600 + annivYear * 600 + g.dance * 30) * 100;
-            g.balloons += gain;
-            g.money += gain * 70;
-            g.viewers += 280 + annivYear * 50;
-            return `${annivYear}주년 레전드 방송 대성공! (+${gain.toLocaleString()}개, 시청자 +${280 + annivYear * 50}명)`;
-          },
-        },
-        {
-          label: `💖 팬들과 함께하는 ${annivYear}주년 회고 & 롤링페이퍼`,
-          fx: (g) => {
-            g.balloons += 180000;
-            g.money += 180000 * 70;
-            g.talk += 5;
-            g.charm += 4;
-            return `눈물과 감동의 ${annivYear}주년! (+180,000개, 입담 +5, 매력 +4)`;
-          },
-        },
-      ],
+      desc: `어느덧 방송 데뷔 ${annivYear}주년을 맞이했습니다! 팬들 앞에서 어떤 기념 소감을 남길까요?`,
+      choices: buildSpeechChoices(`${annivYear}주년`),
     };
   }
 
@@ -421,6 +478,7 @@
       pendingBroadcast: false,
       pendingUpgrade: false,
       pendingCrewMove: false,
+      lastEventFeedback: "",
       upgradeCount: 0,
       finished: false,
       resultSaved: null,
@@ -772,6 +830,20 @@
         crewRank: yearCrewRank,
       };
 
+      // Queue milestone speech interview if won an award or reached 귀족/공주/여왕
+      const milestones = [...game.turnBadges];
+      if (["👑 여왕", "👸 공주", "💎 귀족"].includes(yearCrewRank)) {
+        milestones.push(`${game.crew} ${yearCrewRank}`);
+      }
+      if (milestones.length > 0) {
+        const label = milestones.join(" · ");
+        game.pendingEvent = {
+          title: `🎤 [${label}] 달성 소감 인터뷰!`,
+          desc: `축하합니다! ${label} 달성을 기념해 시청자들과 커뮤니티에 어떤 한마디를 남길까요?`,
+          choices: buildSpeechChoices(label),
+        };
+      }
+
       game.year += 1;
       game.half = 1;
       game.age += 1;
@@ -804,6 +876,7 @@
         game.peakOvr = curOvr;
         game.peakOvrYear = new Date().getFullYear() + game.year - 1;
       }
+      game.lastEventFeedback = msg;
       addLog(`⚡ ${game.pendingEvent.title} → ${msg}`);
       pushChatReaction("event");
     }
@@ -1601,6 +1674,18 @@
     dash.appendChild(profCard);
 
     if (game.activeTab === "home") {
+      if (game.lastEventFeedback && !game.pendingEvent) {
+        const fbCard = document.createElement("div");
+        fbCard.className = "sk-review-box";
+        fbCard.style.background = game.lastEventFeedback.includes("실패") || game.lastEventFeedback.includes("역풍") || game.lastEventFeedback.includes("논란") ? "#fef2f2" : "#eff6ff";
+        fbCard.style.borderLeftColor = game.lastEventFeedback.includes("실패") || game.lastEventFeedback.includes("역풍") || game.lastEventFeedback.includes("논란") ? "#dc2626" : "#2563eb";
+        fbCard.innerHTML = `<div class="row-between"><span class="sk-review-tag">소감 · 이벤트 결과</span><button type="button" class="btn btn-outline btn-sm" id="sk-fb-close" style="padding:2px 8px">✕</button></div><div class="sk-review-text" style="font-size:0.9rem">${game.lastEventFeedback}</div>`;
+        dash.appendChild(fbCard);
+        fbCard.querySelector("#sk-fb-close").addEventListener("click", () => {
+          game.lastEventFeedback = "";
+          renderStage();
+        });
+      }
       if (game.pendingEvent) {
         const evBox = document.createElement("div");
         evBox.className = "sk-dash-card";
