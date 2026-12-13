@@ -2530,6 +2530,7 @@
   function showWritePostModal(defaultTab = "free", lockNotice = false) {
     if (!state.user) return showToast("로그인 후 작성할 수 있습니다.");
     const activeDefault = !lockNotice && state.boardTab !== "all" ? state.boardTab : defaultTab;
+    const targetSection = lockNotice ? "notice" : "board";
 
     const tabSelect = el("select", {}, [
       ...(lockNotice ? [el("option", { value: "notice", textContent: "공지사항" })] : []),
@@ -2545,17 +2546,66 @@
     ]);
     tabSelect.value = activeDefault;
 
-    const titleInput = el("input", { type: "text", required: "true", maxlength: "120", placeholder: "제목을 입력하세요" });
-    const contentInput = createRichEditor(
-      "내용을 입력하세요... (YouTube 또는 SOOP VOD·캐치 URL을 붙여넣으면 영상이 자동으로 임베드됩니다)"
-    );
+    const subHintBoard = el("strong", { textContent: TAB_LABELS[activeDefault] || "자유게시판" });
+    tabSelect.addEventListener("change", () => {
+      subHintBoard.textContent = TAB_LABELS[tabSelect.value] || tabSelect.value;
+    });
 
+    const titleInput = el("input", {
+      type: "text",
+      className: "pw-title-input",
+      required: "true",
+      maxlength: "120",
+      placeholder: "제목을 써 주세요.",
+    });
+    const titleCounter = el("div", { className: "pw-char-count", textContent: "0/120" });
+    titleInput.addEventListener("input", () => {
+      titleCounter.textContent = `${titleInput.value.length}/120`;
+    });
+
+    const contentInput = createRichEditor("내용을 써 주세요. (YouTube 또는 SOOP VOD·캐치 URL을 붙여넣으면 영상이 자동 임베드됩니다)");
     const { toggleBtn: emojiToggleBtn, pickerBox } = buildEmoticonPicker(contentInput, 10);
+
+    const makeToolBtn = (label, title, onClick) =>
+      el("button", {
+        type: "button",
+        className: "pw-tool-btn",
+        title,
+        textContent: label,
+        onMouseDown: (e) => e.preventDefault(),
+        onClick,
+      });
+
+    const toolbar = el("div", { className: "pw-toolbar" }, [
+      makeToolBtn("B", "굵게", () => { contentInput.focus(); document.execCommand("bold"); }),
+      makeToolBtn("I", "기울임", () => { contentInput.focus(); document.execCommand("italic"); }),
+      makeToolBtn("U", "밑줄", () => { contentInput.focus(); document.execCommand("underline"); }),
+      makeToolBtn("S", "취소선", () => { contentInput.focus(); document.execCommand("strikeThrough"); }),
+      el("span", { className: "pw-tool-sep" }),
+      makeToolBtn("🔗 링크", "링크 삽입", () => {
+        const url = prompt("삽입할 링크 URL을 입력하세요:", "https://");
+        if (url && /^https?:\/\//i.test(url.trim())) {
+          contentInput.focus();
+          document.execCommand("insertText", false, ` ${url.trim()} `);
+        }
+      }),
+      makeToolBtn("🎬 영상 링크", "YouTube / SOOP 영상 링크 삽입", () => {
+        const url = prompt("YouTube 또는 SOOP VOD/캐치 링크를 입력하세요:", "https://");
+        if (url && /^https?:\/\//i.test(url.trim())) {
+          contentInput.focus();
+          document.execCommand("insertText", false, `\n${url.trim()}\n`);
+        }
+      }),
+      makeToolBtn("― 구분선", "구분선 삽입", () => {
+        contentInput.focus();
+        document.execCommand("insertText", false, "\n────────────\n");
+      }),
+    ]);
 
     // File attachments (max 4, photos & videos)
     const selectedFiles = [];
     const countLabel = el("span", { className: "muted small", textContent: "0/4" });
-    const previewGrid = el("div", { className: "preview-grid hidden" });
+    const previewGrid = el("div", { className: "preview-grid hidden", style: "padding:10px 14px;" });
     const fileInput = el("input", {
       type: "file",
       multiple: "true",
@@ -2610,60 +2660,107 @@
       fileInput.value = "";
     });
 
-    const dropzone = el("div", { className: "dropzone" }, [
-      el("div", { className: "dropzone-icon", textContent: "☁️" }),
-      el("div", { className: "dropzone-title", textContent: "사진·영상을 끌어다 놓거나 클릭해서 선택하세요" }),
-      el("div", { className: "dropzone-sub", textContent: "이미지(JPG/PNG/GIF/WEBP) · 영상(MP4/WEBM/MOV) 첨부 가능" }),
+    const uploadBar = el("div", { className: "pw-upload-bar" }, [
+      el("span", { textContent: "⬆️ 클릭하거나 파일을 끌어다 놓아 올려요 (사진·영상 최대 4개)" }),
+      countLabel,
     ]);
-    dropzone.addEventListener("click", () => fileInput.click());
-    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
-    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
-    dropzone.addEventListener("drop", (e) => {
+    uploadBar.addEventListener("click", () => fileInput.click());
+    uploadBar.addEventListener("dragover", (e) => { e.preventDefault(); uploadBar.classList.add("dragover"); });
+    uploadBar.addEventListener("dragleave", () => uploadBar.classList.remove("dragover"));
+    uploadBar.addEventListener("drop", (e) => {
       e.preventDefault();
-      dropzone.classList.remove("dragover");
+      uploadBar.classList.remove("dragover");
       if (e.dataTransfer?.files) addFiles(e.dataTransfer.files);
+    });
+
+    const emojiBar = el("div", { className: "pw-emoji-bar" }, [
+      emojiToggleBtn,
+      el("span", { className: "muted small", textContent: "커서 자리에 들어가요 (최대 10개)" }),
+    ]);
+    emojiBar.addEventListener("click", (e) => {
+      if (e.target !== emojiToggleBtn && !emojiToggleBtn.contains(e.target)) {
+        emojiToggleBtn.click();
+      }
     });
 
     const anonCheck = el("input", { type: "checkbox" });
     const pinCheck = el("input", { type: "checkbox" });
     const isAdmin = ["admin", "staff"].includes(state.user.role);
+
+    const previewBox = el("div", { className: "pw-preview-box hidden" });
+    const previewBtn = el("button", {
+      type: "button",
+      className: "btn btn-outline",
+      textContent: "미리보기",
+      onClick: () => {
+        const isHidden = previewBox.classList.contains("hidden");
+        if (isHidden) {
+          clear(previewBox);
+          previewBox.appendChild(el("div", { className: "muted small", style: "margin-bottom:8px; font-weight:700", textContent: "👀 작성 미리보기" }));
+          previewBox.appendChild(el("h2", { style: "margin:0 0 12px; font-size:1.25rem", textContent: titleInput.value.trim() || "(제목 없음)" }));
+          const bodyPreview = el("div", { className: "post-read-body" });
+          renderRichPostBody(bodyPreview, serializeRichEditor(contentInput), true);
+          previewBox.appendChild(bodyPreview);
+          previewBox.classList.remove("hidden");
+          previewBtn.textContent = "미리보기 닫기";
+        } else {
+          previewBox.classList.add("hidden");
+          previewBtn.textContent = "미리보기";
+        }
+      },
+    });
+
+    const cancelBtn = el("button", {
+      type: "button",
+      className: "btn btn-outline",
+      textContent: "취소",
+      onClick: () => closePostDetailView(),
+    });
     const submitBtn = el("button", { type: "submit", className: "btn btn-pink", textContent: "등록" });
 
-    const form = el("form", { className: "form-stack" }, [
-      el("label", {}, ["게시판", tabSelect]),
-      el("label", {}, ["제목 *", titleInput]),
-      el("div", { className: "form-stack", style: "gap:6px" }, [
-        el("span", { style: "font-weight:600; font-size:0.9rem", textContent: "내용 *" }),
-        contentInput,
+    const form = el("form", { className: "post-write-card form-stack" }, [
+      el("div", { className: "pw-sub-hint" }, [
+        subHintBoard,
+        document.createTextNode("에 글을 써요."),
       ]),
-      el("div", { className: "row-gap" }, [emojiToggleBtn]),
-      pickerBox,
-      el("div", { className: "compose-hint" }, [
-        el("div", { textContent: "이모티콘을 고르면 입력창 커서 자리에 바로 그림으로 들어갑니다. (글 하나에 10개까지)" }),
-        el("div", { textContent: "▶ YouTube / SOOP VOD 링크는 본문에 붙여넣으면 자동 임베드됩니다." }),
-      ]),
-      el("div", { className: "row-gap", style: "justify-content:space-between; margin-top:4px" }, [
-        el("strong", { className: "small", textContent: "파일 첨부 (사진 · 영상, 최대 4개)" }),
-        countLabel,
-      ]),
-      fileInput,
-      dropzone,
-      previewGrid,
-      el("div", { className: "anon-box" }, [
-        el("label", { className: "checkbox-row" }, [
+      el("div", { className: "pw-meta-row" }, [
+        el("label", { style: "min-width:180px" }, [lockNotice ? "구분" : "말머리", tabSelect]),
+        el("label", { className: "checkbox-row", style: "padding:8px 12px; border:1px solid var(--border); border-radius:10px" }, [
           anonCheck,
-          el("span", { textContent: '🕵️ 익명으로 작성 (작성자명이 "익명"으로 표시)' }),
+          el("span", { textContent: "🕵️ 익명으로 작성" }),
+        ]),
+        isAdmin
+          ? el("label", { className: "checkbox-row", style: "padding:8px 12px; border:1px solid var(--border); border-radius:10px" }, [
+              pinCheck,
+              el("span", { textContent: "📌 상단 고정" }),
+            ])
+          : null,
+      ]),
+      el("label", {}, ["제목", titleInput, titleCounter]),
+      el("div", { className: "form-stack", style: "gap:6px" }, [
+        el("span", { style: "font-weight:600; font-size:0.9rem", textContent: "본문" }),
+        el("div", { className: "pw-editor-box" }, [
+          toolbar,
+          contentInput,
+          fileInput,
+          uploadBar,
+          previewGrid,
         ]),
       ]),
-      isAdmin ? el("label", { className: "checkbox-row" }, [pinCheck, "상단 고정"]) : null,
-      el("div", { className: "modal-footer-end" }, [
-        el("button", { type: "button", className: "btn btn-outline", textContent: "취소", onClick: closeModal }),
-        submitBtn,
-      ]),
+      emojiBar,
+      pickerBox,
+      el("div", { className: "muted small", textContent: "💡 YouTube / SOOP VOD·캐치 링크를 본문에 붙여넣으면 자동으로 영상 플레이어가 표시됩니다." }),
+      previewBox,
+      el("div", { className: "pw-footer-actions" }, [cancelBtn, previewBtn, submitBtn]),
     ]);
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!titleInput.value.trim()) {
+        showToast("제목을 입력해 주세요.");
+        titleInput.focus();
+        return;
+      }
       const rawContent = serializeRichEditor(contentInput).trim();
       if (!rawContent) {
         showToast("내용을 입력하세요.");
@@ -2703,7 +2800,6 @@
             attachments,
           },
         });
-        closeModal();
         showToast(
           created.awarded
             ? `게시글이 등록되었습니다. (+${created.awarded}P 적립!)`
@@ -2712,6 +2808,11 @@
         await refreshMe();
         if (tabSelect.value === "notice") loadNotices();
         else loadBoard();
+        if (created && created.id) {
+          openPostDetail(created.id, false);
+        } else {
+          closePostDetailView();
+        }
       } catch (err) {
         showToast(err.message);
       } finally {
@@ -2719,7 +2820,31 @@
         submitBtn.textContent = "등록";
       }
     });
-    openModal(lockNotice ? "공지사항 작성" : "게시글 작성", form);
+
+    const listView = document.getElementById(`${targetSection}-list-view`);
+    const detailView = document.getElementById(`${targetSection}-detail-view`);
+    if (!listView || !detailView) return;
+
+    clear(detailView);
+    detailView.appendChild(
+      el("div", { className: "pw-page-head" }, [
+        el("div", { className: "pw-head-left" }, [
+          el("span", { className: "pw-head-ico", textContent: "✏️" }),
+          el("h1", { className: "pw-head-title", textContent: lockNotice ? "공지사항 작성" : "글쓰기" }),
+        ]),
+        el("button", {
+          type: "button",
+          className: "btn btn-outline btn-sm",
+          textContent: "← 목록으로",
+          onClick: () => closePostDetailView(),
+        }),
+      ])
+    );
+    detailView.appendChild(form);
+    listView.classList.add("hidden");
+    detailView.classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setTimeout(() => titleInput.focus(), 60);
   }
 
   // Signatures
