@@ -313,7 +313,7 @@
   }
 
   const AVATARS = [
-    { id: "av1", name: "체온 핑크 리본", desc: "긴 생머리 · 핑크 리본 & 크롭 가디건", hairStyle: "long", hair: "#2b213a", hairHi: "#4c3b63", outfit: "#ec4899", outfitSub: "#fbcfe8", acc: "ribbon", eye: "#3b2338", bg: "#fff1f2" },
+    { id: "av1", name: "핑크리본", desc: "긴 생머리 · 핑크 리본 & 크롭 가디건", hairStyle: "long", hair: "#2b213a", hairHi: "#4c3b63", outfit: "#ec4899", outfitSub: "#fbcfe8", acc: "ribbon", eye: "#3b2338", bg: "#fff1f2" },
     { id: "av2", name: "금발 트윈테일", desc: "양갈래 트윈테일 · 스카이 아이돌룩", hairStyle: "twintail", hair: "#eab308", hairHi: "#fde047", outfit: "#38bdf8", outfitSub: "#e0f2fe", acc: "star", eye: "#1d4ed8", bg: "#f0f9ff" },
     { id: "av3", name: "토끼귀 스트리머", desc: "애쉬 브라운 웨이브 · 바니 머리띠", hairStyle: "wavy", hair: "#7c584c", hairHi: "#a67c6e", outfit: "#f43f5e", outfitSub: "#ffe4e6", acc: "bunny", eye: "#581c87", bg: "#fff1f2" },
     { id: "av4", name: "라벤더 단발", desc: "상큼한 보브컷 · 베레모 패션", hairStyle: "bob", hair: "#9333ea", hairHi: "#c084fc", outfit: "#1e293b", outfitSub: "#e9d5ff", acc: "beret", eye: "#4c1d95", bg: "#faf5ff" },
