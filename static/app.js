@@ -5815,6 +5815,15 @@
           }
         });
       });
+      menuDrawer.querySelectorAll("[data-menu-action]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const action = btn.dataset.menuAction;
+          closeMenuDrawer();
+          if (action === "profile-enhance") {
+            openProfileEnhanceModal();
+          }
+        });
+      });
       menuDrawer.querySelectorAll("[data-theme-mode]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const mode = btn.dataset.themeMode || "light";
