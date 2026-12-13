@@ -705,6 +705,21 @@
     if (skipBtn) skipBtn.disabled = true;
   }
 
+  function resetRace() {
+    stopRaceLoop();
+    raceState = null;
+    const resBox = document.getElementById("duck-result-box");
+    if (resBox) resBox.classList.add("hidden");
+    const startBtn = document.getElementById("duck-start-btn");
+    const skipBtn = document.getElementById("duck-skip-btn");
+    if (startBtn) startBtn.disabled = false;
+    if (skipBtn) skipBtn.disabled = true;
+    const leaderEl = document.getElementById("duck-hud-leader");
+    if (leaderEl) leaderEl.textContent = "-";
+    updateSummaryBadges();
+    drawIdleTrack();
+  }
+
   function setSettingsModalOpen(open) {
     const modal = document.getElementById("duck-settings-modal");
     if (modal) modal.classList.toggle("hidden", !open);
@@ -724,6 +739,7 @@
     const durVal = document.getElementById("duck-duration-val");
     const startBtn = document.getElementById("duck-start-btn");
     const skipBtn = document.getElementById("duck-skip-btn");
+    const resetBtn = document.getElementById("duck-reset-btn");
     const retryBtn = document.getElementById("duck-retry-btn");
     const openSettingsBtn = document.getElementById("duck-open-settings-btn");
     const bgmBtn = document.getElementById("duck-bgm-btn");
@@ -835,6 +851,7 @@
 
     if (startBtn) startBtn.addEventListener("click", startRace);
     if (skipBtn) skipBtn.addEventListener("click", finishImmediately);
+    if (resetBtn) resetBtn.addEventListener("click", resetRace);
     if (retryBtn) retryBtn.addEventListener("click", startRace);
   }
 
