@@ -142,6 +142,11 @@
   };
   const PROFILE_ENHANCE_RATES = { 0: 60, 1: 40, 2: 25, 3: 12, 4: 5 };
 
+  function getProfileRankName(level) {
+    const meta = PROFILE_MARKS[Number(level || 0)];
+    return meta ? meta.label.replace(/^Lv\.\d+\s*/, "") : "개돼지";
+  }
+
   const PRINCESS_CROWN_SVG =
     '<svg viewBox="0 0 24 20" width="18" height="15" aria-hidden="true">' +
     '<path d="M2 15 L4 6 L9 10 L12 3 L15 10 L20 6 L22 15 Z" fill="#f9a8d4" stroke="#ec4899" stroke-width="1.4" stroke-linejoin="round"/>' +
@@ -374,7 +379,7 @@
       const markEl = createProfileMark(lv);
       const subRow = el("div", { className: "md-profile-sub" }, [
         markEl || document.createTextNode("👤 "),
-        document.createTextNode(`${lv > 0 ? `Lv.${lv} · ` : "일반회원 · "}${(state.user.points || 0).toLocaleString()}P`),
+        document.createTextNode(`${getProfileRankName(lv)} · ${(state.user.points || 0).toLocaleString()}P`),
       ]);
 
       panel.appendChild(
@@ -564,7 +569,7 @@
             ]),
             el("div", { className: "hp-sub" }, [
               markEl || document.createTextNode("👤 "),
-              document.createTextNode(`${lv > 0 ? `Lv.${lv} 뱃지 · ` : ""}${state.user.points.toLocaleString()}P`),
+              document.createTextNode(`${getProfileRankName(lv)} · ${state.user.points.toLocaleString()}P`),
             ]),
           ]),
         ]),
