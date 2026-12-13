@@ -290,51 +290,124 @@
       refreshHeaderNotifications();
       const lv = Number(state.user.profile_level || 0);
       const markEl = createProfileMark(lv);
-      const chipChildren = [];
-      if (markEl) {
-        chipChildren.push(markEl);
-      } else {
-        chipChildren.push(el("span", { textContent: "👤" }));
-      }
-      chipChildren.push(el("span", { textContent: ` ${state.user.nickname} · ${state.user.points.toLocaleString()}P` }));
+      const initial = (state.user.nickname || "회").slice(0, 1);
 
-      area.appendChild(
+      const profileWrap = el("div", { className: "header-icon-wrap", id: "header-profile-wrap" });
+      const profileBtn = el("button", {
+        type: "button",
+        id: "header-profile-btn",
+        className: "header-icon-btn",
+        title: `${state.user.nickname} · 내 프로필 메뉴`,
+      });
+      profileBtn.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>`;
+
+      const profileDd = el("div", { id: "header-profile-dropdown", className: "header-dropdown header-profile-dropdown hidden" }, [
+        el("div", { className: "hp-head" }, [
+          el("div", { className: "hp-avatar", textContent: initial }),
+          el("div", { style: { minWidth: "0" } }, [
+            el("strong", { style: { display: "block", fontSize: "0.95rem" }, textContent: state.user.nickname }),
+            el("div", { className: "hp-sub" }, [
+              markEl || document.createTextNode("👤 "),
+              document.createTextNode(`${lv > 0 ? `Lv.${lv} 뱃지 · ` : ""}${state.user.points.toLocaleString()}P`),
+            ]),
+          ]),
+        ]),
+        el("div", { className: "hp-divider" }),
         el(
           "button",
           {
             type: "button",
-            className: `user-chip${lv > 0 ? ` user-chip-lv-${lv}` : ""}`,
-            title: "내 프로필 및 강화소 열기",
-            onClick: openMyProfileModal,
+            className: "hp-item",
+            onClick: () => {
+              closeHeaderDropdowns();
+              openProfileEnhanceModal();
+            },
           },
-          chipChildren
-        )
-      );
-      area.appendChild(
-        el("button", {
-          type: "button",
-          className: "btn btn-outline btn-sm",
-          textContent: `✨ 강화${state.user.profile_tickets ? ` (${state.user.profile_tickets})` : ""}`,
-          title: "프로필 뱃지",
-          onClick: openProfileEnhanceModal,
-        })
-      );
-      area.appendChild(
-        el("button", {
-          className: "btn btn-outline btn-sm",
-          textContent: "로그아웃",
-          onClick: async () => {
-            await api("/api/auth/logout", { method: "POST" });
-            state.user = null;
-            state.csrfToken = null;
-            showToast("로그아웃되었습니다.");
-            renderAuthArea();
-            renderHomeUserBox();
-            renderSoopLinkSection();
-            if (state.page === "admin") switchPage("home");
+          [
+            el("span", { textContent: "✨" }),
+            el("span", { textContent: `프로필 뱃지 · 강화${state.user.profile_tickets ? ` (${state.user.profile_tickets}장)` : ""}` }),
+          ]
+        ),
+        el(
+          "button",
+          {
+            type: "button",
+            className: "hp-item",
+            onClick: () => {
+              closeHeaderDropdowns();
+              openMyProfileModal();
+            },
           },
-        })
-      );
+          [el("span", { textContent: "📝" }), el("span", { textContent: "내 글 · 댓글 · 계정 정보" })]
+        ),
+        el(
+          "button",
+          {
+            type: "button",
+            className: "hp-item",
+            onClick: () => {
+              closeHeaderDropdowns();
+              switchPage("emoticons");
+            },
+          },
+          [el("span", { textContent: "🎀" }), el("span", { textContent: "내 이모티콘" })]
+        ),
+        el(
+          "button",
+          {
+            type: "button",
+            className: "hp-item",
+            onClick: () => {
+              closeHeaderDropdowns();
+              switchPage("points");
+            },
+          },
+          [el("span", { textContent: "🪙" }), el("span", { textContent: "포인트 · SOOP 연동" })]
+        ),
+        el(
+          "button",
+          {
+            type: "button",
+            className: "hp-item",
+            onClick: () => {
+              closeHeaderDropdowns();
+              openPushSettingsModal();
+            },
+          },
+          [el("span", { textContent: "🔔" }), el("span", { textContent: "푸시 알림 설정" })]
+        ),
+        el("div", { className: "hp-divider" }),
+        el(
+          "button",
+          {
+            type: "button",
+            className: "hp-item hp-logout",
+            onClick: async () => {
+              closeHeaderDropdowns();
+              await api("/api/auth/logout", { method: "POST" });
+              state.user = null;
+              state.csrfToken = null;
+              showToast("로그아웃되었습니다.");
+              renderAuthArea();
+              renderHomeUserBox();
+              renderSoopLinkSection();
+              if (state.page === "admin") switchPage("home");
+            },
+          },
+          [el("span", { textContent: "🚪" }), el("span", { textContent: "로그아웃" })]
+        ),
+      ]);
+
+      profileBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = profileDd.classList.contains("hidden");
+        closeHeaderDropdowns(willOpen ? "header-profile-dropdown" : "");
+        profileDd.classList.toggle("hidden", !willOpen);
+      });
+
+      profileWrap.appendChild(profileBtn);
+      profileWrap.appendChild(profileDd);
+      area.appendChild(profileWrap);
       const isAdmin = state.user.role === "admin" || state.user.role === "staff";
       adminBtn.classList.toggle("hidden", !isAdmin);
       noticeWriteBtn.classList.toggle("hidden", !isAdmin);
@@ -4866,7 +4939,7 @@
   let headerSearchTimer = null;
 
   function closeHeaderDropdowns(exceptId = "") {
-    ["header-search-dropdown", "header-menu-dropdown", "header-noti-dropdown"].forEach((id) => {
+    ["header-search-dropdown", "header-menu-dropdown", "header-noti-dropdown", "header-profile-dropdown"].forEach((id) => {
       if (id === exceptId) return;
       const node = document.getElementById(id);
       if (node) node.classList.add("hidden");
@@ -5135,7 +5208,8 @@
       if (
         !e.target.closest("#header-search-wrap") &&
         !e.target.closest("#header-menu-wrap") &&
-        !e.target.closest("#header-noti-wrap")
+        !e.target.closest("#header-noti-wrap") &&
+        !e.target.closest("#header-profile-wrap")
       ) {
         closeHeaderDropdowns();
       }

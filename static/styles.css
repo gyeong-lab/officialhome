@@ -3028,6 +3028,67 @@ html, body {
     padding: 16px;
   }
 }
+
+/* Header Profile Dropdown */
+.header-profile-dropdown {
+  width: 250px;
+  padding: 10px;
+}
+.hp-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 10px;
+}
+.hp-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: #fdf2f8;
+  border: 1.5px solid #fbcfe8;
+  color: #be185d;
+  font-weight: 800;
+  font-size: 0.95rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.hp-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: #64748b;
+  font-weight: 700;
+  margin-top: 2px;
+}
+.hp-divider {
+  height: 1px;
+  background: #f1f5f9;
+  margin: 6px 0;
+}
+.hp-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+.hp-item:hover {
+  background: #fdf2f8;
+  color: #be185d;
+}
+.hp-logout {
+  color: #e11d48;
+}
 .streamer-avatar-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
