@@ -3533,9 +3533,9 @@ def delete_emoticon(emoticon_id: int, staff: dict = Depends(require_admin)):
 
 SUIKA_STAKES = (100,)
 SUIKA_REWARD_TIERS = (
-    {"min_score": 5000, "base_reward": 10000, "label": "5,000점 이상"},
-    {"min_score": 2000, "base_reward": 3000, "label": "2,000점 이상"},
-    {"min_score": 1000, "base_reward": 1000, "label": "1,000점 이상"},
+    {"min_score": 5000, "base_reward": 5000, "label": "5,000점 이상"},
+    {"min_score": 2000, "base_reward": 1500, "label": "2,000점 이상"},
+    {"min_score": 1000, "base_reward": 500, "label": "1,000점 이상"},
 )
 # First reward: 100% (0% cut), 2nd: -50%, 3rd: -70%, 4th+: -90%
 SUIKA_DIMINISHING_CUTS = (0, 50, 70, 90)

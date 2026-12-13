@@ -368,10 +368,10 @@ class SecurityAndPointsTests(unittest.TestCase):
             {"run_id": run_id, "score": 1200, "max_tier": 7, "merges_count": 32, "duration_sec": 25},
         )
         self.assertEqual(s_win, 200)
-        # 1st reward: 1,000P base (0% cut) -> 1900 + 1000 = 2900
-        self.assertEqual(win_data["reward"], 1000)
+        # 1st reward: 500P base (0% cut) -> 1900 + 500 = 2400
+        self.assertEqual(win_data["reward"], 500)
         self.assertEqual(win_data["cut_percent"], 0)
-        self.assertEqual(win_data["points"], 2900)
+        self.assertEqual(win_data["points"], 2400)
 
         # Double settlement on the same run is rejected
         s_dup, _ = player.request(
@@ -383,9 +383,9 @@ class SecurityAndPointsTests(unittest.TestCase):
 
         # Verify diminishing rewards: 2nd (-50%), 3rd (-70%), 4th (-90%)
         for expected_score, expected_cut, expected_reward in [
-            (2200, 50, 1500),   # 3000 * 0.5 = 1500
-            (5100, 70, 3000),   # 10000 * 0.3 = 3000
-            (1100, 90, 100),    # 1000 * 0.1 = 100
+            (2200, 50, 750),    # 1500 * 0.5 = 750
+            (5100, 70, 1500),   # 5000 * 0.3 = 1500
+            (1100, 90, 50),     # 500 * 0.1 = 50
         ]:
             s_s, d_s = player.request("POST", "/api/games/suika/start", {"stake": 100})
             self.assertEqual(s_s, 200)
