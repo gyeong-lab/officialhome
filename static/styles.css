@@ -2525,8 +2525,10 @@ html, body {
   border: none !important;
   background: transparent !important;
   color: #0f172a !important;
-  font-size: 0.82rem;
+  font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.84rem;
   font-weight: 600;
+  letter-spacing: -0.02em;
   padding: 3px 4px !important;
   width: 100%;
   min-width: 0;
@@ -2534,7 +2536,10 @@ html, body {
   box-shadow: none !important;
 }
 .header-search-input::placeholder {
-  color: #9d5b79;
+  font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: #b07290;
 }
 .header-search-btn {
   border: none;
