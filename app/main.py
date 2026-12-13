@@ -296,11 +296,11 @@ class StreamerCareerFinishBody(BaseModel):
     concept: str = Field(min_length=1, max_length=30)
     final_tier: str = Field(min_length=1, max_length=40)
     grade: str = Field(min_length=1, max_length=8)
-    career_score: int = Field(ge=0, le=500000)
-    total_balloons: int = Field(ge=0, le=50000000)
+    career_score: int = Field(ge=0, le=5000000)
+    total_balloons: int = Field(ge=0, le=5000000000)
     peak_viewers: int = Field(ge=0, le=500000)
-    awards_count: int = Field(ge=0, le=20)
-    years_played: int = Field(ge=1, le=10)
+    awards_count: int = Field(ge=0, le=50)
+    years_played: int = Field(default=1, ge=1, le=50)
     summary_text: str = Field(default="", max_length=300)
 
 
@@ -4688,6 +4688,9 @@ def update_marquee(body: MarqueeBody, admin: dict = Depends(require_admin)):
 
 @app.get("/api/games/streamer/leaderboard")
 def get_streamer_leaderboard():
+    today = today_kst_str()
+    kst_tz = timezone(timedelta(hours=9))
+    today_start_utc = datetime.strptime(today, "%Y-%m-%d").replace(tzinfo=kst_tz).astimezone(timezone.utc).isoformat()
     conn = get_connection()
     try:
         rows = conn.execute(
@@ -4697,11 +4700,13 @@ def get_streamer_leaderboard():
                    c.years_played, c.created_at
             FROM streamer_careers c
             JOIN users u ON u.id = c.user_id
+            WHERE c.created_at >= ?
             ORDER BY c.career_score DESC, c.total_balloons DESC, c.id ASC
             LIMIT 10
-            """
+            """,
+            (today_start_utc,),
         ).fetchall()
-        return {"leaderboard": [dict(r) for r in rows]}
+        return {"leaderboard": [dict(r) for r in rows], "date": today}
     finally:
         conn.close()
 
@@ -4770,8 +4775,8 @@ def finish_streamer_career(body: StreamerCareerFinishBody, session: dict = Depen
         career_id = cur.lastrowid
 
         higher_cnt = conn.execute(
-            "SELECT COUNT(*) AS cnt FROM streamer_careers WHERE career_score > ?",
-            (body.career_score,),
+            "SELECT COUNT(*) AS cnt FROM streamer_careers WHERE created_at >= ? AND career_score > ?",
+            (today_start_utc, body.career_score),
         ).fetchone()["cnt"]
 
     return {

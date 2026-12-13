@@ -1005,12 +1005,13 @@
             streamer_name: game.name,
             concept: game.conceptId,
             final_tier: finalTier,
-            peak_viewers: game.peakViewers,
-            total_balloons: game.balloons,
-            awards_count: game.awards,
-            career_score: score,
+            peak_viewers: Math.round(game.peakViewers || 0),
+            total_balloons: Math.round(game.balloons || 0),
+            awards_count: Math.round(game.awards || 0),
+            years_played: Math.max(1, Math.min(50, Math.round(game.year || 1))),
+            career_score: Math.round(score || 0),
             grade,
-            summary,
+            summary_text: summary,
           }),
         });
         game.resultSaved = res;
