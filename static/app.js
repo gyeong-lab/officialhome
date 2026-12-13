@@ -3604,12 +3604,13 @@
   // Admin
   async function loadAdminPage() {
     if (!state.user || !["admin", "staff"].includes(state.user.role)) return;
+    const [stream, redRes, usersRes] = await Promise.all([
+      api("/api/stream/status").catch((e) => ({ _err: e.message || "stream error" })),
+      api("/api/admin/redemptions").catch((e) => ({ _err: e.message || "redemptions error", redemptions: [] })),
+      api("/api/admin/users").catch((e) => ({ _err: e.message || "users error", users: [] })),
+    ]);
+
     try {
-      const [stream, redRes, usersRes] = await Promise.all([
-        api("/api/stream/status"),
-        api("/api/admin/redemptions"),
-        api("/api/admin/users"),
-      ]);
       const admIsLive = document.getElementById("adm-is-live");
       const admTitle = document.getElementById("adm-stream-title");
       const admCat = document.getElementById("adm-stream-cat");
@@ -3618,39 +3619,46 @@
       if (admTitle) admTitle.value = stream.title || "";
       if (admCat) admCat.value = stream.category || "";
       if (admBanner) admBanner.value = stream.notice_banner || "";
-      try {
-        const mq = await api("/api/marquee");
-        const mqLabel = document.getElementById("adm-marquee-label");
-        const mqText = document.getElementById("adm-marquee-text");
-        const mqColor = document.getElementById("adm-marquee-color");
-        const mqFont = document.getElementById("adm-marquee-font");
-        if (mqLabel) mqLabel.value = mq.label || "📢 공지";
-        if (mqText) mqText.value = mq.text || "";
-        if (mqColor) mqColor.value = mq.text_color || "#9d174d";
-        if (mqFont) mqFont.value = mq.font_family || "default";
-      } catch (_) {}
+    } catch (_) {}
 
-      state.adminUsers = usersRes.users || [];
-      renderAdminBalances(state.adminUsers);
-      renderAdminBulkGiftUsers(state.adminUsers);
-      loadAdminBulkGiftOptions();
+    try {
+      const mq = await api("/api/marquee");
+      const mqLabel = document.getElementById("adm-marquee-label");
+      const mqText = document.getElementById("adm-marquee-text");
+      const mqColor = document.getElementById("adm-marquee-color");
+      const mqFont = document.getElementById("adm-marquee-font");
+      if (mqLabel) mqLabel.value = mq.label || "📢 공지";
+      if (mqText) mqText.value = mq.text || "";
+      if (mqColor) mqColor.value = mq.text_color || "#9d174d";
+      if (mqFont) mqFont.value = mq.font_family || "default";
+    } catch (_) {}
 
-      const usersWrap = document.getElementById("admin-users-list");
+    const usersList = usersRes.users || [];
+    state.adminUsers = usersList;
+    try { renderAdminBalances(state.adminUsers); } catch (e) { console.error("renderAdminBalances:", e); }
+    try { renderAdminBulkGiftUsers(state.adminUsers); } catch (e) { console.error("renderAdminBulkGiftUsers:", e); }
+    loadAdminBulkGiftOptions();
+
+    const usersWrap = document.getElementById("admin-users-list");
+    if (usersWrap) {
       clear(usersWrap);
-      const searchKw = (document.getElementById("adm-user-search")?.value || "").trim().toLowerCase();
-      const ROLE_LABEL = { admin: "방송인", staff: "관리자(매니저)", user: "일반팬" };
-      const filteredUsers = (usersRes.users || []).filter((u) => {
-        if (!searchKw) return true;
-        return (
-          (u.username || "").toLowerCase().includes(searchKw) ||
-          (u.nickname || "").toLowerCase().includes(searchKw) ||
-          (u.soop_id || "").toLowerCase().includes(searchKw)
-        );
-      });
-      if (!filteredUsers.length) {
-        usersWrap.appendChild(el("p", { className: "muted small", textContent: "표시할 회원이 없습니다." }));
-      }
-      filteredUsers.forEach((u) => {
+      if (usersRes._err) {
+        usersWrap.appendChild(el("p", { className: "muted small", style: "color:#e11d48", textContent: `회원 목록 오류: ${usersRes._err}` }));
+      } else {
+        const searchKw = (document.getElementById("adm-user-search")?.value || "").trim().toLowerCase();
+        const ROLE_LABEL = { admin: "방송인", staff: "관리자(매니저)", user: "일반팬" };
+        const filteredUsers = usersList.filter((u) => {
+          if (!searchKw) return true;
+          return (
+            (u.username || "").toLowerCase().includes(searchKw) ||
+            (u.nickname || "").toLowerCase().includes(searchKw) ||
+            (u.soop_id || "").toLowerCase().includes(searchKw)
+          );
+        });
+        if (!filteredUsers.length) {
+          usersWrap.appendChild(el("p", { className: "muted small", textContent: "표시할 회원이 없습니다." }));
+        }
+        filteredUsers.forEach((u) => {
       const isTempBanned = Boolean(u.ban_until && new Date(u.ban_until) > new Date());
       const isBanned = Boolean(u.is_blacklisted || isTempBanned);
       const banLabel = u.is_blacklisted
@@ -3719,54 +3727,56 @@
     });
 
     const wrap = document.getElementById("admin-redemptions-list");
-    clear(wrap);
-    if (!(redRes.redemptions || []).length) {
-      wrap.appendChild(el("p", { className: "muted small", textContent: "상점 교환 신청 내역이 없습니다." }));
+    if (wrap) {
+      clear(wrap);
+      if (redRes._err) {
+        wrap.appendChild(el("p", { className: "muted small", style: "color:#e11d48", textContent: `교환 신청 오류: ${redRes._err}` }));
+      } else {
+        if (!(redRes.redemptions || []).length) {
+          wrap.appendChild(el("p", { className: "muted small", textContent: "상점 교환 신청 내역이 없습니다." }));
+        }
+        (redRes.redemptions || []).forEach((r) => {
+          wrap.appendChild(
+            el("div", { className: "list-item" }, [
+              el("div", {}, [
+                el("strong", { textContent: `${r.nickname} (${r.username}) — ${r.item_name}` }),
+                el("div", { className: "muted small", textContent: `${r.cost}P · 상태: ${r.status}` }),
+              ]),
+              r.status === "pending"
+                ? el("div", { className: "row-gap" }, [
+                    el("button", {
+                      className: "btn btn-pink btn-sm",
+                      textContent: "승인",
+                      onClick: async () => {
+                        await api(`/api/admin/redemptions/${r.id}`, {
+                          method: "PATCH",
+                          body: { status: "approved" },
+                        });
+                        loadAdminPage();
+                      },
+                    }),
+                    el("button", {
+                      className: "btn btn-danger btn-sm",
+                      textContent: "반려(환불)",
+                      onClick: async () => {
+                        await api(`/api/admin/redemptions/${r.id}`, {
+                          method: "PATCH",
+                          body: { status: "rejected" },
+                        });
+                        loadAdminPage();
+                      },
+                    }),
+                  ])
+                : el("span", { className: "badge-pink", textContent: r.status }),
+            ])
+          );
+        });
+      }
     }
-    (redRes.redemptions || []).forEach((r) => {
-      wrap.appendChild(
-        el("div", { className: "list-item" }, [
-          el("div", {}, [
-            el("strong", { textContent: `${r.nickname} (${r.username}) — ${r.item_name}` }),
-            el("div", { className: "muted small", textContent: `${r.cost}P · 상태: ${r.status}` }),
-          ]),
-          r.status === "pending"
-            ? el("div", { className: "row-gap" }, [
-                el("button", {
-                  className: "btn btn-pink btn-sm",
-                  textContent: "승인",
-                  onClick: async () => {
-                    await api(`/api/admin/redemptions/${r.id}`, {
-                      method: "PATCH",
-                      body: { status: "approved" },
-                    });
-                    loadAdminPage();
-                  },
-                }),
-                el("button", {
-                  className: "btn btn-danger btn-sm",
-                  textContent: "반려(환불)",
-                  onClick: async () => {
-                    await api(`/api/admin/redemptions/${r.id}`, {
-                      method: "PATCH",
-                      body: { status: "rejected" },
-                    });
-                    loadAdminPage();
-                  },
-                }),
-              ])
-            : el("span", { className: "badge-pink", textContent: r.status }),
-        ])
-      );
-    });
 
-      const lookupInput = document.getElementById("adm-soop-lookup-input");
-      await runAdminSoopLookup(lookupInput ? lookupInput.value : "");
-      await loadSoopSdkCard();
-    } catch (err) {
-      showToast(`관리자 대시보드 로딩 오류: ${(err && err.message) || err}`);
-      console.error("loadAdminPage error:", err);
-    }
+    const lookupInput = document.getElementById("adm-soop-lookup-input");
+    try { await runAdminSoopLookup(lookupInput ? lookupInput.value : ""); } catch (_) {}
+    try { await loadSoopSdkCard(); } catch (_) {}
   }
 
   let soopSdkInstance = null;
