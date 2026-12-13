@@ -329,60 +329,48 @@
   }
 
   function renderPublicPlaylistPage() {
-    const tabsEl = document.getElementById("pl-public-tabs");
-    const titleEl = document.getElementById("pl-page-title");
-    const descEl = document.getElementById("pl-page-desc");
-    const headingEl = document.getElementById("pl-selected-heading");
+    const gridEl = document.getElementById("pl-public-grid");
     const countBadge = document.getElementById("pl-page-count");
-    const listWrap = document.getElementById("pl-page-list");
+    if (countBadge) countBadge.textContent = `총 ${playlists.length}개 플리`;
+    if (!gridEl) return;
 
-    const curPl = getPlaylistById(viewPlaylistId);
-    if (curPl) viewPlaylistId = curPl.id;
-    const viewTracks = curPl ? tracksForPlaylist(curPl.id) : [];
-
-    if (titleEl) titleEl.textContent = curPl ? curPl.title : "🎵 체온 공홈 플레이리스트";
-    if (headingEl) headingEl.textContent = curPl ? `📜 ${curPl.title} 수록곡` : "📜 수록곡 목록";
-    if (descEl) descEl.textContent = curPl && curPl.description ? curPl.description : "";
-    if (countBadge) countBadge.textContent = `총 ${viewTracks.length}곡`;
-
-    if (tabsEl) {
-      tabsEl.innerHTML = "";
-      playlists.forEach((pl) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = `pill${Number(pl.id) === Number(viewPlaylistId) ? " active" : ""}`;
-        btn.textContent = `${pl.title} (${pl.track_count || 0})`;
-        btn.addEventListener("click", () => {
-          viewPlaylistId = pl.id;
-          renderPublicPlaylistPage();
-        });
-        tabsEl.appendChild(btn);
-      });
-    }
-
-    if (!listWrap) return;
-    listWrap.innerHTML = "";
-    if (!viewTracks.length) {
-      listWrap.innerHTML = `<p class="muted small">이 플레이리스트에 아직 등록된 곡이 없습니다.</p>`;
+    gridEl.innerHTML = "";
+    if (!playlists.length) {
+      gridEl.innerHTML = `<div class="card"><p class="muted small">아직 등록된 플레이리스트가 없습니다.</p></div>`;
       return;
     }
-    viewTracks.forEach((tr, idx) => {
-      const row = document.createElement("div");
-      row.className = "list-item row-between";
-      row.innerHTML = `
-        <div style="display:flex; align-items:center; gap:8px; min-width:0">
-          <span class="badge-pink">${tr.source_type === "youtube" ? "YouTube" : "음원"}</span>
-          <div style="min-width:0">
-            <strong class="pl-pub-t"></strong>
-            <div class="muted small pl-pub-a"></div>
-          </div>
+
+    playlists.forEach((pl) => {
+      const cnt = tracksForPlaylist(pl.id).length;
+      const isCurrent = Number(pl.id) === Number(playingPlaylistId);
+      const card = document.createElement("div");
+      card.className = "card";
+      card.style.cursor = "pointer";
+      card.style.borderColor = isCurrent ? "#ec4899" : "";
+      card.innerHTML = `
+        <div class="row-between">
+          <strong style="font-size:1.05rem; color:#0f172a" class="pl-card-t"></strong>
+          <span class="badge-pink">${cnt}곡</span>
         </div>
-        <button type="button" class="btn btn-outline btn-xs pl-pub-play">▶ 재생</button>
+        <p class="muted small mt-8 pl-card-d" style="margin-bottom:12px"></p>
+        <div class="row-between">
+          <span class="muted small">${isCurrent && isPlaying ? "🔊 현재 재생 중" : isCurrent ? "🎵 선택됨" : ""}</span>
+          <button type="button" class="btn ${isCurrent ? "btn-pink" : "btn-outline"} btn-sm pl-card-play">${isCurrent && isPlaying ? "🔊 재생 중" : "▶ 이 플리 듣기"}</button>
+        </div>
       `;
-      row.querySelector(".pl-pub-t").textContent = tr.title;
-      row.querySelector(".pl-pub-a").textContent = tr.artist || "체온";
-      row.querySelector(".pl-pub-play").addEventListener("click", () => playFromPlaylist(curPl.id, idx));
-      listWrap.appendChild(row);
+      card.querySelector(".pl-card-t").textContent = pl.title;
+      card.querySelector(".pl-card-d").textContent = pl.description || "체온 공홈 플레이리스트";
+      const playHandler = () => {
+        viewPlaylistId = pl.id;
+        playFromPlaylist(pl.id, 0);
+        renderPublicPlaylistPage();
+      };
+      card.querySelector(".pl-card-play").addEventListener("click", (e) => {
+        e.stopPropagation();
+        playHandler();
+      });
+      card.addEventListener("click", playHandler);
+      gridEl.appendChild(card);
     });
   }
 
