@@ -328,7 +328,7 @@
   function getThemeMode() {
     try {
       const saved = localStorage.getItem("chaeon_theme");
-      if (saved === "system" || saved === "light" || saved === "dark") return saved;
+      if (saved === "light" || saved === "dark") return saved;
     } catch (_) {}
     return "light";
   }

@@ -4175,7 +4175,7 @@ body.dark-mode .comment-like-btn.liked {
 }
 .md-theme-segment {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   background: #f1f3f8;
   border-radius: 12px;
   padding: 4px;
