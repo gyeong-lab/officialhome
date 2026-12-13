@@ -4,6 +4,7 @@ import json
 import os
 import re
 import secrets
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -90,6 +91,18 @@ async def on_startup() -> None:
             lambda sid, msg: _process_soop_chat_event(sid, msg),
             on_live_started=_on_soop_live_started,
         )
+        threading.Thread(target=_warm_soop_caches, daemon=True).start()
+
+
+def _warm_soop_caches() -> None:
+    try:
+        _refresh_soop_notices_sync(1)
+    except Exception:
+        pass
+    try:
+        _refresh_soop_vods_sync()
+    except Exception:
+        pass
 
 
 def _is_https_request(request: Request) -> bool:
@@ -1171,14 +1184,12 @@ def _extract_soop_images(raw_html: str) -> list[str]:
 _soop_notice_pages_cache: dict[int, dict] = {}
 
 
-@app.get("/api/soop/notices")
-def get_soop_notices(page: int = 1):
-    page = max(1, min(page, 100))
+_soop_notice_refreshing: set[int] = set()
+
+
+def _refresh_soop_notices_sync(page: int) -> dict:
     now = time.time()
     cached = _soop_notice_pages_cache.get(page)
-    if cached and now - cached["ts"] < 60:
-        return cached["payload"]
-
     api_url = (
         f"https://chapi.sooplive.com/api/{SOOP_NOTICE_STATION_ID}/board/{SOOP_NOTICE_BOARD_ID}"
         f"?page={page}&per_page=20&field=title,contents,user_nick,user_id"
@@ -1241,22 +1252,31 @@ def get_soop_notices(page: int = 1):
             "total": 0,
             "error": "SOOP 공지사항을 불러오는 중 일시적인 오류가 발생했습니다.",
         }
+    finally:
+        _soop_notice_refreshing.discard(page)
+
+
+@app.get("/api/soop/notices")
+def get_soop_notices(page: int = 1):
+    page = max(1, min(page, 100))
+    now = time.time()
+    cached = _soop_notice_pages_cache.get(page)
+    if cached:
+        if now - cached["ts"] >= 180 and page not in _soop_notice_refreshing:
+            _soop_notice_refreshing.add(page)
+            threading.Thread(target=_refresh_soop_notices_sync, args=(page,), daemon=True).start()
+        return cached["payload"]
+    return _refresh_soop_notices_sync(page)
 
 
 _soop_vod_cache: dict = {"ts": 0.0, "vods": []}
+_soop_vod_refreshing = False
 
 
-@app.get("/api/soop/vods")
-def get_soop_vods():
+def _refresh_soop_vods_sync() -> dict:
+    global _soop_vod_refreshing
     vod_page_url = f"https://www.sooplive.com/station/{SOOP_NOTICE_STATION_ID}/vod"
     now = time.time()
-    if _soop_vod_cache["vods"] and now - _soop_vod_cache["ts"] < 60:
-        return {
-            "vods": _soop_vod_cache["vods"],
-            "broadcast_days": _soop_vod_cache.get("broadcast_days", []),
-            "vod_page_url": vod_page_url,
-        }
-
     try:
         items = []
         for ep in ("all", "review"):
@@ -1336,6 +1356,24 @@ def get_soop_vods():
             "vod_page_url": vod_page_url,
             "error": "SOOP 다시보기를 불러오는 중 일시적인 오류가 발생했습니다.",
         }
+    finally:
+        _soop_vod_refreshing = False
+
+
+@app.get("/api/soop/vods")
+def get_soop_vods():
+    vod_page_url = f"https://www.sooplive.com/station/{SOOP_NOTICE_STATION_ID}/vod"
+    now = time.time()
+    if _soop_vod_cache["vods"]:
+        if now - _soop_vod_cache["ts"] >= 180 and not _soop_vod_refreshing:
+            _soop_vod_refreshing = True
+            threading.Thread(target=_refresh_soop_vods_sync, daemon=True).start()
+        return {
+            "vods": _soop_vod_cache["vods"],
+            "broadcast_days": _soop_vod_cache.get("broadcast_days", []),
+            "vod_page_url": vod_page_url,
+        }
+    return _refresh_soop_vods_sync()
 
 
 # ---------------------------------------------------------------------------

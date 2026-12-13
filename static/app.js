@@ -5501,13 +5501,14 @@
     window.addEventListener("popstate", () => {
       syncFromLocation();
     });
-    await refreshMe();
-    await refreshHeaderNotifications();
     if (window.ChaeonPlaylist) {
       window.ChaeonPlaylist.init(api, showToast);
     }
-    await loadEmoticons();
-    await syncFromLocation();
+    await Promise.all([
+      refreshMe(),
+      loadEmoticons().catch(() => {}),
+      syncFromLocation(),
+    ]);
   }
 
   let headerSearchTimer = null;
