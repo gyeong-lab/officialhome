@@ -2358,6 +2358,13 @@ html, body {
   align-items: center;
   gap: 6px;
 }
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .duck-modal-overlay {
   position: fixed;
   inset: 0;
@@ -2371,14 +2378,18 @@ html, body {
 }
 .duck-modal {
   width: 100%;
-  max-width: 500px;
+  max-width: 520px;
   max-height: 88vh;
   overflow-y: auto;
   background: #ffffff;
   border-radius: 20px;
   border: 1.5px solid #fbcfe8;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
-  padding: 20px;
+  padding: 20px 22px;
+}
+.duck-modal > .row-between:first-child {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f1f5f9;
 }
 .duck-canvas-wrap {
   width: 100%;
