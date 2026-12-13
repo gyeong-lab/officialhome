@@ -3262,6 +3262,86 @@ body.dark-mode #game-tabs {
   background: #131826;
   border-color: #252d42;
 }
+
+/* Unified User Avatar & Best Comments */
+.user-avatar-node {
+  border-radius: 999px;
+  overflow: hidden;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: #f1f5f9;
+  color: #94a3b8;
+  border: 1px solid #e2e8f0;
+  vertical-align: middle;
+}
+.user-avatar-node img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+body.dark-mode .user-avatar-node {
+  background: #1e2638;
+  color: #64748b;
+  border-color: #2d3752;
+}
+.best-comments-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-top: 12px;
+  margin-bottom: 10px;
+}
+body.dark-mode .best-comments-box {
+  background: #1a2133;
+  border-color: #2d3752;
+}
+.best-comments-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+.best-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+.comment-like-btn {
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.comment-like-btn.liked {
+  background: #fdf2f8;
+  border-color: #f472b6;
+  color: #be185d;
+}
+body.dark-mode .comment-like-btn {
+  background: #131826;
+  border-color: #2d3752;
+  color: #cbd5e1;
+}
+body.dark-mode .comment-like-btn.liked {
+  background: #2b1628;
+  border-color: #ec4899;
+  color: #f9a8d4;
+}
 .streamer-avatar-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

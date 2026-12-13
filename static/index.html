@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/static/images/logo.jpg?v=20261120b" />
   <link rel="manifest" href="/static/manifest.webmanifest?v=20261211a" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=Nanum+Myeongjo:wght@700&family=Noto+Sans+KR:wght@600;700&display=swap" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261213k" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261213l" />
 </head>
 <body>
   <header class="navbar">
@@ -1304,15 +1304,72 @@
 
     <!-- PLAYLIST PAGE (Public Listener View) -->
     <section id="page-playlist" class="page">
-      <div class="page-head">
-        <div>
-          <h1>🎵 플레이리스트 선택</h1>
-          <p class="muted">원하는 플레이리스트를 선택하면 바로 재생됩니다. 다른 탭으로 이동해도 계속 들을 수 있어요.</p>
+      <div class="card">
+        <div class="page-head">
+          <div>
+            <h1>🎵 플레이리스트 선택</h1>
+            <p class="muted">원하는 플레이리스트를 선택하면 바로 재생됩니다. 다른 탭으로 이동해도 계속 들을 수 있어요.</p>
+          </div>
+          <span class="badge-pink" id="pl-page-count">총 0개 플리</span>
         </div>
-        <span class="badge-pink" id="pl-page-count">총 0개 플리</span>
+
+        <div id="pl-public-grid" class="grid-2"></div>
+      </div>
+    </section>
+
+    <!-- ACCOUNT SETTINGS PAGE -->
+    <section id="page-account" class="page">
+      <div class="page-head">
+        <div style="display:flex; align-items:center; gap:12px">
+          <div style="width:42px; height:42px; border-radius:12px; background:#fdf2f8; border:1px solid #fbcfe8; display:grid; place-items:center; font-size:1.3rem">👤</div>
+          <div>
+            <h1 style="margin:0">내 계정</h1>
+            <p class="muted" style="margin:2px 0 0">닉네임과 프로필 사진, 로그인 연동을 관리해요.</p>
+          </div>
+        </div>
       </div>
 
-      <div id="pl-public-grid" class="grid-2"></div>
+      <div class="form-stack" style="max-width:760px">
+        <div class="card account-card">
+          <h3 style="margin:0 0 12px">프로필</h3>
+          <div class="row-between" style="flex-wrap:wrap; gap:10px">
+            <div>
+              <span class="muted small">닉네임</span>
+              <strong id="acc-nickname" style="margin-left:10px; font-size:1rem">-</strong>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="acc-nick-btn">변경</button>
+          </div>
+        </div>
+
+        <div class="card account-card">
+          <h3 style="margin:0 0 14px">프로필 사진</h3>
+          <div class="row-between" style="flex-wrap:wrap; gap:14px">
+            <div style="display:flex; align-items:center; gap:14px; flex:1; min-width:220px">
+              <div id="acc-avatar-preview"></div>
+              <div class="muted small" style="line-height:1.5">
+                이미지를 10MB까지 올릴 수 있어요.<br />
+                움직이는 사진(GIF)은 글과 댓글에서도 움직여요.
+              </div>
+            </div>
+            <div class="row-gap">
+              <input type="file" id="acc-avatar-file" accept="image/*" class="hidden" />
+              <button type="button" class="btn btn-outline btn-sm" id="acc-avatar-upload-btn">사진 올리기</button>
+              <button type="button" class="btn btn-outline btn-sm" id="acc-avatar-reset-btn">기본 사진</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card account-card">
+          <h3 style="margin:0 0 12px">로그인 · 연동 정보</h3>
+          <div class="row-between">
+            <div>
+              <div class="muted small">SOOP 연동</div>
+              <strong id="acc-soop-status">-</strong>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-goto="points">연동 관리 →</button>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -1382,6 +1439,6 @@
   <script src="/static/streamer.js?v=20261213m"></script>
   <script src="/static/duckrace.js?v=20261213g"></script>
   <script src="/static/playlist.js?v=20261213l"></script>
-  <script src="/static/app.js?v=20261213n"></script>
+  <script src="/static/app.js?v=20261213o"></script>
 </body>
 </html>

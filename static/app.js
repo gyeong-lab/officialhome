@@ -280,6 +280,23 @@
     openModal("✨ 프로필 뱃지", wrap);
   }
 
+  function createAvatarNode(avatarUrl, size = 34) {
+    const wrap = document.createElement("span");
+    wrap.className = "user-avatar-node";
+    wrap.style.width = `${size}px`;
+    wrap.style.height = `${size}px`;
+    if (avatarUrl) {
+      const img = document.createElement("img");
+      img.src = avatarUrl;
+      img.alt = "프로필";
+      wrap.appendChild(img);
+    } else {
+      const iconSize = Math.max(14, Math.round(size * 0.62));
+      wrap.innerHTML = `<svg width="${iconSize}" height="${iconSize}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2.25c-4.42 0-8 2.24-8 5v.75h16v-.75c0-2.76-3.58-5-8-5z"/></svg>`;
+    }
+    return wrap;
+  }
+
   function applyTheme(dark) {
     document.body.classList.toggle("dark-mode", !!dark);
     try { localStorage.setItem("chaeon_theme", dark ? "dark" : "light"); } catch (_) {}
@@ -308,11 +325,17 @@
         className: "header-icon-btn",
         title: `${state.user.nickname} · 내 프로필 메뉴`,
       });
-      profileBtn.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>`;
+      if (state.user.avatar_url) {
+        profileBtn.style.padding = "0";
+        profileBtn.style.overflow = "hidden";
+        profileBtn.appendChild(createAvatarNode(state.user.avatar_url, 34));
+      } else {
+        profileBtn.innerHTML = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>`;
+      }
 
       const profileDd = el("div", { id: "header-profile-dropdown", className: "header-dropdown header-profile-dropdown hidden" }, [
         el("div", { className: "hp-head" }, [
-          el("div", { className: "hp-avatar", textContent: initial }),
+          createAvatarNode(state.user.avatar_url, 38),
           el("div", { style: { minWidth: "0" } }, [
             el("strong", { style: { display: "block", fontSize: "0.95rem" }, textContent: state.user.nickname }),
             el("div", { className: "hp-sub" }, [
@@ -344,10 +367,22 @@
             className: "hp-item",
             onClick: () => {
               closeHeaderDropdowns();
+              switchPage("account");
+            },
+          },
+          [el("span", { textContent: "⚙️" }), el("span", { textContent: "내 계정 (프로필 · 사진)" })]
+        ),
+        el(
+          "button",
+          {
+            type: "button",
+            className: "hp-item",
+            onClick: () => {
+              closeHeaderDropdowns();
               openMyProfileModal();
             },
           },
-          [el("span", { textContent: "📝" }), el("span", { textContent: "내 글 · 댓글 · 계정 정보" })]
+          [el("span", { textContent: "📝" }), el("span", { textContent: "내 글 · 댓글 보기" })]
         ),
         el(
           "button",
@@ -749,6 +784,7 @@
     else if (pageName === "game") loadGamePage();
     else if (pageName === "gift") loadGiftPage();
     else if (pageName === "playlist" && window.ChaeonPlaylist) window.ChaeonPlaylist.refresh();
+    else if (pageName === "account") loadAccountPage();
     else if (pageName === "admin") loadAdminPage();
   }
 
@@ -1061,7 +1097,8 @@
       badges.push(el("span", { className: "badge-pink", textContent: TAB_LABELS[p.tab] || p.tab }));
 
       const rightControls = el("div", { className: "row-gap" }, [
-        el("span", { className: "post-meta" }, [
+        el("span", { className: "post-meta", style: "display:inline-flex; align-items:center; gap:5px;" }, [
+          createAvatarNode(p.is_anonymous ? "" : p.author_avatar_url, 22),
           createProfileMark(p.author_profile_level),
           document.createTextNode(`${p.author_nickname} · ${formatDate(p.created_at).slice(0, 10)} · 조회 ${p.views}`),
         ]),
@@ -1423,7 +1460,7 @@
           el("h1", { className: "post-read-title", textContent: p.title }),
         ]),
         el("div", { className: "post-read-author-bar" }, [
-          el("div", { className: "post-avatar-circle", textContent: authorInitial }),
+          createAvatarNode(p.is_anonymous ? "" : p.author_avatar_url, 38),
           el("div", {}, [
             el("div", { style: { display: "flex", alignItems: "center", gap: "6px" } }, [
               createProfileMark(p.author_profile_level),
@@ -1446,11 +1483,57 @@
         ]),
       ]);
 
-      // Comments Card
+      // Comments Card (with Best Comments + Like + Reply + Avatars)
       const commentsWrap = el("div", { className: "mt-12" });
+      const bestComments = [...commentsList]
+        .filter((c) => Number(c.like_count || 0) >= 1)
+        .sort((a, b) => Number(b.like_count || 0) - Number(a.like_count || 0))
+        .slice(0, 3);
+
+      let bestBox = null;
+      if (bestComments.length) {
+        bestBox = el("div", { className: "best-comments-box" }, [
+          el("div", { className: "best-comments-title", textContent: "베스트 댓글" }),
+        ]);
+        bestComments.forEach((bc) => {
+          const bBody = el("div", { style: { marginTop: "3px", fontSize: "0.92rem" } });
+          if (bc.content) renderRichPostBody(bBody, bc.content, false);
+          bestBox.appendChild(
+            el("div", { className: "post-comment-item", style: { padding: "8px 0" } }, [
+              el("div", { style: { display: "flex", gap: "10px", minWidth: "0", flex: "1" } }, [
+                createAvatarNode(bc.author_avatar_url, 32),
+                el("div", { style: { minWidth: "0", flex: "1" } }, [
+                  el("div", { style: { display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" } }, [
+                    el("strong", { textContent: bc.author_nickname }),
+                    createProfileMark(bc.author_profile_level),
+                    el("span", { className: "best-badge", textContent: "BEST" }),
+                    el("span", { className: "muted small", textContent: `· ${formatDate(bc.created_at)}` }),
+                  ]),
+                  bBody,
+                ]),
+              ]),
+              el("div", { className: "row-gap" }, [
+                el("span", { className: "muted small", textContent: `👍 ${bc.like_count}` }),
+                el("button", {
+                  type: "button",
+                  className: "link-btn",
+                  textContent: "댓글로 가기",
+                  onClick: () => {
+                    const elTarget = document.getElementById(`comment-row-${bc.id}`);
+                    if (elTarget) elTarget.scrollIntoView({ behavior: "smooth", block: "center" });
+                  },
+                }),
+              ]),
+            ])
+          );
+        });
+      }
+
       if (!commentsList.length) {
         commentsWrap.appendChild(el("p", { className: "muted small", textContent: "첫 번째 댓글을 남겨 보세요!" }));
       }
+      const commentInput = el("textarea", { placeholder: "댓글을 남겨 보세요.", maxlength: "1000" });
+
       commentsList.forEach((c) => {
         const cBody = el("div", { style: { marginTop: "4px", fontSize: "0.95rem", lineHeight: "1.55" } });
         if (c.content) renderRichPostBody(cBody, c.content, false);
@@ -1471,7 +1554,38 @@
             })
           : null;
 
-        const cActions = el("div", { className: "row-gap" });
+        const likeBtn = el("button", {
+          type: "button",
+          className: `comment-like-btn${c.liked_by_me ? " liked" : ""}`,
+          textContent: `👍 ${c.like_count || 0}`,
+          onClick: async () => {
+            if (!state.user) return showToast("로그인 후 추천할 수 있습니다.");
+            try {
+              const res = await api(`/api/comments/${c.id}/like`, { method: "POST" });
+              likeBtn.classList.toggle("liked", !!res.liked);
+              likeBtn.textContent = `👍 ${res.like_count}`;
+            } catch (err) {
+              showToast(err.message);
+            }
+          },
+        });
+
+        const replyBtn = el("button", {
+          type: "button",
+          className: "link-btn",
+          textContent: "답글",
+          onClick: () => {
+            if (!state.user) return showToast("로그인 후 답글을 작성할 수 있습니다.");
+            const mention = `@${c.author_nickname} `;
+            if (!commentInput.value.startsWith(mention)) {
+              commentInput.value = `${mention}${commentInput.value}`;
+            }
+            commentInput.focus();
+            commentInput.scrollIntoView({ behavior: "smooth", block: "center" });
+          },
+        });
+
+        const cActions = el("div", { className: "row-gap" }, [likeBtn, replyBtn]);
         if (adminMode) {
           cActions.appendChild(
             el("button", {
@@ -1507,14 +1621,16 @@
           );
         }
 
+        const isBest = bestComments.some((b) => Number(b.id) === Number(c.id));
         commentsWrap.appendChild(
-          el("div", { className: "post-comment-item" }, [
+          el("div", { id: `comment-row-${c.id}`, className: "post-comment-item" }, [
             el("div", { style: { display: "flex", gap: "10px", minWidth: "0", flex: "1" } }, [
-              el("div", { className: "post-avatar-circle", textContent: (c.author_nickname || "익").slice(0, 1) }),
+              createAvatarNode(c.author_avatar_url, 34),
               el("div", { style: { minWidth: "0", flex: "1" } }, [
                 el("div", { style: { display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" } }, [
-                  createProfileMark(c.author_profile_level),
                   el("strong", { textContent: c.author_nickname }),
+                  createProfileMark(c.author_profile_level),
+                  isBest ? el("span", { className: "best-badge", textContent: "BEST" }) : null,
                   el("span", { className: "muted small", textContent: `· ${formatDate(c.created_at)}` }),
                 ]),
                 cBody,
@@ -1526,7 +1642,6 @@
         );
       });
 
-      const commentInput = el("textarea", { placeholder: "댓글을 남겨 보세요.", maxlength: "1000" });
       const commentCounter = el("span", { className: "muted small", textContent: "0 / 1,000" });
       commentInput.addEventListener("input", () => {
         commentCounter.textContent = `${commentInput.value.length} / 1,000`;
@@ -1611,6 +1726,7 @@
 
       const commentsCard = el("div", { className: "post-read-card" }, [
         el("h3", { style: { margin: "0" }, textContent: `댓글 ${commentsList.length}` }),
+        bestBox,
         commentsWrap,
         commentForm,
         commentEmojiPicker,
@@ -5005,7 +5121,7 @@
 
   async function syncFromLocation() {
     const path = window.location.pathname.replace(/^\/+|\/+$/g, "");
-    const validPages = ["home", "notice", "board", "signatures", "emoticons", "calendar", "points", "game", "gift", "playlist", "admin"];
+    const validPages = ["home", "notice", "board", "signatures", "emoticons", "calendar", "points", "game", "gift", "playlist", "account", "admin"];
     const targetPage = validPages.includes(path) ? path : "home";
     switchPage(targetPage, false);
 
@@ -5182,6 +5298,93 @@
       ]),
     ]);
     openModal("🔔 폰 · PC 푸시 알림 신청", box);
+  }
+
+  let accountPageBound = false;
+
+  function loadAccountPage() {
+    if (!state.user) {
+      showToast("로그인 후 이용할 수 있습니다.");
+      switchPage("home");
+      return;
+    }
+    const nickEl = document.getElementById("acc-nickname");
+    const avPrev = document.getElementById("acc-avatar-preview");
+    const soopEl = document.getElementById("acc-soop-status");
+    if (nickEl) nickEl.textContent = state.user.nickname;
+    if (avPrev) {
+      clear(avPrev);
+      avPrev.appendChild(createAvatarNode(state.user.avatar_url, 72));
+    }
+    if (soopEl) {
+      soopEl.textContent = state.user.soop_verified ? `연결됨 (${state.user.soop_id})` : "미연동";
+    }
+
+    if (!accountPageBound) {
+      accountPageBound = true;
+      const nickBtn = document.getElementById("acc-nick-btn");
+      const avFile = document.getElementById("acc-avatar-file");
+      const avUpBtn = document.getElementById("acc-avatar-upload-btn");
+      const avResetBtn = document.getElementById("acc-avatar-reset-btn");
+
+      if (nickBtn) {
+        nickBtn.addEventListener("click", async () => {
+          const next = prompt("새 닉네임을 입력하세요 (2~16자):", state.user?.nickname || "");
+          if (!next || !next.trim() || next.trim() === state.user?.nickname) return;
+          try {
+            const res = await api("/api/me/nickname", { method: "POST", body: { nickname: next.trim() } });
+            state.user = res.user;
+            renderAuthArea();
+            loadAccountPage();
+            showToast("닉네임이 변경되었습니다.");
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+      }
+
+      if (avUpBtn && avFile) {
+        avUpBtn.addEventListener("click", () => avFile.click());
+        avFile.addEventListener("change", async () => {
+          if (!avFile.files || !avFile.files[0]) return;
+          try {
+            avUpBtn.disabled = true;
+            avUpBtn.textContent = "업로드 중...";
+            const fd = new FormData();
+            fd.append("files", avFile.files[0]);
+            const up = await api("/api/uploads", { method: "POST", body: fd });
+            const first = (up.files || [])[0];
+            if (first && first.url) {
+              const res = await api("/api/me/avatar", { method: "POST", body: { avatar_url: first.url } });
+              state.user = res.user;
+              renderAuthArea();
+              loadAccountPage();
+              showToast("프로필 사진이 변경되었습니다!");
+            }
+          } catch (err) {
+            showToast(err.message || "프로필 사진 업로드에 실패했습니다.");
+          } finally {
+            avUpBtn.disabled = false;
+            avUpBtn.textContent = "사진 올리기";
+            avFile.value = "";
+          }
+        });
+      }
+
+      if (avResetBtn) {
+        avResetBtn.addEventListener("click", async () => {
+          try {
+            const res = await api("/api/me/avatar", { method: "POST", body: { avatar_url: "" } });
+            state.user = res.user;
+            renderAuthArea();
+            loadAccountPage();
+            showToast("기본 프로필 사진으로 변경되었습니다.");
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+      }
+    }
   }
 
   async function init() {

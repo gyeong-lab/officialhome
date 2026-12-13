@@ -31,6 +31,7 @@ _TABLES_WITH_ID = {
     "user_notifications",
     "playlists",
     "playlist_tracks",
+    "comment_likes",
 }
 
 _INSERT_TABLE_RE = re.compile(r"^\s*INSERT\s+INTO\s+([a-zA-Z_][a-zA-Z0-9_]*)\b", re.IGNORECASE)
@@ -330,6 +331,14 @@ _PG_SCHEMA_STATEMENTS = [
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         created_at TEXT NOT NULL,
         PRIMARY KEY (post_id, user_id)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS comment_likes (
+        comment_id INTEGER NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (comment_id, user_id)
     )
     """,
     """
@@ -650,6 +659,7 @@ def _init_pg_schema(conn: Any) -> None:
     conn.execute("ALTER TABLE omok_rooms ADD CONSTRAINT omok_rooms_stake_check CHECK (stake > 0)")
     conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_level INTEGER NOT NULL DEFAULT 0")
     conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_tickets INTEGER NOT NULL DEFAULT 0")
+    conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT NOT NULL DEFAULT ''")
     conn.execute("ALTER TABLE emoticons ADD COLUMN IF NOT EXISTS pack_name TEXT NOT NULL DEFAULT '체온이모티콘(1)'")
     conn.execute("ALTER TABLE emoticons ADD COLUMN IF NOT EXISTS gift_cost INTEGER NOT NULL DEFAULT 1000")
     conn.execute("ALTER TABLE streamer_careers ALTER COLUMN career_score TYPE BIGINT")
@@ -800,6 +810,13 @@ def init_db() -> None:
                 user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 created_at TEXT NOT NULL,
                 PRIMARY KEY (post_id, user_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS comment_likes (
+                comment_id INTEGER NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                created_at TEXT NOT NULL,
+                PRIMARY KEY (comment_id, user_id)
             );
 
             CREATE TABLE IF NOT EXISTS signatures (
@@ -1116,6 +1133,8 @@ def init_db() -> None:
                 conn.execute("ALTER TABLE users ADD COLUMN ban_reason TEXT NOT NULL DEFAULT ''")
             if "double_points_until" not in user_cols:
                 conn.execute("ALTER TABLE users ADD COLUMN double_points_until TEXT")
+            if "avatar_url" not in user_cols:
+                conn.execute("ALTER TABLE users ADD COLUMN avatar_url TEXT NOT NULL DEFAULT ''")
             if "profile_level" not in user_cols:
                 conn.execute("ALTER TABLE users ADD COLUMN profile_level INTEGER NOT NULL DEFAULT 0")
             if "profile_tickets" not in user_cols:

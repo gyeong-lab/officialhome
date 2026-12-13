@@ -212,6 +212,7 @@ def _serialize_user(row: dict) -> dict:
         "double_points_until": row.get("double_points_until"),
         "profile_level": int(row.get("profile_level") or 0),
         "profile_tickets": int(row.get("profile_tickets") or 0),
+        "avatar_url": row.get("avatar_url") or "",
     }
 
 
@@ -349,6 +350,14 @@ class SoopSdkMessageBody(BaseModel):
 class CommentCreateBody(BaseModel):
     content: str = Field(default="", max_length=1000)
     image_url: str = Field(default="", max_length=400)
+
+
+class MeAvatarBody(BaseModel):
+    avatar_url: str = Field(default="", max_length=400)
+
+
+class MeNicknameBody(BaseModel):
+    nickname: str = Field(min_length=2, max_length=16)
 
 
 class SignatureCreateBody(BaseModel):
@@ -609,6 +618,34 @@ def me(session: dict | None = Depends(get_current_session)):
     if not session:
         return {"user": None, "csrf_token": None}
     return {"user": _serialize_user(session), "csrf_token": session["csrf_token"]}
+
+
+@app.post("/api/me/avatar")
+def update_my_avatar(body: MeAvatarBody, session: dict = Depends(require_csrf)):
+    avatar_url = (body.avatar_url or "").strip()[:400]
+    if avatar_url and not avatar_url.startswith(("/uploads/", "http://", "https://")):
+        raise HTTPException(status_code=400, detail="올바른 이미지 주소가 아닙니다.")
+    with transaction() as conn:
+        conn.execute("UPDATE users SET avatar_url = ? WHERE id = ?", (avatar_url, session["id"]))
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (session["id"],)).fetchone()
+    return {"ok": True, "user": _serialize_user(dict(row))}
+
+
+@app.post("/api/me/nickname")
+def update_my_nickname(body: MeNicknameBody, session: dict = Depends(require_csrf)):
+    nick = clean_text(body.nickname, 16)
+    if len(nick) < 2:
+        raise HTTPException(status_code=400, detail="닉네임은 2자 이상 입력해 주세요.")
+    with transaction() as conn:
+        dup = conn.execute(
+            "SELECT id FROM users WHERE LOWER(nickname) = LOWER(?) AND id != ?",
+            (nick, session["id"]),
+        ).fetchone()
+        if dup:
+            raise HTTPException(status_code=409, detail="이미 사용 중인 닉네임입니다.")
+        conn.execute("UPDATE users SET nickname = ? WHERE id = ?", (nick, session["id"]))
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (session["id"],)).fetchone()
+    return {"ok": True, "user": _serialize_user(dict(row))}
 
 
 @app.get("/api/me/activity")
@@ -1488,7 +1525,7 @@ def list_posts(
         is_mod = bool(session and session["role"] in ("admin", "staff"))
         sql = """
             SELECT p.id, p.tab, p.title, p.content, p.author_id, p.is_pinned, p.is_anonymous, p.is_hidden, p.attachments, p.views, p.created_at,
-                   u.nickname AS author_nickname, u.username AS author_username, u.soop_id AS author_soop_id, u.role AS author_role, u.profile_level AS author_profile_level,
+                   u.nickname AS author_nickname, u.username AS author_username, u.soop_id AS author_soop_id, u.role AS author_role, u.profile_level AS author_profile_level, u.avatar_url AS author_avatar_url,
                    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
                    (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS like_count,
                    (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id AND pl.user_id = ?) AS liked_by_me
@@ -1543,7 +1580,7 @@ def get_post(post_id: int, session: dict | None = Depends(get_current_session)):
         conn.execute("UPDATE posts SET views = views + 1 WHERE id = ?", (post_id,))
         post = conn.execute(
             """
-            SELECT p.*, u.nickname AS author_nickname, u.username AS author_username, u.soop_id AS author_soop_id, u.role AS author_role, u.profile_level AS author_profile_level,
+            SELECT p.*, u.nickname AS author_nickname, u.username AS author_username, u.soop_id AS author_soop_id, u.role AS author_role, u.profile_level AS author_profile_level, u.avatar_url AS author_avatar_url,
                    (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id) AS like_count,
                    (SELECT COUNT(*) FROM post_likes pl WHERE pl.post_id = p.id AND pl.user_id = ?) AS liked_by_me
             FROM posts p
@@ -1568,6 +1605,7 @@ def get_post(post_id: int, session: dict | None = Depends(get_current_session)):
             else:
                 post_dict["author_nickname"] = "익명"
                 post_dict["author_profile_level"] = None
+                post_dict["author_avatar_url"] = ""
         try:
             post_dict["attachments"] = json.loads(post_dict.get("attachments") or "[]")
         except Exception:
@@ -1575,15 +1613,23 @@ def get_post(post_id: int, session: dict | None = Depends(get_current_session)):
 
         comments = conn.execute(
             """
-            SELECT c.*, u.nickname AS author_nickname, u.role AS author_role, u.profile_level AS author_profile_level
+            SELECT c.*, u.nickname AS author_nickname, u.role AS author_role, u.profile_level AS author_profile_level, u.avatar_url AS author_avatar_url,
+                   (SELECT COUNT(*) FROM comment_likes cl WHERE cl.comment_id = c.id) AS like_count,
+                   (SELECT COUNT(*) FROM comment_likes cl WHERE cl.comment_id = c.id AND cl.user_id = ?) AS liked_by_me
             FROM comments c
             JOIN users u ON u.id = c.author_id
             WHERE c.post_id = ?
             ORDER BY c.id ASC
             """,
-            (post_id,),
+            (uid, post_id),
         ).fetchall()
-        return {"post": post_dict, "comments": [dict(c) for c in comments]}
+        out_comments = []
+        for c in comments:
+            cd = dict(c)
+            cd["like_count"] = int(cd.get("like_count") or 0)
+            cd["liked_by_me"] = bool(cd.get("liked_by_me"))
+            out_comments.append(cd)
+        return {"post": post_dict, "comments": out_comments}
 
 
 @app.post("/api/posts/{post_id}/like")
@@ -1852,6 +1898,34 @@ def delete_comment(comment_id: int, admin: dict = Depends(require_admin)):
             raise HTTPException(status_code=404, detail="댓글을 찾을 수 없습니다.")
         conn.execute("DELETE FROM comments WHERE id = ?", (comment_id,))
     return {"ok": True}
+
+
+@app.post("/api/comments/{comment_id}/like")
+def toggle_comment_like(comment_id: int, session: dict = Depends(require_csrf)):
+    with transaction() as conn:
+        row = conn.execute("SELECT id, author_id FROM comments WHERE id = ?", (comment_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="댓글을 찾을 수 없습니다.")
+        already = conn.execute(
+            "SELECT 1 FROM comment_likes WHERE comment_id = ? AND user_id = ?",
+            (comment_id, session["id"]),
+        ).fetchone()
+        if already:
+            conn.execute(
+                "DELETE FROM comment_likes WHERE comment_id = ? AND user_id = ?",
+                (comment_id, session["id"]),
+            )
+            liked = False
+        else:
+            conn.execute(
+                "INSERT INTO comment_likes (comment_id, user_id, created_at) VALUES (?, ?, ?)",
+                (comment_id, session["id"], utc_now_iso()),
+            )
+            liked = True
+        cnt = int(
+            conn.execute("SELECT COUNT(*) AS cnt FROM comment_likes WHERE comment_id = ?", (comment_id,)).fetchone()["cnt"]
+        )
+    return {"liked": liked, "like_count": cnt}
 
 
 @app.get("/api/signatures")
