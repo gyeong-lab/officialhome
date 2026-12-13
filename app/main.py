@@ -4501,7 +4501,7 @@ def resign_omok_pvp_room(room_id: int, session: dict = Depends(require_csrf)):
         return _omok_room_payload(conn, updated, session["id"])
 
 
-MEMORY_DAILY_REWARDS = [10000, 7000, 5000, 3500, 2500, 2000, 1500, 1200, 1000, 800]
+MEMORY_DAILY_REWARDS = [5000, 3500, 2500, 1750, 1250, 1000, 750, 600, 500, 400]
 MEMORY_FALLBACK_CARDS = [
     {"id": "fb1", "name": "하트", "glyph": "💖", "image_url": ""},
     {"id": "fb2", "name": "토끼", "glyph": "🐰", "image_url": ""},
