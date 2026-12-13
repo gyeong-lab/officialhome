@@ -764,18 +764,8 @@
         { id: "whirl", icon: "🌀", name: "물 소용돌이", stun: 1.6, knock: 0.01 },
       ];
       const k = kinds[Math.floor(Math.random() * kinds.length)];
-      const hitCount = Math.max(1, Math.min(active.length - 1 || 1, Math.ceil(active.length * 0.38)));
-      const byLead = [...active].sort((a, b) => b.progress - a.progress);
-      const victims = [];
-      // 75% chance to target 1st/2nd place leader so lead upsets happen!
-      if (byLead.length >= 2 && Math.random() < 0.75) {
-        const topPick = byLead[Math.random() < 0.7 ? 0 : 1];
-        victims.push(topPick);
-      }
-      const restPool = active.filter((d) => !victims.includes(d)).sort(() => Math.random() - 0.5);
-      while (victims.length < hitCount && restPool.length) {
-        victims.push(restPool.shift());
-      }
+      const hitCount = Math.max(1, Math.min(active.length - 1 || 1, Math.ceil(active.length * 0.35)));
+      const victims = [...active].sort(() => Math.random() - 0.5).slice(0, hitCount);
       victims.forEach((v) => {
         v.stunKind = k.id;
         v.stunTimer = k.stun;
