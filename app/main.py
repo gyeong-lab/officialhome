@@ -4854,14 +4854,16 @@ def unified_search(q: str = Query(default="", max_length=60)):
     kw = q.strip()
     if not kw:
         return {"signatures": [], "members": [], "posts": []}
-    like_pat = f"%{kw}%"
+    like_pat = f"%{kw.lower()}%"
     conn = get_connection()
     try:
         sigs = conn.execute(
             """
             SELECT id, sig_number, title, description, image_url
             FROM signatures
-            WHERE CAST(sig_number AS TEXT) LIKE ? OR title LIKE ? OR description LIKE ?
+            WHERE CAST(sig_number AS TEXT) LIKE ?
+               OR LOWER(title) LIKE ?
+               OR LOWER(COALESCE(description, '')) LIKE ?
             ORDER BY sig_number ASC
             LIMIT 6
             """,
@@ -4871,7 +4873,8 @@ def unified_search(q: str = Query(default="", max_length=60)):
             """
             SELECT id, nickname, role, profile_level, soop_id
             FROM users
-            WHERE is_blacklisted = 0 AND (nickname LIKE ? OR COALESCE(soop_id, '') LIKE ?)
+            WHERE is_blacklisted = 0
+              AND (LOWER(nickname) LIKE ? OR LOWER(COALESCE(soop_id, '')) LIKE ?)
             ORDER BY id ASC
             LIMIT 6
             """,
@@ -4879,11 +4882,12 @@ def unified_search(q: str = Query(default="", max_length=60)):
         ).fetchall()
         posts = conn.execute(
             """
-            SELECT p.id, p.category, p.title, p.created_at,
+            SELECT p.id, p.tab, p.title, p.created_at,
                    CASE WHEN p.is_anonymous = 1 THEN '익명' ELSE u.nickname END AS author_nickname
             FROM posts p
             JOIN users u ON u.id = p.author_id
-            WHERE p.title LIKE ? OR p.content LIKE ?
+            WHERE p.is_hidden = 0
+              AND (LOWER(p.title) LIKE ? OR LOWER(p.content) LIKE ?)
             ORDER BY p.id DESC
             LIMIT 6
             """,

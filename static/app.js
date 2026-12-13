@@ -5038,7 +5038,7 @@
               className: "hd-search-row",
               onClick: async () => {
                 closeHeaderDropdowns();
-                await switchPage(p.category === "notice" ? "notice" : "board");
+                await switchPage(p.tab === "notice" ? "notice" : "board");
                 await openPostDetail(p.id);
               },
             },
@@ -5053,7 +5053,11 @@
       }
 
       dd.classList.remove("hidden");
-    } catch (_) {}
+    } catch (err) {
+      clear(dd);
+      dd.appendChild(el("p", { className: "muted small", textContent: (err && err.message) || "검색 중 오류가 발생했습니다." }));
+      dd.classList.remove("hidden");
+    }
   }
 
   async function refreshHeaderNotifications() {
