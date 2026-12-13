@@ -1046,7 +1046,9 @@
     const summary = `${game.yearsPlayed || game.year}년차 은퇴 · 최고 ${game.peakViewers.toLocaleString()}명 · 누적 ${game.balloons.toLocaleString()}개`;
 
     const user = ctx && ctx.getUser ? ctx.getUser() : null;
-    if (user && ctx && ctx.api) {
+    if (!user) {
+      game.saveError = "로그인한 상태로 은퇴를 완료해야 명예의 전당에 등록됩니다.";
+    } else if (ctx && ctx.api) {
       try {
         const res = await ctx.api("/api/games/streamer/finish", {
           method: "POST",
@@ -1057,15 +1059,19 @@
             peak_viewers: Math.round(game.peakViewers || 0),
             total_balloons: Math.round(game.balloons || 0),
             awards_count: Math.round(game.awards || 0),
-            years_played: Math.max(1, Math.min(50, Math.round(game.year || 1))),
+            years_played: Math.max(1, Math.min(100, Math.round(game.year || 1))),
             career_score: Math.round(score || 0),
             grade,
             summary_text: summary,
           }),
         });
         game.resultSaved = res;
+        game.saveError = "";
         await refreshLeaderboard();
-      } catch (_) {}
+      } catch (err) {
+        console.warn("streamer finish save error:", err);
+        game.saveError = (err && err.message) ? `명예의 전당 등록 실패: ${err.message}` : "명예의 전당 등록에 실패했습니다.";
+      }
     }
     renderStage();
   }
@@ -1569,6 +1575,7 @@
           <div><div class="sk-stat-val">${rankNum}위</div><div class="sk-stat-lbl">명예의 전당</div></div>
           <div><div class="sk-stat-val">${statTotal}</div><div class="sk-stat-lbl">최종 총스탯</div></div>
         </div>
+        ${game.saveError ? `<div style="margin-top:8px; font-size:.82rem; color:#fda4af; font-weight:600">※ ${game.saveError}</div>` : ""}
         <div class="sk-divider"></div>
         <div class="sk-pill-row">
           <span class="sk-gold-pill">수상·선정 ${game.awards}</span>

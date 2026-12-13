@@ -292,15 +292,15 @@ class MarqueeBody(BaseModel):
 
 
 class StreamerCareerFinishBody(BaseModel):
-    streamer_name: str = Field(min_length=1, max_length=24)
+    streamer_name: str = Field(min_length=1, max_length=40)
     concept: str = Field(min_length=1, max_length=30)
-    final_tier: str = Field(min_length=1, max_length=40)
+    final_tier: str = Field(min_length=1, max_length=80)
     grade: str = Field(min_length=1, max_length=8)
-    career_score: int = Field(ge=0, le=5000000)
-    total_balloons: int = Field(ge=0, le=5000000000)
-    peak_viewers: int = Field(ge=0, le=500000)
-    awards_count: int = Field(ge=0, le=50)
-    years_played: int = Field(default=1, ge=1, le=50)
+    career_score: int = Field(ge=0, le=500000000)
+    total_balloons: int = Field(ge=0, le=500000000000)
+    peak_viewers: int = Field(ge=0, le=5000000)
+    awards_count: int = Field(ge=0, le=500)
+    years_played: int = Field(default=1, ge=1, le=100)
     summary_text: str = Field(default="", max_length=300)
 
 

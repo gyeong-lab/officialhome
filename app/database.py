@@ -585,8 +585,8 @@ _PG_SCHEMA_STATEMENTS = [
         concept TEXT NOT NULL,
         final_tier TEXT NOT NULL,
         grade TEXT NOT NULL,
-        career_score INTEGER NOT NULL DEFAULT 0,
-        total_balloons INTEGER NOT NULL DEFAULT 0,
+        career_score BIGINT NOT NULL DEFAULT 0,
+        total_balloons BIGINT NOT NULL DEFAULT 0,
         peak_viewers INTEGER NOT NULL DEFAULT 0,
         awards_count INTEGER NOT NULL DEFAULT 0,
         years_played INTEGER NOT NULL DEFAULT 10,
@@ -611,6 +611,8 @@ def _init_pg_schema(conn: Any) -> None:
     conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_tickets INTEGER NOT NULL DEFAULT 0")
     conn.execute("ALTER TABLE emoticons ADD COLUMN IF NOT EXISTS pack_name TEXT NOT NULL DEFAULT '체온이모티콘(1)'")
     conn.execute("ALTER TABLE emoticons ADD COLUMN IF NOT EXISTS gift_cost INTEGER NOT NULL DEFAULT 1000")
+    conn.execute("ALTER TABLE streamer_careers ALTER COLUMN career_score TYPE BIGINT")
+    conn.execute("ALTER TABLE streamer_careers ALTER COLUMN total_balloons TYPE BIGINT")
     conn.execute(
         """
         INSERT INTO shop_items (name, description, cost, stock, is_active)
