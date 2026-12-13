@@ -29,6 +29,7 @@ _TABLES_WITH_ID = {
     "push_subscriptions",
     "streamer_careers",
     "user_notifications",
+    "playlists",
     "playlist_tracks",
 }
 
@@ -611,8 +612,19 @@ _PG_SCHEMA_STATEMENTS = [
     )
     """,
     """
+    CREATE TABLE IF NOT EXISTS playlists (
+        id SERIAL PRIMARY KEY,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL
+    )
+    """,
+    """
     CREATE TABLE IF NOT EXISTS playlist_tracks (
         id SERIAL PRIMARY KEY,
+        playlist_id INTEGER REFERENCES playlists(id) ON DELETE CASCADE,
         title TEXT NOT NULL,
         artist TEXT NOT NULL DEFAULT '체온',
         source_type TEXT NOT NULL DEFAULT 'audio',
@@ -641,6 +653,7 @@ def _init_pg_schema(conn: Any) -> None:
     conn.execute("ALTER TABLE emoticons ADD COLUMN IF NOT EXISTS gift_cost INTEGER NOT NULL DEFAULT 1000")
     conn.execute("ALTER TABLE streamer_careers ALTER COLUMN career_score TYPE BIGINT")
     conn.execute("ALTER TABLE streamer_careers ALTER COLUMN total_balloons TYPE BIGINT")
+    conn.execute("ALTER TABLE playlist_tracks ADD COLUMN IF NOT EXISTS playlist_id INTEGER REFERENCES playlists(id) ON DELETE CASCADE")
     conn.execute(
         """
         INSERT INTO shop_items (name, description, cost, stock, is_active)
@@ -1043,8 +1056,18 @@ def init_db() -> None:
                 created_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS playlists (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                description TEXT NOT NULL DEFAULT '',
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS playlist_tracks (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                playlist_id INTEGER REFERENCES playlists(id) ON DELETE CASCADE,
                 title TEXT NOT NULL,
                 artist TEXT NOT NULL DEFAULT '체온',
                 source_type TEXT NOT NULL DEFAULT 'audio',

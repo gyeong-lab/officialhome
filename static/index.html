@@ -992,6 +992,7 @@
       <div class="tab-pills mb-12" id="admin-tabs">
         <button type="button" class="pill active" data-atab="overview">⚙️ 전체 관리</button>
         <button type="button" class="pill" data-atab="balances">💰 회원 포인트 잔고</button>
+        <button type="button" class="pill" data-atab="playlist">🎵 플리 관리</button>
       </div>
 
       <div id="admin-tab-overview">
@@ -1189,25 +1190,23 @@
           <div id="admin-balances-list" class="list-stack mt-12"></div>
         </div>
       </div>
-    </section>
 
-    <!-- PLAYLIST PAGE -->
-    <section id="page-playlist" class="page">
-      <div class="page-head">
-        <div>
-          <h1 id="pl-page-title">🎵 체온 공홈 플레이리스트</h1>
-          <p class="muted" id="pl-page-subtitle">공홈에서 바로 감상할 수 있는 플레이리스트입니다. 재생 시 탭을 이동해도 계속 재생됩니다.</p>
-        </div>
-        <span class="badge-pink" id="pl-page-count">총 0곡</span>
-      </div>
-
-      <div id="pl-admin-controls" class="hidden">
+      <div id="admin-tab-playlist" class="hidden">
         <div class="card mb-12" style="margin-bottom:16px">
-          <h3>✏️ 플리 제목 설정 (관리자 전용)</h3>
-          <form id="pl-meta-form" class="row-gap mt-12" style="flex-wrap:wrap">
-            <input type="text" id="pl-meta-title-input" style="flex:1; min-width:220px" placeholder="플레이리스트 제목 입력" maxlength="60" required />
-            <button type="submit" class="btn btn-pink btn-sm">제목 저장</button>
+          <h3>📁 플레이리스트 만들기 & 목록 관리</h3>
+          <form id="adm-pl-create-form" class="row-gap mt-12" style="flex-wrap:wrap">
+            <input type="text" id="adm-pl-new-title" style="flex:1; min-width:200px" placeholder="새 플레이리스트 제목 (예: 방송 대기화면 BGM)" maxlength="60" required />
+            <input type="text" id="adm-pl-new-desc" style="flex:1; min-width:200px" placeholder="간단한 설명 (선택)" maxlength="120" />
+            <button type="submit" class="btn btn-pink btn-sm">+ 플리 추가</button>
           </form>
+          <div id="adm-playlists-manage" class="list-stack mt-12"></div>
+        </div>
+
+        <div class="card mb-12" style="margin-bottom:16px">
+          <div class="row-between" style="flex-wrap:wrap; gap:8px">
+            <strong>🎯 곡을 추가할 플레이리스트 선택</strong>
+            <select id="adm-pl-target-select" style="min-width:240px"></select>
+          </div>
         </div>
 
         <div class="grid-2 mb-12" style="margin-bottom:16px">
@@ -1243,11 +1242,33 @@
             </form>
           </div>
         </div>
+
+        <div class="card">
+          <h3 id="adm-pl-tracks-heading">📜 선택한 플레이리스트 수록곡</h3>
+          <div id="adm-playlist-tracks" class="list-stack mt-12"></div>
+        </div>
       </div>
+    </section>
+
+    <!-- PLAYLIST PAGE (Public Listener View) -->
+    <section id="page-playlist" class="page">
+      <div class="page-head">
+        <div>
+          <h1 id="pl-page-title">🎵 체온 공홈 플레이리스트</h1>
+          <p class="muted" id="pl-page-subtitle">원하는 플레이리스트를 선택해 감상해 보세요. 다른 탭으로 이동해도 계속 재생됩니다.</p>
+        </div>
+        <div class="row-gap">
+          <span class="badge-pink" id="pl-page-count">총 0곡</span>
+          <button type="button" class="btn btn-pink btn-sm" id="pl-play-all-btn">▶ 전체 재생</button>
+        </div>
+      </div>
+
+      <div class="tab-pills mb-12" id="pl-public-tabs"></div>
 
       <div class="card">
         <div class="card-header">
-          <h3>📜 수록곡 목록</h3>
+          <h3 id="pl-selected-heading">📜 수록곡 목록</h3>
+          <span class="muted small" id="pl-page-desc"></span>
         </div>
         <div id="pl-page-list" class="list-stack mt-12"></div>
       </div>
@@ -1311,7 +1332,7 @@
   <script src="/static/memory.js?v=20261127a"></script>
   <script src="/static/streamer.js?v=20261213m"></script>
   <script src="/static/duckrace.js?v=20261213b"></script>
-  <script src="/static/playlist.js?v=20261213b"></script>
-  <script src="/static/app.js?v=20261213f"></script>
+  <script src="/static/playlist.js?v=20261213c"></script>
+  <script src="/static/app.js?v=20261213g"></script>
 </body>
 </html>

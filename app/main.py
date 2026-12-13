@@ -310,6 +310,7 @@ class SoopSdkConfigBody(BaseModel):
 
 
 class PlaylistTrackCreateBody(BaseModel):
+    playlist_id: int | None = None
     title: str = Field(min_length=1, max_length=100)
     artist: str = Field(default="체온", max_length=60)
     source_type: Literal["audio", "youtube"] = "audio"
@@ -319,6 +320,7 @@ class PlaylistTrackCreateBody(BaseModel):
 
 class PlaylistMetaBody(BaseModel):
     title: str = Field(min_length=1, max_length=60)
+    description: str = Field(default="", max_length=120)
 
 
 class SoopSdkTokenBody(BaseModel):
@@ -4959,24 +4961,91 @@ def _extract_youtube_id(raw_url: str) -> str:
     return m.group(1) if m else ""
 
 
+def _ensure_default_playlist(conn: Any) -> int:
+    first = conn.execute("SELECT id FROM playlists ORDER BY sort_order ASC, id ASC LIMIT 1").fetchone()
+    if first:
+        pid = int(first["id"])
+    else:
+        title_row = conn.execute("SELECT value FROM site_settings WHERE key = 'playlist_title'").fetchone()
+        def_title = (title_row["value"] if title_row and title_row["value"] else "🎵 체온 공홈 플레이리스트")
+        cur = conn.execute(
+            "INSERT INTO playlists (title, description, sort_order, created_at) VALUES (?, ?, 1, ?)",
+            (def_title, "체온 공홈 기본 플레이리스트", utc_now_iso()),
+        )
+        pid = int(cur.lastrowid)
+    conn.execute("UPDATE playlist_tracks SET playlist_id = ? WHERE playlist_id IS NULL", (pid,))
+    return pid
+
+
 @app.get("/api/playlist")
 def get_playlist_tracks():
-    conn = get_connection()
-    try:
+    with transaction() as conn:
+        _ensure_default_playlist(conn)
+        pls = conn.execute(
+            """
+            SELECT p.id, p.title, p.description, p.sort_order, p.created_at,
+                   (SELECT COUNT(*) FROM playlist_tracks t WHERE t.playlist_id = p.id) AS track_count
+            FROM playlists p
+            ORDER BY p.sort_order ASC, p.id ASC
+            """
+        ).fetchall()
         rows = conn.execute(
             """
-            SELECT id, title, artist, source_type, audio_url, youtube_id, sort_order, created_at
+            SELECT id, playlist_id, title, artist, source_type, audio_url, youtube_id, sort_order, created_at
             FROM playlist_tracks
             ORDER BY sort_order ASC, id ASC
             """
         ).fetchall()
-        title_row = conn.execute(
-            "SELECT value FROM site_settings WHERE key = 'playlist_title'"
-        ).fetchone()
-        pl_title = title_row["value"] if title_row and title_row["value"] else "🎵 체온 공홈 플레이리스트"
-        return {"tracks": [dict(r) for r in rows], "playlist_title": pl_title}
-    finally:
-        conn.close()
+        pl_title = pls[0]["title"] if pls else "🎵 체온 공홈 플레이리스트"
+        return {
+            "playlists": [dict(p) for p in pls],
+            "tracks": [dict(r) for r in rows],
+            "playlist_title": pl_title,
+        }
+
+
+@app.post("/api/admin/playlists")
+def create_playlist(body: PlaylistMetaBody, staff: dict = Depends(require_admin)):
+    title = clean_text(body.title, 60)
+    desc = clean_text(body.description, 120)
+    if not title:
+        raise HTTPException(status_code=400, detail="플레이리스트 제목을 입력해 주세요.")
+    with transaction() as conn:
+        max_order = conn.execute("SELECT COALESCE(MAX(sort_order), 0) AS m FROM playlists").fetchone()["m"]
+        cur = conn.execute(
+            "INSERT INTO playlists (title, description, sort_order, created_by, created_at) VALUES (?, ?, ?, ?, ?)",
+            (title, desc, int(max_order) + 1, staff["id"], utc_now_iso()),
+        )
+        pid = cur.lastrowid
+    return {"ok": True, "id": pid}
+
+
+@app.put("/api/admin/playlists/{playlist_id}")
+def update_playlist(playlist_id: int, body: PlaylistMetaBody, staff: dict = Depends(require_admin)):
+    title = clean_text(body.title, 60)
+    desc = clean_text(body.description, 120)
+    if not title:
+        raise HTTPException(status_code=400, detail="플레이리스트 제목을 입력해 주세요.")
+    with transaction() as conn:
+        row = conn.execute("SELECT id FROM playlists WHERE id = ?", (playlist_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="플레이리스트를 찾을 수 없습니다.")
+        conn.execute("UPDATE playlists SET title = ?, description = ? WHERE id = ?", (title, desc, playlist_id))
+    return {"ok": True}
+
+
+@app.delete("/api/admin/playlists/{playlist_id}")
+def delete_playlist(playlist_id: int, staff: dict = Depends(require_admin)):
+    with transaction() as conn:
+        cnt = int(conn.execute("SELECT COUNT(*) AS c FROM playlists").fetchone()["c"])
+        if cnt <= 1:
+            raise HTTPException(status_code=400, detail="최소 1개의 플레이리스트는 유지해야 합니다.")
+        row = conn.execute("SELECT id FROM playlists WHERE id = ?", (playlist_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="플레이리스트를 찾을 수 없습니다.")
+        conn.execute("DELETE FROM playlist_tracks WHERE playlist_id = ?", (playlist_id,))
+        conn.execute("DELETE FROM playlists WHERE id = ?", (playlist_id,))
+    return {"ok": True}
 
 
 @app.post("/api/admin/playlist/meta")
@@ -4985,14 +5054,8 @@ def update_playlist_meta(body: PlaylistMetaBody, staff: dict = Depends(require_a
     if not title:
         raise HTTPException(status_code=400, detail="플레이리스트 제목을 입력해 주세요.")
     with transaction() as conn:
-        conn.execute(
-            """
-            INSERT INTO site_settings (key, value, updated_at)
-            VALUES ('playlist_title', ?, ?)
-            ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-            """,
-            (title, utc_now_iso()),
-        )
+        pid = _ensure_default_playlist(conn)
+        conn.execute("UPDATE playlists SET title = ? WHERE id = ?", (title, pid))
     return {"ok": True, "playlist_title": title}
 
 
@@ -5042,13 +5105,20 @@ def add_playlist_track(body: PlaylistTrackCreateBody, staff: dict = Depends(requ
             raise HTTPException(status_code=400, detail="음원 파일을 업로드하거나 올바른 음원 URL을 입력해 주세요.")
 
     with transaction() as conn:
-        max_order = conn.execute("SELECT COALESCE(MAX(sort_order), 0) AS m FROM playlist_tracks").fetchone()["m"]
+        pid = body.playlist_id or _ensure_default_playlist(conn)
+        exists_pl = conn.execute("SELECT id FROM playlists WHERE id = ?", (pid,)).fetchone()
+        if not exists_pl:
+            raise HTTPException(status_code=404, detail="플레이리스트를 찾을 수 없습니다.")
+        max_order = conn.execute(
+            "SELECT COALESCE(MAX(sort_order), 0) AS m FROM playlist_tracks WHERE playlist_id = ?",
+            (pid,),
+        ).fetchone()["m"]
         cur = conn.execute(
             """
-            INSERT INTO playlist_tracks (title, artist, source_type, audio_url, youtube_id, sort_order, created_by, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO playlist_tracks (playlist_id, title, artist, source_type, audio_url, youtube_id, sort_order, created_by, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (title, artist, body.source_type, audio_url, youtube_id, int(max_order) + 1, staff["id"], utc_now_iso()),
+            (pid, title, artist, body.source_type, audio_url, youtube_id, int(max_order) + 1, staff["id"], utc_now_iso()),
         )
         track_id = cur.lastrowid
     return {"ok": True, "id": track_id}

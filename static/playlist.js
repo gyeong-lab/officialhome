@@ -1,8 +1,12 @@
 (() => {
   let apiFn = null;
   let toastFn = (m) => console.log(m);
-  let tracks = [];
-  let playlistTitle = "🎵 체온 공홈 플레이리스트";
+  let playlists = [];
+  let allTracks = [];
+  let tracks = []; // active playing queue
+  let viewPlaylistId = null;
+  let adminPlaylistId = null;
+  let playingPlaylistId = null;
   let isAdminUser = false;
   let currentIdx = 0;
   let isPlaying = false;
@@ -26,6 +30,15 @@
     const m = Math.floor(s / 60);
     const r = s % 60;
     return `${m}:${r < 10 ? "0" : ""}${r}`;
+  }
+
+  function tracksForPlaylist(pid) {
+    if (!pid) return allTracks;
+    return allTracks.filter((t) => Number(t.playlist_id) === Number(pid));
+  }
+
+  function getPlaylistById(pid) {
+    return playlists.find((p) => Number(p.id) === Number(pid)) || playlists[0] || null;
   }
 
   function ensureAudio() {
@@ -154,6 +167,17 @@
     }
   }
 
+  function playFromPlaylist(pid, idx = 0) {
+    const list = tracksForPlaylist(pid);
+    if (!list.length) {
+      toastFn("이 플레이리스트에는 아직 곡이 없습니다.");
+      return;
+    }
+    playingPlaylistId = pid;
+    tracks = list;
+    playTrackAt(idx);
+  }
+
   function playTrackAt(idx) {
     if (!tracks.length) return;
     currentIdx = ((idx % tracks.length) + tracks.length) % tracks.length;
@@ -265,12 +289,15 @@
     if (pill) pill.classList.toggle("hidden", !isMinimized);
 
     const tr = tracks[currentIdx] || tracks[0];
+    const pl = getPlaylistById(playingPlaylistId || tr.playlist_id);
     const titleEl = document.getElementById("pl-track-title");
     const artistEl = document.getElementById("pl-track-artist");
     const typeEl = document.getElementById("pl-track-type");
+    const drawerTitle = document.getElementById("pl-drawer-title");
     if (titleEl) titleEl.textContent = tr.title;
     if (artistEl) artistEl.textContent = tr.artist || "체온";
     if (typeEl) typeEl.textContent = tr.source_type === "youtube" ? "▶ YouTube" : "🎵 MP3";
+    if (drawerTitle && pl) drawerTitle.textContent = pl.title;
     updateProgressUI(0, 0);
     updatePlayBtnUI();
     renderDrawerList();
@@ -301,24 +328,143 @@
     });
   }
 
-  function renderAdminPlaylist() {
-    const pageTitle = document.getElementById("pl-page-title");
-    const drawerTitle = document.getElementById("pl-drawer-title");
-    const metaIn = document.getElementById("pl-meta-title-input");
+  function renderPublicPlaylistPage() {
+    const tabsEl = document.getElementById("pl-public-tabs");
+    const titleEl = document.getElementById("pl-page-title");
+    const descEl = document.getElementById("pl-page-desc");
+    const headingEl = document.getElementById("pl-selected-heading");
     const countBadge = document.getElementById("pl-page-count");
-    if (pageTitle) pageTitle.textContent = playlistTitle;
-    if (drawerTitle) drawerTitle.textContent = playlistTitle;
-    if (metaIn && document.activeElement !== metaIn) metaIn.value = playlistTitle;
-    if (countBadge) countBadge.textContent = `총 ${tracks.length}곡`;
+    const listWrap = document.getElementById("pl-page-list");
 
-    const wrap = document.getElementById("pl-page-list");
-    if (!wrap) return;
-    wrap.innerHTML = "";
-    if (!tracks.length) {
-      wrap.innerHTML = `<p class="muted small">아직 등록된 곡이 없습니다.${isAdminUser ? " 위에서 음원 파일이나 유튜브 링크를 추가해 주세요!" : ""}</p>`;
+    const curPl = getPlaylistById(viewPlaylistId);
+    if (curPl) viewPlaylistId = curPl.id;
+    const viewTracks = curPl ? tracksForPlaylist(curPl.id) : [];
+
+    if (titleEl) titleEl.textContent = curPl ? curPl.title : "🎵 체온 공홈 플레이리스트";
+    if (headingEl) headingEl.textContent = curPl ? `📜 ${curPl.title} 수록곡` : "📜 수록곡 목록";
+    if (descEl) descEl.textContent = curPl && curPl.description ? curPl.description : "";
+    if (countBadge) countBadge.textContent = `총 ${viewTracks.length}곡`;
+
+    if (tabsEl) {
+      tabsEl.innerHTML = "";
+      playlists.forEach((pl) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `pill${Number(pl.id) === Number(viewPlaylistId) ? " active" : ""}`;
+        btn.textContent = `${pl.title} (${pl.track_count || 0})`;
+        btn.addEventListener("click", () => {
+          viewPlaylistId = pl.id;
+          renderPublicPlaylistPage();
+        });
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    if (!listWrap) return;
+    listWrap.innerHTML = "";
+    if (!viewTracks.length) {
+      listWrap.innerHTML = `<p class="muted small">이 플레이리스트에 아직 등록된 곡이 없습니다.</p>`;
       return;
     }
-    tracks.forEach((tr, idx) => {
+    viewTracks.forEach((tr, idx) => {
+      const row = document.createElement("div");
+      row.className = "list-item row-between";
+      row.innerHTML = `
+        <div style="display:flex; align-items:center; gap:8px; min-width:0">
+          <span class="badge-pink">${tr.source_type === "youtube" ? "YouTube" : "음원"}</span>
+          <div style="min-width:0">
+            <strong class="pl-pub-t"></strong>
+            <div class="muted small pl-pub-a"></div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline btn-xs pl-pub-play">▶ 재생</button>
+      `;
+      row.querySelector(".pl-pub-t").textContent = tr.title;
+      row.querySelector(".pl-pub-a").textContent = tr.artist || "체온";
+      row.querySelector(".pl-pub-play").addEventListener("click", () => playFromPlaylist(curPl.id, idx));
+      listWrap.appendChild(row);
+    });
+  }
+
+  function renderAdminPlaylistTab() {
+    const manageWrap = document.getElementById("adm-playlists-manage");
+    const targetSel = document.getElementById("adm-pl-target-select");
+    const tracksWrap = document.getElementById("adm-playlist-tracks");
+    const tracksHeading = document.getElementById("adm-pl-tracks-heading");
+
+    const curAdmPl = getPlaylistById(adminPlaylistId);
+    if (curAdmPl) adminPlaylistId = curAdmPl.id;
+
+    if (targetSel) {
+      targetSel.innerHTML = "";
+      playlists.forEach((pl) => {
+        const opt = document.createElement("option");
+        opt.value = String(pl.id);
+        opt.textContent = `${pl.title} (${pl.track_count || 0}곡)`;
+        if (Number(pl.id) === Number(adminPlaylistId)) opt.selected = true;
+        targetSel.appendChild(opt);
+      });
+    }
+
+    if (manageWrap) {
+      manageWrap.innerHTML = "";
+      playlists.forEach((pl) => {
+        const row = document.createElement("div");
+        row.className = "list-item row-between";
+        row.innerHTML = `
+          <div style="min-width:0">
+            <strong class="adm-plm-t"></strong>
+            <div class="muted small adm-plm-d"></div>
+          </div>
+          <div style="display:flex; gap:6px; flex-shrink:0">
+            <button type="button" class="btn btn-outline btn-xs adm-plm-edit">제목 수정</button>
+            ${playlists.length > 1 ? '<button type="button" class="btn btn-danger btn-xs adm-plm-del">삭제</button>' : ""}
+          </div>
+        `;
+        row.querySelector(".adm-plm-t").textContent = `${pl.title} (${pl.track_count || 0}곡)`;
+        row.querySelector(".adm-plm-d").textContent = pl.description || "설명 없음";
+        row.querySelector(".adm-plm-edit").addEventListener("click", async () => {
+          const nextTitle = prompt("새 플레이리스트 제목을 입력하세요:", pl.title);
+          if (!nextTitle || !nextTitle.trim()) return;
+          try {
+            await apiFn(`/api/admin/playlists/${pl.id}`, {
+              method: "PUT",
+              body: { title: nextTitle.trim(), description: pl.description || "" },
+            });
+            toastFn("플레이리스트 제목이 수정되었습니다.");
+            await refresh();
+          } catch (err) {
+            toastFn(err.message || "수정에 실패했습니다.");
+          }
+        });
+        const delBtn = row.querySelector(".adm-plm-del");
+        if (delBtn) {
+          delBtn.addEventListener("click", async () => {
+            if (!confirm(`'${pl.title}' 플레이리스트와 안의 모든 곡을 삭제할까요?`)) return;
+            try {
+              await apiFn(`/api/admin/playlists/${pl.id}`, { method: "DELETE" });
+              toastFn("플레이리스트가 삭제되었습니다.");
+              await refresh();
+            } catch (err) {
+              toastFn(err.message || "삭제에 실패했습니다.");
+            }
+          });
+        }
+        manageWrap.appendChild(row);
+      });
+    }
+
+    const admTracks = curAdmPl ? tracksForPlaylist(curAdmPl.id) : [];
+    if (tracksHeading && curAdmPl) {
+      tracksHeading.textContent = `📜 ${curAdmPl.title} 수록곡 (${admTracks.length}곡)`;
+    }
+    if (!tracksWrap) return;
+    tracksWrap.innerHTML = "";
+    if (!admTracks.length) {
+      tracksWrap.innerHTML = `<p class="muted small">이 플레이리스트에 등록된 곡이 없습니다.</p>`;
+      return;
+    }
+    admTracks.forEach((tr, idx) => {
       const row = document.createElement("div");
       row.className = "list-item row-between";
       row.innerHTML = `
@@ -331,26 +477,22 @@
         </div>
         <div style="display:flex; gap:6px; flex-shrink:0">
           <button type="button" class="btn btn-outline btn-xs adm-pl-play">▶ 재생</button>
-          ${isAdminUser ? '<button type="button" class="btn btn-danger btn-xs adm-pl-del">삭제</button>' : ""}
+          <button type="button" class="btn btn-danger btn-xs adm-pl-del">삭제</button>
         </div>
       `;
       row.querySelector(".adm-pl-t").textContent = tr.title;
       row.querySelector(".adm-pl-a").textContent = tr.artist || "체온";
-      row.querySelector(".adm-pl-play").addEventListener("click", () => playTrackAt(idx));
-      const delBtn = row.querySelector(".adm-pl-del");
-      if (delBtn) {
-        delBtn.addEventListener("click", async () => {
-          if (!apiFn) return;
-          try {
-            await apiFn(`/api/admin/playlist/${tr.id}`, { method: "DELETE" });
-            toastFn("곡이 삭제되었습니다.");
-            await refresh();
-          } catch (err) {
-            toastFn(err.message || "삭제에 실패했습니다.");
-          }
-        });
-      }
-      wrap.appendChild(row);
+      row.querySelector(".adm-pl-play").addEventListener("click", () => playFromPlaylist(curAdmPl.id, idx));
+      row.querySelector(".adm-pl-del").addEventListener("click", async () => {
+        try {
+          await apiFn(`/api/admin/playlist/${tr.id}`, { method: "DELETE" });
+          toastFn("곡이 삭제되었습니다.");
+          await refresh();
+        } catch (err) {
+          toastFn(err.message || "삭제에 실패했습니다.");
+        }
+      });
+      tracksWrap.appendChild(row);
     });
   }
 
@@ -358,17 +500,31 @@
     if (!apiFn) return;
     try {
       const data = await apiFn("/api/playlist");
-      tracks = data.tracks || [];
-      if (data.playlist_title) playlistTitle = data.playlist_title;
+      playlists = data.playlists || [];
+      allTracks = data.tracks || [];
+      if (!viewPlaylistId || !playlists.some((p) => Number(p.id) === Number(viewPlaylistId))) {
+        viewPlaylistId = playlists[0] ? playlists[0].id : null;
+      }
+      if (!adminPlaylistId || !playlists.some((p) => Number(p.id) === Number(adminPlaylistId))) {
+        adminPlaylistId = playlists[0] ? playlists[0].id : null;
+      }
+      if (!playingPlaylistId || !playlists.some((p) => Number(p.id) === Number(playingPlaylistId))) {
+        // Pick first non-empty playlist for initial mini-player
+        const nonEmpty = playlists.find((p) => tracksForPlaylist(p.id).length > 0) || playlists[0];
+        playingPlaylistId = nonEmpty ? nonEmpty.id : null;
+      }
+      tracks = playingPlaylistId ? tracksForPlaylist(playingPlaylistId) : allTracks;
       if (currentIdx >= tracks.length) currentIdx = 0;
+
       updateTrackUI();
-      renderAdminPlaylist();
+      renderPublicPlaylistPage();
+      renderAdminPlaylistTab();
     } catch (_) {}
   }
 
   function setAdmin(flag) {
     isAdminUser = !!flag;
-    renderAdminPlaylist();
+    renderAdminPlaylistTab();
   }
 
   function bindEvents() {
@@ -385,10 +541,12 @@
     const floatPill = document.getElementById("playlist-float-pill");
     const progress = document.getElementById("pl-progress");
     const vol = document.getElementById("pl-volume");
+    const playAllBtn = document.getElementById("pl-play-all-btn");
 
     if (playBtn) playBtn.addEventListener("click", togglePlay);
     if (prevBtn) prevBtn.addEventListener("click", playPrev);
     if (nextBtn) nextBtn.addEventListener("click", playNext);
+    if (playAllBtn) playAllBtn.addEventListener("click", () => playFromPlaylist(viewPlaylistId, 0));
 
     if (shufBtn) {
       shufBtn.addEventListener("click", () => {
@@ -448,26 +606,34 @@
       });
     }
 
-    // Admin Playlist Title Form
-    const metaForm = document.getElementById("pl-meta-form");
-    if (metaForm) {
-      metaForm.addEventListener("submit", async (e) => {
+    // Admin: create new playlist
+    const createPlForm = document.getElementById("adm-pl-create-form");
+    if (createPlForm) {
+      createPlForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const title = (document.getElementById("pl-meta-title-input").value || "").trim();
-        if (!title) {
-          toastFn("플레이리스트 제목을 입력해 주세요.");
-          return;
-        }
+        const title = (document.getElementById("adm-pl-new-title").value || "").trim();
+        const description = (document.getElementById("adm-pl-new-desc").value || "").trim();
+        if (!title) return;
         try {
-          await apiFn("/api/admin/playlist/meta", {
+          const res = await apiFn("/api/admin/playlists", {
             method: "POST",
-            body: { title },
+            body: { title, description },
           });
-          toastFn("플레이리스트 제목이 저장되었습니다!");
+          createPlForm.reset();
+          if (res && res.id) adminPlaylistId = res.id;
+          toastFn("새 플레이리스트가 추가되었습니다!");
           await refresh();
         } catch (err) {
-          toastFn(err.message || "제목 저장에 실패했습니다.");
+          toastFn(err.message || "생성에 실패했습니다.");
         }
+      });
+    }
+
+    const targetSel = document.getElementById("adm-pl-target-select");
+    if (targetSel) {
+      targetSel.addEventListener("change", () => {
+        adminPlaylistId = Number(targetSel.value) || adminPlaylistId;
+        renderAdminPlaylistTab();
       });
     }
 
@@ -502,7 +668,7 @@
           const up = await apiFn("/api/admin/playlist/upload", { method: "POST", body: fd });
           await apiFn("/api/admin/playlist", {
             method: "POST",
-            body: { title, artist, source_type: "audio", audio_url: up.url },
+            body: { playlist_id: adminPlaylistId, title, artist, source_type: "audio", audio_url: up.url },
           });
           audioForm.reset();
           toastFn("🎵 음원 파일이 플레이리스트에 추가되었습니다!");
@@ -528,7 +694,7 @@
         try {
           await apiFn("/api/admin/playlist", {
             method: "POST",
-            body: { title, artist, source_type: "youtube", youtube_url },
+            body: { playlist_id: adminPlaylistId, title, artist, source_type: "youtube", youtube_url },
           });
           ytForm.reset();
           toastFn("▶️ 유튜브 곡이 플레이리스트에 추가되었습니다!");

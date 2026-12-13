@@ -411,14 +411,10 @@
       const isAdmin = state.user.role === "admin" || state.user.role === "staff";
       adminBtn.classList.toggle("hidden", !isAdmin);
       noticeWriteBtn.classList.toggle("hidden", !isAdmin);
-      const plAdminBox = document.getElementById("pl-admin-controls");
-      if (plAdminBox) plAdminBox.classList.toggle("hidden", !isAdmin);
       if (window.ChaeonPlaylist) window.ChaeonPlaylist.setAdmin(isAdmin);
     } else {
       adminBtn.classList.add("hidden");
       noticeWriteBtn.classList.add("hidden");
-      const plAdminBox = document.getElementById("pl-admin-controls");
-      if (plAdminBox) plAdminBox.classList.add("hidden");
       if (window.ChaeonPlaylist) window.ChaeonPlaylist.setAdmin(false);
       area.appendChild(
         el("button", {
@@ -3309,8 +3305,13 @@
     document.querySelectorAll("#admin-tabs .pill").forEach((p) => p.classList.toggle("active", p.dataset.atab === tabName));
     const ov = document.getElementById("admin-tab-overview");
     const bal = document.getElementById("admin-tab-balances");
+    const pl = document.getElementById("admin-tab-playlist");
     if (ov) ov.classList.toggle("hidden", tabName !== "overview");
     if (bal) bal.classList.toggle("hidden", tabName !== "balances");
+    if (pl) pl.classList.toggle("hidden", tabName !== "playlist");
+    if (tabName === "playlist" && window.ChaeonPlaylist) {
+      window.ChaeonPlaylist.refresh();
+    }
   }
 
   function renderAdminBalances(users = []) {
