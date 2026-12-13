@@ -4618,183 +4618,278 @@
       openModal("새 승부예측 만들기", form);
     });
 
-    let activeGameTab = "suika";
-  let gameTabsBound = false;
+  // Admin forms
+    document.querySelectorAll("#admin-tabs .pill").forEach((pill) => {
+      pill.addEventListener("click", () => switchAdminTab(pill.dataset.atab));
+    });
+    document.getElementById("adm-balance-search").addEventListener("input", () => {
+      renderAdminBalances(state.adminUsers || []);
+    });
+    document.getElementById("adm-balance-sort").addEventListener("change", () => {
+      renderAdminBalances(state.adminUsers || []);
+    });
 
-  function loadGamePage() {
-    const gameCtx = {
-      api,
-      getUser: () => state.user,
-      onPointsChanged: (newPoints) => {
-        if (state.user && typeof newPoints === "number") {
-          state.user.points = newPoints;
-          renderAuthArea();
-          renderHomeUserBox();
-        }
-      },
-      showToast,
-    };
-
-    const showGameTab = (tabName) => {
-      activeGameTab = ["omok", "memory", "streamer", "duckrace"].includes(tabName) ? tabName : "suika";
-      document.querySelectorAll("#game-tabs .pill").forEach((b) => {
-        b.classList.toggle("active", b.dataset.gtab === activeGameTab);
-      });
-      const suikaPanel = document.getElementById("game-panel-suika");
-      const omokPanel = document.getElementById("game-panel-omok");
-      const memoryPanel = document.getElementById("game-panel-memory");
-      const streamerPanel = document.getElementById("game-panel-streamer");
-      const duckracePanel = document.getElementById("game-panel-duckrace");
-      if (suikaPanel) suikaPanel.classList.toggle("hidden", activeGameTab !== "suika");
-      if (omokPanel) omokPanel.classList.toggle("hidden", activeGameTab !== "omok");
-      if (memoryPanel) memoryPanel.classList.toggle("hidden", activeGameTab !== "memory");
-      if (streamerPanel) streamerPanel.classList.toggle("hidden", activeGameTab !== "streamer");
-      if (duckracePanel) duckracePanel.classList.toggle("hidden", activeGameTab !== "duckrace");
-
-      if (activeGameTab === "suika" && window.ChaeonSuika) {
-        window.ChaeonSuika.initPage(gameCtx);
-      } else if (activeGameTab === "omok" && window.ChaeonOmok) {
-        window.ChaeonOmok.initPage(gameCtx);
-      } else if (activeGameTab === "memory" && window.ChaeonMemory) {
-        window.ChaeonMemory.initPage(gameCtx);
-      } else if (activeGameTab === "streamer" && window.ChaeonStreamer) {
-        window.ChaeonStreamer.initPage(gameCtx);
-      } else if (activeGameTab === "duckrace" && window.ChaeonDuckRace) {
-        window.ChaeonDuckRace.initPage(gameCtx);
-      }
-    };
-
-    if (!gameTabsBound) {
-      gameTabsBound = true;
-      document.querySelectorAll("#game-tabs .pill").forEach((btn) => {
-        btn.addEventListener("click", () => showGameTab(btn.dataset.gtab));
-      });
-    }
-
-    showGameTab(activeGameTab);
-  }
-
-  // Gift Page
-  let currentGiftType = "point";
-
-  async function loadGiftPage() {
-    const ptsBadge = document.getElementById("gift-my-points");
-    ptsBadge.textContent = state.user ? `보유: ${state.user.points.toLocaleString()} P` : "보유: - P";
-
-    const opts = await api("/api/gifts/options");
-
-    const itemSel = document.getElementById("gift-item-select");
-    clear(itemSel);
-    if (!(opts.items || []).length) {
-      itemSel.appendChild(el("option", { value: "", textContent: "현재 상점에 등록된 아이템이 없습니다." }));
-    } else {
-      opts.items.forEach((it) => {
-        itemSel.appendChild(el("option", { value: String(it.id), textContent: `${it.name} (${it.cost.toLocaleString()}P · 재고 ${it.stock})` }));
-      });
-    }
-
-    const emoSel = document.getElementById("gift-emoticon-select");
-    clear(emoSel);
-    if (!(opts.emoticons || []).length) {
-      emoSel.appendChild(el("option", { value: "", textContent: "현재 등록된 이모티콘이 없습니다." }));
-    } else {
-      opts.emoticons.forEach((em) => {
-        emoSel.appendChild(el("option", { value: em.id, textContent: `${em.name} (${em.cost}P)` }));
-      });
-    }
-
-    const recWrap = document.getElementById("gift-received-list");
-    const sentWrap = document.getElementById("gift-sent-list");
-    const voucherWrap = document.getElementById("my-vouchers-list");
-    const voucherHint = document.getElementById("gift-voucher-owned-hint");
-    const adminVoucherCard = document.getElementById("gift-admin-voucher-card");
-    clear(recWrap);
-    clear(sentWrap);
-    if (voucherWrap) clear(voucherWrap);
-    if (adminVoucherCard) adminVoucherCard.classList.toggle("hidden", !isStaffOrAdmin());
-
-    if (!state.user) {
-      recWrap.appendChild(el("p", { className: "muted", textContent: "로그인 후 확인할 수 있습니다." }));
-      sentWrap.appendChild(el("p", { className: "muted", textContent: "로그인 후 확인할 수 있습니다." }));
-      if (voucherWrap) voucherWrap.appendChild(el("p", { className: "muted", textContent: "로그인 후 확인할 수 있습니다." }));
-      if (voucherHint) voucherHint.textContent = "로그인 후 보유 장수를 확인할 수 있습니다.";
-      return;
-    }
-
-    const [myGifts, myVouchers] = await Promise.all([api("/api/gifts/me"), api("/api/vouchers/me")]);
-    const vCounts = myVouchers.counts || { "1000": 0, "5000": 0, "10000": 0 };
-    if (voucherHint) {
-      voucherHint.textContent = `내 보유: +1,000P ${vCounts["1000"] || 0}장 · +5,000P ${vCounts["5000"] || 0}장 · +10,000P ${vCounts["10000"] || 0}장`;
-    }
-    if (voucherWrap) {
-      const tiers = [1000, 5000, 10000];
-      const totalV = tiers.reduce((acc, v) => acc + (vCounts[String(v)] || 0), 0);
-      if (totalV === 0) {
-        voucherWrap.appendChild(el("p", { className: "muted small", textContent: "보유 중인 선물권이 없습니다." }));
-      } else {
-        tiers.forEach((val) => {
-          const cnt = vCounts[String(val)] || 0;
-          if (!cnt) return;
-          voucherWrap.appendChild(
-            el("div", { className: "list-item" }, [
-              el("div", {}, [
-                el("strong", { textContent: `🎟️ +${val.toLocaleString()}P 선물권` }),
-                el("div", { className: "muted small", textContent: `현재 ${cnt}장 보유 중` }),
-              ]),
-              el("button", {
-                type: "button",
-                className: "btn btn-pink btn-sm",
-                textContent: `선물권 열기 (+${val.toLocaleString()}P)`,
-                onClick: async () => {
-                  try {
-                    const res = await api("/api/vouchers/open", {
-                      method: "POST",
-                      body: { point_value: val },
-                    });
-                    showToast(`🎉 선물권을 열어 +${res.awarded.toLocaleString()}P를 받았습니다!`);
-                    await refreshMe();
-                    loadGiftPage();
-                  } catch (err) {
-                    showToast(err.message);
-                  }
-                },
-              }),
-            ])
-          );
+    document.getElementById("admin-stream-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("/api/stream/status", {
+          method: "PUT",
+          body: {
+            is_live: document.getElementById("adm-is-live").checked,
+            title: document.getElementById("adm-stream-title").value,
+            category: document.getElementById("adm-stream-cat").value,
+            notice_banner: document.getElementById("adm-stream-banner").value,
+          },
         });
+        showToast("방송 상태가 저장되었습니다.");
+      } catch (err) {
+        showToast(err.message);
       }
-    }
-    if (!(myGifts.received || []).length) {
-      recWrap.appendChild(el("p", { className: "muted small", textContent: "받은 선물이 없습니다." }));
-    } else {
-      myGifts.received.forEach((g) => {
-        recWrap.appendChild(
-          el("div", { className: "list-item" }, [
-            el("div", {}, [
-              el("strong", { textContent: `${g.title}` }),
-              el("div", { className: "muted small", textContent: `보낸이: ${g.sender_nickname}${g.message ? ` · "${g.message}"` : ""}` }),
-            ]),
-            el("span", { className: "muted small", textContent: formatDate(g.created_at).slice(0, 10) }),
-          ])
-        );
+    });
+
+    const marqueeForm = document.getElementById("admin-marquee-form");
+    if (marqueeForm) {
+      marqueeForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const res = await api("/api/admin/marquee", {
+            method: "PUT",
+            body: {
+              label: document.getElementById("adm-marquee-label").value,
+              text: document.getElementById("adm-marquee-text").value,
+              text_color: document.getElementById("adm-marquee-color")?.value || "#9d174d",
+              font_family: document.getElementById("adm-marquee-font")?.value || "default",
+            },
+          });
+          renderHomeMarquee(res);
+          showToast(res.text ? "📣 상단 전광판이 저장되었습니다!" : "📣 전광판 문구가 비워져 숨김 처리되었습니다.");
+        } catch (err) {
+          showToast(err.message);
+        }
       });
     }
 
-    if (!(myGifts.sent || []).length) {
-      sentWrap.appendChild(el("p", { className: "muted small", textContent: "보낸 선물이 없습니다." }));
-    } else {
-      myGifts.sent.forEach((g) => {
-        sentWrap.appendChild(
-          el("div", { className: "list-item" }, [
-            el("div", {}, [
-              el("strong", { textContent: `${g.title}` }),
-              el("div", { className: "muted small", textContent: `받는이: ${g.recipient_nickname}${g.message ? ` · "${g.message}"` : ""}` }),
-            ]),
-            el("span", { className: "badge-pink", textContent: g.cost > 0 ? `-${g.cost.toLocaleString()}P` : "선물권" }),
-          ])
-        );
-      });
-    }
+    document.getElementById("admin-points-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await api("/api/admin/points/adjust", {
+          method: "POST",
+          body: {
+            username: document.getElementById("adm-pt-user").value,
+            delta: Number(document.getElementById("adm-pt-delta").value),
+            reason: document.getElementById("adm-pt-reason").value,
+          },
+        });
+        showToast(`${res.username}님 잔액: ${res.new_balance.toLocaleString()}P`);
+        await refreshMe();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById("admin-role-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const target = document.getElementById("adm-role-target").value;
+        const role = document.getElementById("adm-role-select").value;
+        const res = await api("/api/admin/users/role-by-name", {
+          method: "POST",
+          body: { target, role },
+        });
+        showToast(`${res.nickname}님 권한이 '${role}'(으)로 변경되었습니다.`);
+        e.target.reset();
+        await refreshMe();
+        loadAdminPage();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById("adm-user-search").addEventListener("input", () => {
+      loadAdminPage();
+    });
+
+    document.getElementById("admin-sig-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const cat = document.getElementById("adm-sig-cat").value;
+      const tags = cat === "NEW" ? "new" : cat === "열혈" ? "hot" : "";
+      try {
+        await api("/api/signatures", {
+          method: "POST",
+          body: {
+            title: document.getElementById("adm-sig-title").value,
+            balloon_count: Number(document.getElementById("adm-sig-count").value),
+            category: cat,
+            tags,
+            badge: document.getElementById("adm-sig-badge").value,
+            description: document.getElementById("adm-sig-desc").value,
+          },
+        });
+        showToast("시그니처가 등록되었습니다.");
+        e.target.reset();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById("admin-cal-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("/api/calendar", {
+          method: "POST",
+          body: {
+            title: document.getElementById("adm-cal-title").value,
+            event_date: document.getElementById("adm-cal-date").value,
+            start_time: document.getElementById("adm-cal-time").value,
+            category: document.getElementById("adm-cal-cat").value,
+            description: document.getElementById("adm-cal-desc").value,
+            color: document.getElementById("adm-cal-color").value,
+          },
+        });
+        showToast("일정이 등록되었습니다.");
+        e.target.reset();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById("emoticon-create-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const origBtnText = submitBtn ? submitBtn.textContent : "이모티콘 등록";
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "⏳ 등록 중...";
+      }
+      try {
+        const packName = (document.getElementById("emo-pack")?.value || "").trim() || "체온이모티콘(1)";
+        const giftCostRaw = Number(document.getElementById("emo-gift-cost")?.value ?? 1000);
+        const giftCost = Number.isFinite(giftCostRaw) && giftCostRaw >= 0 ? Math.floor(giftCostRaw) : 1000;
+        const baseName = document.getElementById("emo-name").value.trim();
+        const glyph = document.getElementById("emo-glyph").value.trim();
+        const fileInput = document.getElementById("emo-file");
+        const files = Array.from((fileInput && fileInput.files) || []);
+
+        if (files.length > 0) {
+          const uploaded = [];
+          const chunkSize = 4;
+          for (let i = 0; i < files.length; i += chunkSize) {
+            if (submitBtn) {
+              submitBtn.textContent = `⏳ 업로드 중... (${Math.min(i + chunkSize, files.length)}/${files.length})`;
+            }
+            const fd = new FormData();
+            files.slice(i, i + chunkSize).forEach((f) => fd.append("files", f));
+            const up = await api("/api/uploads", { method: "POST", body: fd });
+            (up.files || []).forEach((f) => uploaded.push(f));
+          }
+          if (!uploaded.length) {
+            throw new Error("업로드된 이미지가 없습니다. 파일 형식(PNG/JPG/GIF/WEBP)과 용량(15MB 이하)을 확인해주세요.");
+          }
+          const items = uploaded.map((uf, idx) => {
+            const rawStem = String(uf.name || "").replace(/\.[^.]+$/, "").trim();
+            const itemName = baseName
+              ? (uploaded.length > 1 ? `${baseName} ${idx + 1}` : baseName)
+              : (rawStem || `${packName} ${idx + 1}`);
+            return { name: itemName.slice(0, 40), pack_name: packName, glyph: "", image_url: uf.url, gift_cost: giftCost };
+          });
+          await api("/api/emoticons/batch", {
+            method: "POST",
+            body: { pack_name: packName, gift_cost: giftCost, items },
+          });
+          showToast(`📦 [${packName}] 이모티콘 ${items.length}개가 한 묶음(${giftCost.toLocaleString()}P)으로 등록되었습니다!`);
+        } else {
+          if (!baseName) return showToast("이모티콘 이름을 입력하거나 이미지 파일을 선택하세요.");
+          await api("/api/emoticons", {
+            method: "POST",
+            body: { name: baseName, pack_name: packName, glyph, image_url: "", gift_cost: giftCost },
+          });
+          showToast(`📦 [${packName}] 이모티콘(${giftCost.toLocaleString()}P)이 등록되었습니다!`);
+        }
+        e.target.reset();
+        const packInput = document.getElementById("emo-pack");
+        if (packInput) packInput.value = packName;
+        const costInput = document.getElementById("emo-gift-cost");
+        if (costInput) costInput.value = String(giftCost);
+        await loadEmoticonsPage();
+      } catch (err) {
+        showToast(err.message || "이모티콘 등록 중 오류가 발생했습니다.");
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = origBtnText;
+        }
+      }
+    });
+
+    document.getElementById("admin-soop-lookup-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await runAdminSoopLookup(document.getElementById("adm-soop-lookup-input").value);
+    });
+
+    document.getElementById("admin-sdk-config-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("/api/admin/soop-sdk/config", {
+          method: "PUT",
+          body: {
+            client_id: document.getElementById("adm-sdk-client-id").value,
+            client_secret: document.getElementById("adm-sdk-client-secret").value,
+          },
+        });
+        document.getElementById("adm-sdk-client-secret").value = "";
+        showToast("SOOP API 키가 저장되었습니다.");
+        await loadSoopSdkCard();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById("adm-sdk-oauth-btn").addEventListener("click", () => {
+      const clientId = (document.getElementById("adm-sdk-client-id")?.value || "").trim();
+      if (!clientId) return showToast("먼저 Client ID를 입력하고 저장해 주세요.");
+      const authUrl = `https://openapi.sooplive.com/auth/code?client_id=${encodeURIComponent(clientId)}&scope=broad_access_chatinfo`;
+      window.location.href = authUrl;
+    });
+
+    document.getElementById("adm-sdk-cert-btn").addEventListener("click", async () => {
+      const cert = (document.getElementById("adm-sdk-cert-num")?.value || "").trim();
+      if (!cert) return showToast("SOOP 앱 6자리 인증번호를 입력하세요.");
+      try {
+        await api("/api/admin/soop-sdk/token", {
+          method: "POST",
+          body: { certification_number: cert },
+        });
+        document.getElementById("adm-sdk-cert-num").value = "";
+        showToast("SOOP 액세스 토큰 발급 완료! 이제 연결할 수 있습니다.");
+        await loadSoopSdkCard();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById("adm-sdk-connect-btn").addEventListener("click", async () => {
+      if (soopSdkConnected) disconnectSoopSdk();
+      else await connectSoopSdk();
+    });
+
+    document.getElementById("admin-shop-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("/api/shop/items", {
+          method: "POST",
+          body: {
+            name: document.getElementById("adm-shop-name").value,
+            cost: Number(document.getElementById("adm-shop-cost").value),
+            stock: Number(document.getElementById("adm-shop-stock").value),
+            description: document.getElementById("adm-shop-desc").value,
+          },
+        });
+        showToast("상점 상품이 등록되었습니다.");
+        e.target.reset();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
   }
 
   function confirmDeleteUser(u) {
@@ -5100,279 +5195,6 @@
     }
   }
 
-  // Admin forms
-    document.querySelectorAll("#admin-tabs .pill").forEach((pill) => {
-      pill.addEventListener("click", () => switchAdminTab(pill.dataset.atab));
-    });
-    document.getElementById("adm-balance-search").addEventListener("input", () => {
-      renderAdminBalances(state.adminUsers || []);
-    });
-    document.getElementById("adm-balance-sort").addEventListener("change", () => {
-      renderAdminBalances(state.adminUsers || []);
-    });
-
-    document.getElementById("admin-stream-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      try {
-        await api("/api/stream/status", {
-          method: "PUT",
-          body: {
-            is_live: document.getElementById("adm-is-live").checked,
-            title: document.getElementById("adm-stream-title").value,
-            category: document.getElementById("adm-stream-cat").value,
-            notice_banner: document.getElementById("adm-stream-banner").value,
-          },
-        });
-        showToast("방송 상태가 저장되었습니다.");
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    const marqueeForm = document.getElementById("admin-marquee-form");
-    if (marqueeForm) {
-      marqueeForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        try {
-          const res = await api("/api/admin/marquee", {
-            method: "PUT",
-            body: {
-              label: document.getElementById("adm-marquee-label").value,
-              text: document.getElementById("adm-marquee-text").value,
-              text_color: document.getElementById("adm-marquee-color")?.value || "#9d174d",
-              font_family: document.getElementById("adm-marquee-font")?.value || "default",
-            },
-          });
-          renderHomeMarquee(res);
-          showToast(res.text ? "📣 상단 전광판이 저장되었습니다!" : "📣 전광판 문구가 비워져 숨김 처리되었습니다.");
-        } catch (err) {
-          showToast(err.message);
-        }
-      });
-    }
-
-    document.getElementById("admin-points-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      try {
-        const res = await api("/api/admin/points/adjust", {
-          method: "POST",
-          body: {
-            username: document.getElementById("adm-pt-user").value,
-            delta: Number(document.getElementById("adm-pt-delta").value),
-            reason: document.getElementById("adm-pt-reason").value,
-          },
-        });
-        showToast(`${res.username}님 잔액: ${res.new_balance.toLocaleString()}P`);
-        await refreshMe();
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    document.getElementById("admin-role-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      try {
-        const target = document.getElementById("adm-role-target").value;
-        const role = document.getElementById("adm-role-select").value;
-        const res = await api("/api/admin/users/role-by-name", {
-          method: "POST",
-          body: { target, role },
-        });
-        showToast(`${res.nickname}님 권한이 '${role}'(으)로 변경되었습니다.`);
-        e.target.reset();
-        await refreshMe();
-        loadAdminPage();
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    document.getElementById("adm-user-search").addEventListener("input", () => {
-      loadAdminPage();
-    });
-
-    document.getElementById("admin-sig-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const cat = document.getElementById("adm-sig-cat").value;
-      const tags = cat === "NEW" ? "new" : cat === "열혈" ? "hot" : "";
-      try {
-        await api("/api/signatures", {
-          method: "POST",
-          body: {
-            title: document.getElementById("adm-sig-title").value,
-            balloon_count: Number(document.getElementById("adm-sig-count").value),
-            category: cat,
-            tags,
-            badge: document.getElementById("adm-sig-badge").value,
-            description: document.getElementById("adm-sig-desc").value,
-          },
-        });
-        showToast("시그니처가 등록되었습니다.");
-        e.target.reset();
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    document.getElementById("admin-cal-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      try {
-        await api("/api/calendar", {
-          method: "POST",
-          body: {
-            title: document.getElementById("adm-cal-title").value,
-            event_date: document.getElementById("adm-cal-date").value,
-            start_time: document.getElementById("adm-cal-time").value,
-            category: document.getElementById("adm-cal-cat").value,
-            description: document.getElementById("adm-cal-desc").value,
-            color: document.getElementById("adm-cal-color").value,
-          },
-        });
-        showToast("일정이 등록되었습니다.");
-        e.target.reset();
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    document.getElementById("emoticon-create-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const submitBtn = e.target.querySelector('button[type="submit"]');
-      const origBtnText = submitBtn ? submitBtn.textContent : "이모티콘 등록";
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = "⏳ 등록 중...";
-      }
-      try {
-        const packName = (document.getElementById("emo-pack")?.value || "").trim() || "체온이모티콘(1)";
-        const giftCostRaw = Number(document.getElementById("emo-gift-cost")?.value ?? 1000);
-        const giftCost = Number.isFinite(giftCostRaw) && giftCostRaw >= 0 ? Math.floor(giftCostRaw) : 1000;
-        const baseName = document.getElementById("emo-name").value.trim();
-        const glyph = document.getElementById("emo-glyph").value.trim();
-        const fileInput = document.getElementById("emo-file");
-        const files = Array.from((fileInput && fileInput.files) || []);
-
-        if (files.length > 0) {
-          const uploaded = [];
-          const chunkSize = 4;
-          for (let i = 0; i < files.length; i += chunkSize) {
-            if (submitBtn) {
-              submitBtn.textContent = `⏳ 업로드 중... (${Math.min(i + chunkSize, files.length)}/${files.length})`;
-            }
-            const fd = new FormData();
-            files.slice(i, i + chunkSize).forEach((f) => fd.append("files", f));
-            const up = await api("/api/uploads", { method: "POST", body: fd });
-            (up.files || []).forEach((f) => uploaded.push(f));
-          }
-          if (!uploaded.length) {
-            throw new Error("업로드된 이미지가 없습니다. 파일 형식(PNG/JPG/GIF/WEBP)과 용량(15MB 이하)을 확인해주세요.");
-          }
-          const items = uploaded.map((uf, idx) => {
-            const rawStem = String(uf.name || "").replace(/\.[^.]+$/, "").trim();
-            const itemName = baseName
-              ? (uploaded.length > 1 ? `${baseName} ${idx + 1}` : baseName)
-              : (rawStem || `${packName} ${idx + 1}`);
-            return { name: itemName.slice(0, 40), pack_name: packName, glyph: "", image_url: uf.url, gift_cost: giftCost };
-          });
-          await api("/api/emoticons/batch", {
-            method: "POST",
-            body: { pack_name: packName, gift_cost: giftCost, items },
-          });
-          showToast(`📦 [${packName}] 이모티콘 ${items.length}개가 한 묶음(${giftCost.toLocaleString()}P)으로 등록되었습니다!`);
-        } else {
-          if (!baseName) return showToast("이모티콘 이름을 입력하거나 이미지 파일을 선택하세요.");
-          await api("/api/emoticons", {
-            method: "POST",
-            body: { name: baseName, pack_name: packName, glyph, image_url: "", gift_cost: giftCost },
-          });
-          showToast(`📦 [${packName}] 이모티콘(${giftCost.toLocaleString()}P)이 등록되었습니다!`);
-        }
-        e.target.reset();
-        const packInput = document.getElementById("emo-pack");
-        if (packInput) packInput.value = packName;
-        const costInput = document.getElementById("emo-gift-cost");
-        if (costInput) costInput.value = String(giftCost);
-        await loadEmoticonsPage();
-      } catch (err) {
-        showToast(err.message || "이모티콘 등록 중 오류가 발생했습니다.");
-      } finally {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = origBtnText;
-        }
-      }
-    });
-
-    document.getElementById("admin-soop-lookup-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      await runAdminSoopLookup(document.getElementById("adm-soop-lookup-input").value);
-    });
-
-    document.getElementById("admin-sdk-config-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      try {
-        await api("/api/admin/soop-sdk/config", {
-          method: "PUT",
-          body: {
-            client_id: document.getElementById("adm-sdk-client-id").value,
-            client_secret: document.getElementById("adm-sdk-client-secret").value,
-          },
-        });
-        document.getElementById("adm-sdk-client-secret").value = "";
-        showToast("SOOP API 키가 저장되었습니다.");
-        await loadSoopSdkCard();
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    document.getElementById("adm-sdk-oauth-btn").addEventListener("click", () => {
-      const clientId = (document.getElementById("adm-sdk-client-id")?.value || "").trim();
-      if (!clientId) return showToast("먼저 Client ID를 입력하고 저장해 주세요.");
-      const authUrl = `https://openapi.sooplive.com/auth/code?client_id=${encodeURIComponent(clientId)}&scope=broad_access_chatinfo`;
-      window.location.href = authUrl;
-    });
-
-    document.getElementById("adm-sdk-cert-btn").addEventListener("click", async () => {
-      const cert = (document.getElementById("adm-sdk-cert-num")?.value || "").trim();
-      if (!cert) return showToast("SOOP 앱 6자리 인증번호를 입력하세요.");
-      try {
-        await api("/api/admin/soop-sdk/token", {
-          method: "POST",
-          body: { certification_number: cert },
-        });
-        document.getElementById("adm-sdk-cert-num").value = "";
-        showToast("SOOP 액세스 토큰 발급 완료! 이제 연결할 수 있습니다.");
-        await loadSoopSdkCard();
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
-    document.getElementById("adm-sdk-connect-btn").addEventListener("click", async () => {
-      if (soopSdkConnected) disconnectSoopSdk();
-      else await connectSoopSdk();
-    });
-
-    document.getElementById("admin-shop-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      try {
-        await api("/api/shop/items", {
-          method: "POST",
-          body: {
-            name: document.getElementById("adm-shop-name").value,
-            cost: Number(document.getElementById("adm-shop-cost").value),
-            stock: Number(document.getElementById("adm-shop-stock").value),
-            description: document.getElementById("adm-shop-desc").value,
-          },
-        });
-        showToast("상점 상품이 등록되었습니다.");
-        e.target.reset();
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-  }
 
   async function syncFromLocation() {
     const path = window.location.pathname.replace(/^\/+|\/+$/g, "");
