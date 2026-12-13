@@ -29,6 +29,7 @@ _TABLES_WITH_ID = {
     "push_subscriptions",
     "streamer_careers",
     "user_notifications",
+    "playlist_tracks",
 }
 
 _INSERT_TABLE_RE = re.compile(r"^\s*INSERT\s+INTO\s+([a-zA-Z_][a-zA-Z0-9_]*)\b", re.IGNORECASE)
@@ -609,6 +610,19 @@ _PG_SCHEMA_STATEMENTS = [
         created_at TEXT NOT NULL
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS playlist_tracks (
+        id SERIAL PRIMARY KEY,
+        title TEXT NOT NULL,
+        artist TEXT NOT NULL DEFAULT '체온',
+        source_type TEXT NOT NULL DEFAULT 'audio',
+        audio_url TEXT NOT NULL DEFAULT '',
+        youtube_id TEXT NOT NULL DEFAULT '',
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL
+    )
+    """,
 ]
 
 
@@ -1026,6 +1040,18 @@ def init_db() -> None:
                 link_page TEXT NOT NULL DEFAULT 'home',
                 link_id INTEGER,
                 is_read INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS playlist_tracks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                artist TEXT NOT NULL DEFAULT '체온',
+                source_type TEXT NOT NULL DEFAULT 'audio',
+                audio_url TEXT NOT NULL DEFAULT '',
+                youtube_id TEXT NOT NULL DEFAULT '',
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
                 created_at TEXT NOT NULL
             );
             """

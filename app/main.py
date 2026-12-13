@@ -309,6 +309,14 @@ class SoopSdkConfigBody(BaseModel):
     client_secret: str = Field(default="", max_length=200)
 
 
+class PlaylistTrackCreateBody(BaseModel):
+    title: str = Field(min_length=1, max_length=100)
+    artist: str = Field(default="체온", max_length=60)
+    source_type: Literal["audio", "youtube"] = "audio"
+    audio_url: str = Field(default="", max_length=400)
+    youtube_url: str = Field(default="", max_length=400)
+
+
 class SoopSdkTokenBody(BaseModel):
     code: str = Field(default="", max_length=200)
     certification_number: str = Field(default="", max_length=20)
@@ -4923,6 +4931,111 @@ def mark_notifications_read(
                 "UPDATE user_notifications SET is_read = 1 WHERE user_id = ? AND is_read = 0",
                 (session["id"],),
             )
+    return {"ok": True}
+
+
+_ALLOWED_AUDIO_EXTS = {
+    ".mp3": "audio/mpeg",
+    ".wav": "audio/wav",
+    ".m4a": "audio/mp4",
+    ".ogg": "audio/ogg",
+    ".aac": "audio/aac",
+    ".webm": "audio/webm",
+}
+_MAX_AUDIO_BYTES = 30 * 1024 * 1024
+
+
+def _extract_youtube_id(raw_url: str) -> str:
+    val = (raw_url or "").strip()
+    if not val:
+        return ""
+    if re.fullmatch(r"[A-Za-z0-9_-]{11}", val):
+        return val
+    m = re.search(r"(?:youtu\.be/|youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/))([A-Za-z0-9_-]{11})", val)
+    return m.group(1) if m else ""
+
+
+@app.get("/api/playlist")
+def get_playlist_tracks():
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT id, title, artist, source_type, audio_url, youtube_id, sort_order, created_at
+            FROM playlist_tracks
+            ORDER BY sort_order ASC, id ASC
+            """
+        ).fetchall()
+        return {"tracks": [dict(r) for r in rows]}
+    finally:
+        conn.close()
+
+
+@app.post("/api/admin/playlist/upload")
+async def upload_playlist_audio(file: UploadFile = File(...), staff: dict = Depends(require_admin)):
+    orig_name = Path(file.filename or "audio.mp3").name
+    ext = Path(orig_name).suffix.lower()
+    if ext not in _ALLOWED_AUDIO_EXTS:
+        raise HTTPException(status_code=400, detail="지원하는 음원 형식: mp3, wav, m4a, ogg, aac, webm")
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="빈 파일은 업로드할 수 없습니다.")
+    if len(data) > _MAX_AUDIO_BYTES:
+        raise HTTPException(status_code=400, detail="음원 파일 크기는 최대 30MB까지 가능합니다.")
+
+    safe_filename = f"music_{int(time.time())}_{uuid.uuid4().hex[:10]}{ext}"
+    content_type = _ALLOWED_AUDIO_EXTS[ext]
+    (UPLOAD_DIR / safe_filename).write_bytes(data)
+    with transaction() as conn:
+        conn.execute(
+            """
+            INSERT INTO uploaded_files (filename, content_type, data, created_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(filename) DO UPDATE SET content_type = excluded.content_type, data = excluded.data
+            """,
+            (safe_filename, content_type, data, utc_now_iso()),
+        )
+    return {"url": f"/uploads/{safe_filename}", "name": clean_text(orig_name, 80)}
+
+
+@app.post("/api/admin/playlist")
+def add_playlist_track(body: PlaylistTrackCreateBody, staff: dict = Depends(require_admin)):
+    title = clean_text(body.title, 100)
+    artist = clean_text(body.artist, 60) or "체온"
+    if not title:
+        raise HTTPException(status_code=400, detail="곡 제목을 입력해 주세요.")
+
+    audio_url = ""
+    youtube_id = ""
+    if body.source_type == "youtube":
+        youtube_id = _extract_youtube_id(body.youtube_url)
+        if not youtube_id:
+            raise HTTPException(status_code=400, detail="올바른 유튜브 영상 링크를 입력해 주세요.")
+    else:
+        audio_url = body.audio_url.strip()
+        if not audio_url.startswith(("/uploads/", "http://", "https://")):
+            raise HTTPException(status_code=400, detail="음원 파일을 업로드하거나 올바른 음원 URL을 입력해 주세요.")
+
+    with transaction() as conn:
+        max_order = conn.execute("SELECT COALESCE(MAX(sort_order), 0) AS m FROM playlist_tracks").fetchone()["m"]
+        cur = conn.execute(
+            """
+            INSERT INTO playlist_tracks (title, artist, source_type, audio_url, youtube_id, sort_order, created_by, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (title, artist, body.source_type, audio_url, youtube_id, int(max_order) + 1, staff["id"], utc_now_iso()),
+        )
+        track_id = cur.lastrowid
+    return {"ok": True, "id": track_id}
+
+
+@app.delete("/api/admin/playlist/{track_id}")
+def delete_playlist_track(track_id: int, staff: dict = Depends(require_admin)):
+    with transaction() as conn:
+        row = conn.execute("SELECT id FROM playlist_tracks WHERE id = ?", (track_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="곡을 찾을 수 없습니다.")
+        conn.execute("DELETE FROM playlist_tracks WHERE id = ?", (track_id,))
     return {"ok": True}
 
 

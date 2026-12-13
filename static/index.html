@@ -982,6 +982,7 @@
       <div class="tab-pills mb-12" id="admin-tabs">
         <button type="button" class="pill active" data-atab="overview">⚙️ 전체 관리</button>
         <button type="button" class="pill" data-atab="balances">💰 회원 포인트 잔고</button>
+        <button type="button" class="pill" data-atab="playlist">🎵 플레이리스트</button>
       </div>
 
       <div id="admin-tab-overview">
@@ -1179,6 +1180,47 @@
           <div id="admin-balances-list" class="list-stack mt-12"></div>
         </div>
       </div>
+
+      <div id="admin-tab-playlist" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3>🎵 음원 파일 직접 업로드 (MP3/M4A/WAV)</h3>
+            <form id="admin-pl-audio-form" class="form-stack mt-12">
+              <label>음원 파일 (최대 30MB)
+                <input type="file" id="adm-pl-file" accept=".mp3,.wav,.m4a,.ogg,.aac,.webm,audio/*" required />
+              </label>
+              <label>곡 제목
+                <input type="text" id="adm-pl-audio-title" placeholder="예: 체온 테마송" maxlength="100" required />
+              </label>
+              <label>아티스트
+                <input type="text" id="adm-pl-audio-artist" value="체온" maxlength="60" />
+              </label>
+              <button type="submit" class="btn btn-pink">업로드 & 플리 추가</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>▶️ 유튜브 링크 등록</h3>
+            <form id="admin-pl-yt-form" class="form-stack mt-12">
+              <label>유튜브 영상 링크
+                <input type="url" id="adm-pl-yt-url" placeholder="https://www.youtube.com/watch?v=..." required />
+              </label>
+              <label>곡 제목
+                <input type="text" id="adm-pl-yt-title" placeholder="예: 방송 대기화면 BGM" maxlength="100" required />
+              </label>
+              <label>아티스트
+                <input type="text" id="adm-pl-yt-artist" value="체온" maxlength="60" />
+              </label>
+              <button type="submit" class="btn btn-primary">유튜브 곡 추가</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card mt-16">
+          <h3>📜 등록된 플레이리스트</h3>
+          <div id="adm-playlist-list" class="list-stack mt-12"></div>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -1193,12 +1235,53 @@
     </div>
   </div>
 
+  <div id="playlist-yt-host" style="position:fixed; left:-9999px; top:-9999px; width:240px; height:140px; pointer-events:none; opacity:0"></div>
+
+  <div id="playlist-drawer" class="playlist-drawer hidden">
+    <div class="row-between mb-8">
+      <strong>🎵 공홈 플레이리스트</strong>
+      <span class="muted small">탭을 이동해도 계속 재생됩니다</span>
+    </div>
+    <div id="pl-drawer-list" class="list-stack"></div>
+  </div>
+
+  <div id="playlist-mini-bar" class="playlist-mini-bar hidden">
+    <div class="pl-left">
+      <button type="button" class="pl-ctrl-btn" id="pl-prev-btn" title="이전 곡">⏮</button>
+      <button type="button" class="pl-play-btn" id="pl-play-btn" title="재생/일시정지">▶</button>
+      <button type="button" class="pl-ctrl-btn" id="pl-next-btn" title="다음 곡">⏭</button>
+      <div class="pl-meta">
+        <div class="pl-title-row">
+          <strong id="pl-track-title">곡을 선택해 주세요</strong>
+          <span class="badge-pink" id="pl-track-type">🎵 MP3</span>
+        </div>
+        <div class="muted small" id="pl-track-artist">체온</div>
+      </div>
+    </div>
+
+    <div class="pl-center">
+      <input type="range" id="pl-progress" min="0" max="100" value="0" />
+      <span class="muted small" id="pl-time">0:00 / 0:00</span>
+    </div>
+
+    <div class="pl-right">
+      <button type="button" class="pl-ctrl-btn" id="pl-shuffle-btn" title="셔플">🔀</button>
+      <button type="button" class="pl-ctrl-btn" id="pl-repeat-btn" title="전체 반복">🔁</button>
+      <input type="range" id="pl-volume" min="0" max="100" value="70" title="볼륨" class="pl-vol" />
+      <button type="button" class="btn btn-outline btn-xs" id="pl-list-btn">📜 플리</button>
+      <button type="button" class="pl-ctrl-btn" id="pl-min-btn" title="접기">▼</button>
+    </div>
+  </div>
+
+  <button type="button" id="playlist-float-pill" class="playlist-float-pill hidden">🎵 플리 열기</button>
+
   <script src="https://static.sooplive.com/build/chat-sdk/sooplive-chat-sdk.js"></script>
   <script src="/static/suika.js?v=20261123a"></script>
   <script src="/static/omok.js?v=20261122d"></script>
   <script src="/static/memory.js?v=20261127a"></script>
   <script src="/static/streamer.js?v=20261213m"></script>
   <script src="/static/duckrace.js?v=20261213b"></script>
-  <script src="/static/app.js?v=20261213b"></script>
+  <script src="/static/playlist.js?v=20261213a"></script>
+  <script src="/static/app.js?v=20261213c"></script>
 </body>
 </html>

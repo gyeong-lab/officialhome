@@ -3068,8 +3068,13 @@
     document.querySelectorAll("#admin-tabs .pill").forEach((p) => p.classList.toggle("active", p.dataset.atab === tabName));
     const ov = document.getElementById("admin-tab-overview");
     const bal = document.getElementById("admin-tab-balances");
+    const pl = document.getElementById("admin-tab-playlist");
     if (ov) ov.classList.toggle("hidden", tabName !== "overview");
     if (bal) bal.classList.toggle("hidden", tabName !== "balances");
+    if (pl) pl.classList.toggle("hidden", tabName !== "playlist");
+    if (tabName === "playlist" && window.ChaeonPlaylist) {
+      window.ChaeonPlaylist.refresh();
+    }
   }
 
   function renderAdminBalances(users = []) {
@@ -4688,6 +4693,9 @@
     });
     await refreshMe();
     await refreshHeaderNotifications();
+    if (window.ChaeonPlaylist) {
+      window.ChaeonPlaylist.init(api, showToast);
+    }
     await loadEmoticons();
     await syncFromLocation();
   }
