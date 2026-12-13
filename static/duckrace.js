@@ -27,6 +27,22 @@
     return DUCK_COLORS[idx % DUCK_COLORS.length];
   }
 
+  function updateSummaryBadges() {
+    const badge = document.getElementById("duck-total-badge");
+    if (badge) {
+      const modeTxt = winMode === "first" ? "선착순 1등" : "꼴찌 우승";
+      badge.textContent = `참가자 ${participants.length}명 · 오리배 ${totalDuckCount()}대 · ${durationSec}초 · ${modeTxt}`;
+    }
+    const finEl = document.getElementById("duck-hud-finished");
+    if (finEl && (!raceState || !raceState.running)) {
+      finEl.textContent = `0 / ${totalDuckCount()}`;
+    }
+    const timeEl = document.getElementById("duck-hud-time");
+    if (timeEl && (!raceState || !raceState.running)) {
+      timeEl.textContent = `0.0초 / ${durationSec}초`;
+    }
+  }
+
   function addParticipantsFromText(rawText) {
     const tokens = String(rawText || "")
       .split(/[\n,]+/)
@@ -36,7 +52,6 @@
 
     let added = 0;
     tokens.forEach((tok) => {
-      // Support "닉네임*3" or "닉네임 x3"
       let name = tok;
       let cnt = 1;
       const m = tok.match(/^(.+?)\s*[*xX]\s*(\d+)$/);
@@ -63,10 +78,7 @@
 
   function renderParticipantList() {
     const listEl = document.getElementById("duck-participant-list");
-    const countBadge = document.getElementById("duck-total-badge");
-    if (countBadge) {
-      countBadge.textContent = `참가자 ${participants.length}명 · 오리배 ${totalDuckCount()}대`;
-    }
+    updateSummaryBadges();
     if (!listEl) return;
 
     listEl.innerHTML = "";
@@ -128,10 +140,10 @@
           color: p.color,
           lane: laneIdx,
           progress: 0, // 0..1
-          // Randomize base speed slightly around 1/durationSec
-          speedFactor: 0.92 + Math.random() * 0.16,
-          burstTimer: Math.random() * 1.5,
+          speedFactor: 0.88 + Math.random() * 0.24,
+          burstTimer: Math.random() * 1.1,
           burstMult: 1,
+          isTurbo: false,
           bobPhase: Math.random() * Math.PI * 2,
           finished: false,
           finishTime: null,
@@ -144,198 +156,290 @@
 
   function resizeCanvas(canvas, laneCount) {
     const wrap = canvas.parentElement;
-    const width = Math.max(320, (wrap ? wrap.clientWidth : 760));
-    const laneHeight = laneCount <= 6 ? 56 : laneCount <= 12 ? 44 : laneCount <= 20 ? 36 : 30;
-    const height = Math.max(280, Math.min(720, 76 + laneCount * laneHeight));
+    const width = Math.max(320, (wrap ? wrap.clientWidth : 1080));
+    const maxViewportH = Math.max(420, Math.min(720, window.innerHeight - 255));
+    const idealPerLane = laneCount <= 5 ? 78 : laneCount <= 10 ? 54 : laneCount <= 18 ? 40 : 30;
+    const height = Math.max(380, Math.min(maxViewportH, 92 + laneCount * idealPerLane));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
-    return { width, height, dpr, laneHeight };
+    return { width, height, dpr };
   }
 
-  function drawDuckSprite(ctx, x, y, color, scale, bobY, label, rankBadge) {
+  function drawDuckSprite(ctx, x, y, color, scale, bobY, label, rankNum, isTurbo, isFocusTarget) {
     ctx.save();
     ctx.translate(x, y + bobY);
 
-    // Water ripple behind duck
-    ctx.strokeStyle = "rgba(255,255,255,0.65)";
-    ctx.lineWidth = 1.6;
+    // Water wake / turbo splash
+    ctx.strokeStyle = isTurbo ? "rgba(253, 224, 71, 0.9)" : "rgba(255,255,255,0.68)";
+    ctx.lineWidth = isTurbo ? 2.4 : 1.6;
     ctx.beginPath();
-    ctx.moveTo(-22 * scale, 9 * scale);
-    ctx.quadraticCurveTo(-30 * scale, 12 * scale, -38 * scale, 9 * scale);
-    ctx.moveTo(-18 * scale, 13 * scale);
-    ctx.quadraticCurveTo(-26 * scale, 15 * scale, -33 * scale, 13 * scale);
+    ctx.moveTo(-24 * scale, 9 * scale);
+    ctx.quadraticCurveTo(-34 * scale, 13 * scale, -44 * scale, 9 * scale);
+    ctx.moveTo(-20 * scale, 14 * scale);
+    ctx.quadraticCurveTo(-28 * scale, 17 * scale, -36 * scale, 14 * scale);
     ctx.stroke();
 
-    // Boat hull / duck body
+    // Highlight glow for current 1st/contender
+    if (isFocusTarget) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(253, 224, 71, 0.95)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(2 * scale, 2 * scale, 22 * scale, 16 * scale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Duck body
     ctx.fillStyle = color;
-    ctx.strokeStyle = "#1e293b";
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.ellipse(0, 4 * scale, 15 * scale, 9.5 * scale, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 4 * scale, 16 * scale, 10 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Wing detail
-    ctx.fillStyle = "rgba(255,255,255,0.35)";
+    // Wing
+    ctx.fillStyle = "rgba(255,255,255,0.38)";
     ctx.beginPath();
-    ctx.ellipse(-2 * scale, 5 * scale, 7 * scale, 4.5 * scale, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(-2 * scale, 5 * scale, 7.5 * scale, 4.8 * scale, -0.2, 0, Math.PI * 2);
     ctx.fill();
 
     // Duck head
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(10 * scale, -6 * scale, 7.5 * scale, 0, Math.PI * 2);
+    ctx.arc(10.5 * scale, -6.5 * scale, 8 * scale, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     // Eye
     ctx.fillStyle = "#0f172a";
     ctx.beginPath();
-    ctx.arc(12.5 * scale, -7.5 * scale, 1.5 * scale, 0, Math.PI * 2);
+    ctx.arc(13 * scale, -8 * scale, 1.7 * scale, 0, Math.PI * 2);
     ctx.fill();
 
-    // Orange beak
+    // Beak
     ctx.fillStyle = "#f97316";
     ctx.beginPath();
-    ctx.moveTo(16.5 * scale, -6.5 * scale);
-    ctx.lineTo(23 * scale, -4.5 * scale);
-    ctx.lineTo(16.5 * scale, -2.5 * scale);
+    ctx.moveTo(17.5 * scale, -7 * scale);
+    ctx.lineTo(24.5 * scale, -4.5 * scale);
+    ctx.lineTo(17.5 * scale, -2 * scale);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Nickname pill above duck
-    ctx.font = `700 ${Math.max(10, Math.round(11.5 * Math.min(1.05, scale + 0.15)))}px Pretendard, sans-serif`;
-    const txt = rankBadge ? `${rankBadge} ${label}` : label;
-    const tw = ctx.measureText(txt).width;
-    const padX = 6;
+    // Nickname + live rank badge above duck
+    const rankStr = rankNum === 1 ? "👑1위" : `${rankNum}위`;
+    const fullTxt = `${rankStr} ${label}${isTurbo ? " 🔥" : ""}`;
+    ctx.font = `800 ${Math.max(10.5, Math.round(12 * Math.min(1.08, scale + 0.12)))}px Pretendard, sans-serif`;
+    const tw = ctx.measureText(fullTxt).width;
+    const padX = 7;
     const boxW = tw + padX * 2;
-    const boxH = 18;
+    const boxH = 19;
     const boxX = -boxW / 2;
-    const boxY = -28 * scale - 8;
+    const boxY = -30 * scale - 9;
 
-    ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+    ctx.fillStyle = rankNum === 1 ? "rgba(190, 24, 93, 0.92)" : "rgba(15, 23, 42, 0.82)";
     ctx.beginPath();
-    ctx.roundRect(boxX, boxY, boxW, boxH, 9);
+    ctx.roundRect(boxX, boxY, boxW, boxH, 9.5);
     ctx.fill();
 
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(txt, 0, boxY + boxH / 2 + 0.5);
+    ctx.fillText(fullTxt, 0, boxY + boxH / 2 + 0.5);
 
     ctx.restore();
   }
 
-  function drawScene(canvas, ducks, elapsed, totalDur) {
+  function getSortedDucks(ducks) {
+    return [...ducks].sort((a, b) => {
+      if (a.finished && b.finished) return (a.finishTime || 0) - (b.finishTime || 0);
+      if (a.finished) return -1;
+      if (b.finished) return 1;
+      return b.progress - a.progress;
+    });
+  }
+
+  function drawScene(canvas, ducks, elapsed, totalDur, camState) {
     const laneCount = Math.max(1, ducks.length);
-    const { width, height, dpr, laneHeight } = resizeCanvas(canvas, laneCount);
+    const { width, height, dpr } = resizeCanvas(canvas, laneCount);
     const ctx = canvas.getContext("2d");
     ctx.save();
     ctx.scale(dpr, dpr);
 
+    // Long world track for camera-follow excitement!
+    const worldStartX = 110;
+    const worldTrackLen = Math.max(2400, totalDur * 210);
+    const worldFinishX = worldStartX + worldTrackLen;
+
+    const sorted = getSortedDucks(ducks);
+    const focusDuck = winMode === "first" ? sorted[0] : sorted[sorted.length - 1];
+    const focusWorldX = focusDuck ? worldStartX + Math.min(1.02, focusDuck.progress) * worldTrackLen : worldStartX;
+
+    // Camera targets focus duck around 62% of screen width so you see ahead & trailing pack
+    const targetCamX = Math.max(0, Math.min(worldFinishX + 180 - width, focusWorldX - width * 0.62));
+    if (camState) {
+      camState.x += (targetCamX - camState.x) * 0.14;
+    }
+    const camX = camState ? camState.x : 0;
+
     // Water gradient background
     const grad = ctx.createLinearGradient(0, 0, 0, height);
-    grad.addColorStop(0, "#0284c7");
+    grad.addColorStop(0, "#0369a1");
     grad.addColorStop(0.5, "#0ea5e9");
-    grad.addColorStop(1, "#0369a1");
+    grad.addColorStop(1, "#0284c7");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle animated water waves
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
-    ctx.lineWidth = 1.5;
-    const waveShift = (elapsed * 36) % 48;
-    for (let y = 24; y < height; y += 34) {
+    // Parallax scrolling water waves
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+    ctx.lineWidth = 1.6;
+    const waveOffset = (camX * 0.85 + elapsed * 34) % 56;
+    for (let y = 70; y < height; y += 38) {
       ctx.beginPath();
-      for (let x = -48; x < width + 48; x += 24) {
-        const wx = x - waveShift;
-        const wy = y + Math.sin((x + elapsed * 60) * 0.04) * 3;
-        if (x === -48) ctx.moveTo(wx, wy);
+      for (let x = -56; x < width + 56; x += 28) {
+        const wx = x - waveOffset;
+        const wy = y + Math.sin((x + camX + elapsed * 55) * 0.035) * 3.2;
+        if (x === -56) ctx.moveTo(wx, wy);
         else ctx.lineTo(wx, wy);
       }
       ctx.stroke();
     }
 
-    const startX = 46;
-    const finishX = width - 54;
-    const trackLen = Math.max(120, finishX - startX);
+    // World-space vertical distance markers (every 10%)
+    for (let step = 0; step <= 10; step++) {
+      const frac = step / 10;
+      const wx = worldStartX + worldTrackLen * frac;
+      const sx = wx - camX;
+      if (sx < -60 || sx > width + 60) continue;
 
-    // Header bar inside canvas
-    ctx.fillStyle = "rgba(15, 23, 42, 0.32)";
-    ctx.fillRect(0, 0, width, 34);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "700 12px Pretendard, sans-serif";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillText(
-      winMode === "first" ? "🏁 우승 조건: 가장 먼저 결승선 통과!" : "🐢 우승 조건: 가장 늦게 결승선 통과 (꼴찌 우승)!",
-      14,
-      17
-    );
-    ctx.textAlign = "right";
-    ctx.fillText(`${elapsed.toFixed(1)}초 / ${totalDur}초`, width - 14, 17);
-
-    // Distance markers
-    [0, 0.25, 0.5, 0.75, 1].forEach((frac) => {
-      const mx = startX + trackLen * frac;
-      ctx.strokeStyle = frac === 1 ? "rgba(255,255,255,0.85)" : "rgba(255,255,255,0.22)";
-      ctx.lineWidth = frac === 1 ? 3 : 1;
-      ctx.setLineDash(frac === 1 ? [] : [5, 5]);
+      ctx.strokeStyle = frac === 1 ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.22)";
+      ctx.lineWidth = frac === 1 ? 3 : 1.2;
+      ctx.setLineDash(frac === 1 ? [] : [6, 6]);
       ctx.beginPath();
-      ctx.moveTo(mx, 38);
-      ctx.lineTo(mx, height - 14);
+      ctx.moveTo(sx, 66);
+      ctx.lineTo(sx, height - 16);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      if (frac > 0 && frac < 1) {
-        ctx.fillStyle = "rgba(255,255,255,0.75)";
-        ctx.font = "600 10px Pretendard, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(`${Math.round(frac * 100)}%`, mx, height - 8);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.font = "700 11px Pretendard, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(frac === 0 ? "START" : frac === 1 ? "FINISH 🏁" : `${Math.round(frac * 100)}%`, sx, height - 8);
+    }
+
+    // Checkered finish line in world space
+    const finScreenX = worldFinishX - camX;
+    if (finScreenX >= -20 && finScreenX <= width + 20) {
+      const sq = 10;
+      for (let fy = 66; fy < height - 18; fy += sq) {
+        const isEven = Math.floor((fy - 66) / sq) % 2 === 0;
+        ctx.fillStyle = isEven ? "#ffffff" : "#0f172a";
+        ctx.fillRect(finScreenX - 5, fy, 10, Math.min(sq, height - 18 - fy));
+      }
+    }
+
+    // Top HUD + Minimap bar on canvas
+    ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+    ctx.fillRect(0, 0, width, 60);
+
+    // Live Top 3 / Contender text
+    const top1 = sorted[0];
+    const top2 = sorted[1];
+    const top3 = sorted[2];
+    const lastDuck = sorted[sorted.length - 1];
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 12.5px Pretendard, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    const statusText =
+      winMode === "first"
+        ? `🥇 ${top1 ? top1.label : "-"}   🥈 ${top2 ? top2.label : "-"}   🥉 ${top3 ? top3.label : "-"}`
+        : `🐢 꼴찌(우승후보): ${lastDuck ? lastDuck.label : "-"}   |   🥇 선두: ${top1 ? top1.label : "-"}`;
+    ctx.fillText(statusText, 14, 18);
+
+    ctx.textAlign = "right";
+    ctx.font = "700 11.5px Pretendard, sans-serif";
+    ctx.fillStyle = "#fde047";
+    ctx.fillText(`${elapsed.toFixed(1)}초 / ${totalDur}초`, width - 14, 18);
+
+    // Minimap track (0% -> 100%)
+    const mmX = 14;
+    const mmW = width - 28;
+    const mmY = 38;
+    ctx.fillStyle = "rgba(255,255,255,0.18)";
+    ctx.beginPath();
+    ctx.roundRect(mmX, mmY, mmW, 10, 5);
+    ctx.fill();
+
+    // Camera viewport box on minimap
+    const camFracStart = Math.max(0, (camX - worldStartX) / worldTrackLen);
+    const camFracEnd = Math.min(1, (camX + width - worldStartX) / worldTrackLen);
+    if (camFracEnd > camFracStart) {
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      ctx.fillRect(mmX + camFracStart * mmW, mmY - 2, Math.max(12, (camFracEnd - camFracStart) * mmW), 14);
+    }
+
+    // Minimap dots for every duck
+    ducks.forEach((d) => {
+      const dotX = mmX + Math.min(1, d.progress) * mmW;
+      ctx.fillStyle = d.color;
+      ctx.beginPath();
+      ctx.arc(dotX, mmY + 5, d === focusDuck ? 5.2 : 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      if (d === focusDuck) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
       }
     });
 
-    // Checkered finish line
-    const sq = 8;
-    for (let fy = 38; fy < height - 14; fy += sq) {
-      const isEven = Math.floor((fy - 38) / sq) % 2 === 0;
-      ctx.fillStyle = isEven ? "#ffffff" : "#0f172a";
-      ctx.fillRect(finishX - 4, fy, 8, Math.min(sq, height - 14 - fy));
-    }
-
-    // Lane dividers & ducks
-    const topPad = 48;
-    const usableH = height - topPad - 18;
+    // Lane dividers & ducks in camera space
+    const topPad = 76;
+    const usableH = height - topPad - 22;
     const stepY = usableH / laneCount;
-    const scale = Math.max(0.62, Math.min(1.05, stepY / 50));
-
-    // Order indicators for finished or leading
-    const finishedOrder = [...ducks]
-      .filter((d) => d.finished)
-      .sort((a, b) => (a.finishTime || 0) - (b.finishTime || 0));
+    const scale = Math.max(0.68, Math.min(1.15, stepY / 50));
 
     ducks.forEach((d, i) => {
       const cy = topPad + stepY * (i + 0.5);
       if (i > 0) {
-        ctx.strokeStyle = "rgba(255,255,255,0.14)";
+        ctx.strokeStyle = "rgba(255,255,255,0.13)";
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(startX - 18, topPad + stepY * i);
-        ctx.lineTo(finishX + 16, topPad + stepY * i);
+        ctx.moveTo(0, topPad + stepY * i);
+        ctx.lineTo(width, topPad + stepY * i);
         ctx.stroke();
       }
-      const dx = startX + Math.min(1.03, d.progress) * trackLen;
-      const bobY = d.finished ? 0 : Math.sin(elapsed * 6 + d.bobPhase) * 2.2;
-      let badge = "";
-      if (d.finished) {
-        const fIdx = finishedOrder.indexOf(d);
-        badge = fIdx === 0 ? "1st" : `${fIdx + 1}`;
+      const wx = worldStartX + Math.min(1.03, d.progress) * worldTrackLen;
+      const sx = wx - camX;
+      // If off-screen to the left, show an arrow indicator at left edge
+      if (sx < -36) {
+        ctx.save();
+        ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+        ctx.beginPath();
+        ctx.roundRect(8, cy - 11, 88, 22, 11);
+        ctx.fill();
+        ctx.fillStyle = d.color;
+        ctx.beginPath();
+        ctx.arc(19, cy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 10.5px Pretendard, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        const rankNum = sorted.indexOf(d) + 1;
+        ctx.fillText(`◀ ${rankNum}위 ${d.label.slice(0, 6)}`, 27, cy + 0.5);
+        ctx.restore();
+        return;
       }
-      drawDuckSprite(ctx, dx, cy, d.color, scale, bobY, d.label, badge);
+
+      const bobY = d.finished ? 0 : Math.sin(elapsed * 6.5 + d.bobPhase) * 2.5;
+      const rankNum = sorted.indexOf(d) + 1;
+      drawDuckSprite(ctx, sx, cy, d.color, scale, bobY, d.label, rankNum, d.isTurbo, d === focusDuck);
     });
 
     ctx.restore();
@@ -345,7 +449,13 @@
     const canvas = document.getElementById("duck-canvas");
     if (!canvas) return;
     const ducks = buildDucks();
-    drawScene(canvas, ducks.length ? ducks : [{ id: "0", owner: "체온", label: "체온", color: DUCK_COLORS[0], lane: 0, progress: 0, bobPhase: 0, finished: false }], 0, durationSec);
+    drawScene(
+      canvas,
+      ducks.length ? ducks : [{ id: "0", owner: "체온", label: "체온", color: DUCK_COLORS[0], lane: 0, progress: 0, bobPhase: 0, finished: false }],
+      0,
+      durationSec,
+      { x: 0 }
+    );
   }
 
   function renderResultPanel(ducks) {
@@ -354,13 +464,7 @@
     const rankList = document.getElementById("duck-ranking-list");
     if (!resBox || !winBanner || !rankList) return;
 
-    const sorted = [...ducks].sort((a, b) => {
-      if (a.finished && b.finished) return (a.finishTime || 0) - (b.finishTime || 0);
-      if (a.finished) return -1;
-      if (b.finished) return 1;
-      return b.progress - a.progress;
-    });
-
+    const sorted = getSortedDucks(ducks);
     const winner = winMode === "first" ? sorted[0] : sorted[sorted.length - 1];
     resBox.classList.remove("hidden");
 
@@ -403,12 +507,7 @@
     if (timerEl) timerEl.textContent = `${elapsed.toFixed(1)}초 / ${durationSec}초`;
     if (finEl) finEl.textContent = `${finishedCnt} / ${ducks.length}`;
     if (leaderEl && ducks.length) {
-      const sorted = [...ducks].sort((a, b) => {
-        if (a.finished && b.finished) return (a.finishTime || 0) - (b.finishTime || 0);
-        if (a.finished) return -1;
-        if (b.finished) return 1;
-        return b.progress - a.progress;
-      });
+      const sorted = getSortedDucks(ducks);
       const target = winMode === "first" ? sorted[0] : sorted[sorted.length - 1];
       leaderEl.textContent = target ? target.label : "-";
     }
@@ -416,7 +515,7 @@
 
   function startRace() {
     if (!participants.length) {
-      alert("최소 1명 이상의 참가자를 추가해 주세요!");
+      alert("참가자를 최소 1명 이상 추가해 주세요!");
       return;
     }
     stopRaceLoop();
@@ -432,8 +531,9 @@
     const totalDur = Math.max(5, Math.min(60, Number(durationSec) || 15));
     const startTs = performance.now();
     let prevTs = startTs;
+    const camState = { x: 0 };
 
-    raceState = { ducks, totalDur, running: true };
+    raceState = { ducks, totalDur, camState, running: true };
     const canvas = document.getElementById("duck-canvas");
 
     const step = (now) => {
@@ -449,8 +549,8 @@
         d.burstTimer -= dt;
         if (d.burstTimer <= 0) {
           d.burstTimer = 0.35 + Math.random() * 0.85;
-          // Exciting rubber-band + random surge
-          d.burstMult = 0.65 + Math.random() * 0.85;
+          d.burstMult = 0.55 + Math.random() * 1.1;
+          d.isTurbo = d.burstMult > 1.32;
         }
         const baseVel = (1 / totalDur) * d.speedFactor;
         d.progress += baseVel * d.burstMult * dt;
@@ -461,11 +561,10 @@
         }
       });
 
-      if (canvas) drawScene(canvas, ducks, elapsed, totalDur);
+      if (canvas) drawScene(canvas, ducks, elapsed, totalDur, camState);
       updateLiveStatus(ducks, elapsed);
 
       if (allFinished || elapsed >= totalDur * 1.45) {
-        // Complete any remaining ducks cleanly
         ducks.forEach((d) => {
           if (!d.finished) {
             d.finished = true;
@@ -476,7 +575,7 @@
         raceState.running = false;
         if (startBtn) startBtn.disabled = false;
         if (skipBtn) skipBtn.disabled = true;
-        if (canvas) drawScene(canvas, ducks, elapsed, totalDur);
+        if (canvas) drawScene(canvas, ducks, elapsed, totalDur, camState);
         renderResultPanel(ducks);
         return;
       }
@@ -489,7 +588,7 @@
   function finishImmediately() {
     if (!raceState || !raceState.running) return;
     stopRaceLoop();
-    const { ducks, totalDur } = raceState;
+    const { ducks, totalDur, camState } = raceState;
     ducks.forEach((d) => {
       if (!d.finished) {
         const remain = Math.max(0.01, 1 - d.progress);
@@ -500,13 +599,18 @@
     });
     raceState.running = false;
     const canvas = document.getElementById("duck-canvas");
-    if (canvas) drawScene(canvas, ducks, totalDur, totalDur);
+    if (canvas) drawScene(canvas, ducks, totalDur, totalDur, camState);
     updateLiveStatus(ducks, totalDur);
     renderResultPanel(ducks);
     const startBtn = document.getElementById("duck-start-btn");
     const skipBtn = document.getElementById("duck-skip-btn");
     if (startBtn) startBtn.disabled = false;
     if (skipBtn) skipBtn.disabled = true;
+  }
+
+  function setSettingsModalOpen(open) {
+    const modal = document.getElementById("duck-settings-modal");
+    if (modal) modal.classList.toggle("hidden", !open);
   }
 
   function bindEvents() {
@@ -524,6 +628,19 @@
     const startBtn = document.getElementById("duck-start-btn");
     const skipBtn = document.getElementById("duck-skip-btn");
     const retryBtn = document.getElementById("duck-retry-btn");
+    const openSettingsBtn = document.getElementById("duck-open-settings-btn");
+    const closeSettingsBtn = document.getElementById("duck-close-settings-btn");
+    const applySettingsBtn = document.getElementById("duck-apply-settings-btn");
+    const settingsModal = document.getElementById("duck-settings-modal");
+
+    if (openSettingsBtn) openSettingsBtn.addEventListener("click", () => setSettingsModalOpen(true));
+    if (closeSettingsBtn) closeSettingsBtn.addEventListener("click", () => setSettingsModalOpen(false));
+    if (applySettingsBtn) applySettingsBtn.addEventListener("click", () => setSettingsModalOpen(false));
+    if (settingsModal) {
+      settingsModal.addEventListener("click", (e) => {
+        if (e.target === settingsModal) setSettingsModalOpen(false);
+      });
+    }
 
     const doAdd = () => {
       if (!addInput) return;
@@ -583,6 +700,7 @@
       durSlider.addEventListener("input", () => {
         durationSec = Math.max(5, Math.min(60, parseInt(durSlider.value, 10) || 15));
         if (durVal) durVal.textContent = `${durationSec}초`;
+        updateSummaryBadges();
         if (!raceState || !raceState.running) drawIdleTrack();
       });
     }
@@ -592,6 +710,7 @@
         durationSec = parseInt(btn.dataset.duckDur, 10) || 15;
         if (durSlider) durSlider.value = String(durationSec);
         if (durVal) durVal.textContent = `${durationSec}초`;
+        updateSummaryBadges();
         if (!raceState || !raceState.running) drawIdleTrack();
       });
     });
@@ -602,6 +721,7 @@
         document.querySelectorAll("[data-duck-mode]").forEach((b) => {
           b.classList.toggle("active", b.dataset.duckMode === winMode);
         });
+        updateSummaryBadges();
         if (!raceState || !raceState.running) drawIdleTrack();
       });
     });
