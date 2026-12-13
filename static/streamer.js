@@ -1052,7 +1052,7 @@
       try {
         const res = await ctx.api("/api/games/streamer/finish", {
           method: "POST",
-          body: JSON.stringify({
+          body: {
             streamer_name: game.name,
             concept: game.conceptId,
             final_tier: finalTier,
@@ -1063,7 +1063,7 @@
             career_score: Math.round(score || 0),
             grade,
             summary_text: summary,
-          }),
+          },
         });
         game.resultSaved = res;
         game.saveError = "";
