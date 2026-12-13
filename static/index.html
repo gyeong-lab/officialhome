@@ -1180,6 +1180,48 @@
         <h3>📦 상점 교환 신청 관리</h3>
         <div id="admin-redemptions-list" class="list-stack mt-12"></div>
       </div>
+
+      <div class="card mt-16" id="admin-bulk-gift-card">
+        <div class="row-between">
+          <h3>🎁 관리자 대량 선물 뿌리기 (체크 / 전체)</h3>
+          <span class="badge-pink" id="adm-gift-selected-count">0명 선택됨</span>
+        </div>
+        <div class="grid-2 mt-12">
+          <label>선물 종류
+            <select id="adm-gift-type">
+              <option value="point">🪙 포인트</option>
+              <option value="item">🛍️ 상점 아이템</option>
+              <option value="emoticon">🎀 이모티콘 팩</option>
+            </select>
+          </label>
+          <label id="adm-gift-amount-wrap">선물 포인트 (P)
+            <input type="number" id="adm-gift-amount" value="1000" min="1" max="1000000" />
+          </label>
+          <label id="adm-gift-item-wrap" class="hidden">선물 아이템
+            <select id="adm-gift-item"></select>
+          </label>
+          <label id="adm-gift-pack-wrap" class="hidden">이모티콘 팩
+            <select id="adm-gift-pack"></select>
+          </label>
+        </div>
+        <label class="mt-8">선물 메시지
+          <input type="text" id="adm-gift-msg" placeholder="예: 방송 시청 감사합니다! 🎁" maxlength="120" />
+        </label>
+
+        <div class="row-between mt-12" style="flex-wrap:wrap; gap:8px">
+          <input type="text" id="adm-gift-user-search" style="flex:1; min-width:180px" placeholder="🔍 회원 닉네임 / 아이디 검색..." />
+          <div style="display:flex; gap:6px">
+            <button type="button" class="btn btn-outline btn-sm" id="adm-gift-check-all">전체 선택</button>
+            <button type="button" class="btn btn-outline btn-sm" id="adm-gift-uncheck-all">선택 해제</button>
+          </div>
+        </div>
+        <div id="adm-gift-user-list" class="list-stack mt-12" style="max-height:240px; overflow-y:auto; border:1px solid #f1f5f9; border-radius:12px; padding:8px"></div>
+
+        <div class="row-gap mt-12" style="flex-wrap:wrap">
+          <button type="button" class="btn btn-pink" id="adm-gift-send-selected-btn">🎁 선택한 회원에게 선물하기</button>
+          <button type="button" class="btn btn-primary" id="adm-gift-send-all-btn">🌟 전체 회원에게 선물하기</button>
+        </div>
+      </div>
       </div>
 
       <div id="admin-tab-balances" class="hidden">
@@ -1340,6 +1382,6 @@
   <script src="/static/streamer.js?v=20261213m"></script>
   <script src="/static/duckrace.js?v=20261213g"></script>
   <script src="/static/playlist.js?v=20261213j"></script>
-  <script src="/static/app.js?v=20261213i"></script>
+  <script src="/static/app.js?v=20261213j"></script>
 </body>
 </html>

@@ -3409,6 +3409,8 @@
 
     state.adminUsers = usersRes.users || [];
     renderAdminBalances(state.adminUsers);
+    renderAdminBulkGiftUsers(state.adminUsers);
+    loadAdminBulkGiftOptions();
 
     const usersWrap = document.getElementById("admin-users-list");
     clear(usersWrap);
@@ -4461,6 +4463,142 @@
     }
 
     openModal(`${u.nickname} (${u.username}) 관리`, stack);
+  }
+
+  let admBulkGiftSelected = new Set();
+  let admBulkGiftBound = false;
+
+  async function loadAdminBulkGiftOptions() {
+    try {
+      const [shopRes, emoRes] = await Promise.all([
+        api("/api/shop/items").catch(() => ({ items: [] })),
+        api("/api/emoticons").catch(() => ({ emoticons: [] })),
+      ]);
+      const itemSel = document.getElementById("adm-gift-item");
+      if (itemSel) {
+        clear(itemSel);
+        (shopRes.items || []).forEach((it) => {
+          itemSel.appendChild(el("option", { value: String(it.id), textContent: `${it.name} (${Number(it.cost).toLocaleString()}P)` }));
+        });
+      }
+      const packSel = document.getElementById("adm-gift-pack");
+      if (packSel) {
+        clear(packSel);
+        const packs = Array.from(new Set((emoRes.emoticons || []).map((e) => e.pack_name || "체온이모티콘(1)")));
+        packs.forEach((pk) => {
+          packSel.appendChild(el("option", { value: pk, textContent: pk }));
+        });
+      }
+    } catch (_) {}
+  }
+
+  function renderAdminBulkGiftUsers(users) {
+    const listWrap = document.getElementById("adm-gift-user-list");
+    const cntBadge = document.getElementById("adm-gift-selected-count");
+    const searchIn = document.getElementById("adm-gift-user-search");
+    if (cntBadge) cntBadge.textContent = `${admBulkGiftSelected.size}명 선택됨`;
+    if (!listWrap) return;
+
+    const kw = (searchIn ? searchIn.value : "").trim().toLowerCase();
+    const validUsers = (users || []).filter((u) => !u.is_blacklisted && (!kw || `${u.nickname} ${u.username} ${u.soop_id || ""}`.toLowerCase().includes(kw)));
+    clear(listWrap);
+    if (!validUsers.length) {
+      listWrap.appendChild(el("p", { className: "muted small", textContent: "조건에 맞는 회원이 없습니다." }));
+      return;
+    }
+
+    validUsers.forEach((u) => {
+      const uid = Number(u.id);
+      const chk = el("input", { type: "checkbox", checked: admBulkGiftSelected.has(uid) });
+      chk.style.width = "17px";
+      chk.style.height = "17px";
+      chk.style.accentColor = "#ec4899";
+      chk.addEventListener("change", () => {
+        if (chk.checked) admBulkGiftSelected.add(uid);
+        else admBulkGiftSelected.delete(uid);
+        if (cntBadge) cntBadge.textContent = `${admBulkGiftSelected.size}명 선택됨`;
+      });
+      const row = el("label", { className: "list-item row-between", style: { cursor: "pointer", padding: "7px 10px" } }, [
+        el("div", { style: { display: "flex", alignItems: "center", gap: "8px" } }, [
+          chk,
+          el("strong", { textContent: u.nickname }),
+          el("span", { className: "muted small", textContent: `(${u.username}${u.soop_id ? ` · ${u.soop_id}` : ""})` }),
+        ]),
+        el("span", { className: "muted small", textContent: `${Number(u.points || 0).toLocaleString()}P` }),
+      ]);
+      listWrap.appendChild(row);
+    });
+
+    if (!admBulkGiftBound) {
+      admBulkGiftBound = true;
+      const typeSel = document.getElementById("adm-gift-type");
+      const amtWrap = document.getElementById("adm-gift-amount-wrap");
+      const itemWrap = document.getElementById("adm-gift-item-wrap");
+      const packWrap = document.getElementById("adm-gift-pack-wrap");
+      if (typeSel) {
+        typeSel.addEventListener("change", () => {
+          const v = typeSel.value;
+          if (amtWrap) amtWrap.classList.toggle("hidden", v !== "point");
+          if (itemWrap) itemWrap.classList.toggle("hidden", v !== "item");
+          if (packWrap) packWrap.classList.toggle("hidden", v !== "emoticon");
+        });
+      }
+      if (searchIn) {
+        searchIn.addEventListener("input", () => renderAdminBulkGiftUsers(state.adminUsers || []));
+      }
+      const checkAllBtn = document.getElementById("adm-gift-check-all");
+      if (checkAllBtn) {
+        checkAllBtn.addEventListener("click", () => {
+          const curKw = (searchIn ? searchIn.value : "").trim().toLowerCase();
+          (state.adminUsers || [])
+            .filter((u) => !u.is_blacklisted && (!curKw || `${u.nickname} ${u.username} ${u.soop_id || ""}`.toLowerCase().includes(curKw)))
+            .forEach((u) => admBulkGiftSelected.add(Number(u.id)));
+          renderAdminBulkGiftUsers(state.adminUsers || []);
+        });
+      }
+      const uncheckAllBtn = document.getElementById("adm-gift-uncheck-all");
+      if (uncheckAllBtn) {
+        uncheckAllBtn.addEventListener("click", () => {
+          admBulkGiftSelected.clear();
+          renderAdminBulkGiftUsers(state.adminUsers || []);
+        });
+      }
+
+      const sendBulk = async (sendAll) => {
+        const gType = typeSel ? typeSel.value : "point";
+        const amount = Number(document.getElementById("adm-gift-amount")?.value || 0);
+        const itemId = Number(document.getElementById("adm-gift-item")?.value || 0);
+        const pack = document.getElementById("adm-gift-pack")?.value || "";
+        const message = document.getElementById("adm-gift-msg")?.value || "";
+        if (!sendAll && admBulkGiftSelected.size === 0) {
+          return showToast("선물을 받을 회원을 1명 이상 체크해 주세요.");
+        }
+        if (sendAll && !confirm("정말 전체 회원에게 선물을 뿌릴까요?")) return;
+        try {
+          const res = await api("/api/admin/gifts/bulk", {
+            method: "POST",
+            body: {
+              gift_type: gType,
+              amount: gType === "point" ? amount : null,
+              item_id: gType === "item" ? itemId : null,
+              emoticon_pack: gType === "emoticon" ? pack : null,
+              message,
+              recipient_ids: sendAll ? [] : Array.from(admBulkGiftSelected),
+              send_all: sendAll,
+            },
+          });
+          showToast(`🎁 ${res.sent_count}명에게 [${res.title}] 선물을 보냈습니다!`);
+          loadAdminPage();
+        } catch (err) {
+          showToast(err.message || "선물 발송에 실패했습니다.");
+        }
+      };
+
+      const sendSelBtn = document.getElementById("adm-gift-send-selected-btn");
+      const sendAllBtn = document.getElementById("adm-gift-send-all-btn");
+      if (sendSelBtn) sendSelBtn.addEventListener("click", () => sendBulk(false));
+      if (sendAllBtn) sendAllBtn.addEventListener("click", () => sendBulk(true));
+    }
   }
 
   // Admin forms

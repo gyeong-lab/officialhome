@@ -323,6 +323,16 @@ class PlaylistMetaBody(BaseModel):
     description: str = Field(default="", max_length=120)
 
 
+class AdminBulkGiftBody(BaseModel):
+    gift_type: Literal["point", "item", "emoticon"] = "point"
+    amount: int | None = Field(default=None, ge=1, le=1000000)
+    item_id: int | None = None
+    emoticon_pack: str | None = Field(default=None, max_length=60)
+    message: str = Field(default="", max_length=120)
+    recipient_ids: list[int] = Field(default_factory=list)
+    send_all: bool = False
+
+
 class SoopSdkTokenBody(BaseModel):
     code: str = Field(default="", max_length=200)
     certification_number: str = Field(default="", max_length=20)
@@ -5136,6 +5146,115 @@ def delete_playlist_track(track_id: int, staff: dict = Depends(require_admin)):
             raise HTTPException(status_code=404, detail="곡을 찾을 수 없습니다.")
         conn.execute("DELETE FROM playlist_tracks WHERE id = ?", (track_id,))
     return {"ok": True}
+
+
+@app.post("/api/admin/gifts/bulk")
+def admin_send_bulk_gift(body: AdminBulkGiftBody, staff: dict = Depends(require_admin)):
+    msg = clean_text(body.message, 120) or "운영진 선물 이벤트 🎁"
+    now = utc_now_iso()
+
+    with transaction() as conn:
+        if body.send_all:
+            targets = conn.execute(
+                "SELECT id, nickname FROM users WHERE is_blacklisted = 0 ORDER BY id ASC"
+            ).fetchall()
+        else:
+            ids = sorted({int(uid) for uid in (body.recipient_ids or []) if int(uid) > 0})
+            if not ids:
+                raise HTTPException(status_code=400, detail="선물을 받을 회원을 1명 이상 선택해 주세요.")
+            placeholders = ",".join("?" for _ in ids)
+            targets = conn.execute(
+                f"SELECT id, nickname FROM users WHERE is_blacklisted = 0 AND id IN ({placeholders}) ORDER BY id ASC",
+                tuple(ids),
+            ).fetchall()
+
+        if not targets:
+            raise HTTPException(status_code=404, detail="선물을 보낼 유효한 회원이 없습니다.")
+
+        if body.gift_type == "point":
+            if not body.amount or body.amount < 1:
+                raise HTTPException(status_code=400, detail="선물할 포인트를 1P 이상 입력해 주세요.")
+            amt = int(body.amount)
+            title = f"{amt:,}P 운영진 선물"
+            for t in targets:
+                apply_point_delta(
+                    conn,
+                    int(t["id"]),
+                    amt,
+                    f"운영진 선물 ({staff['nickname']}): {msg[:40]}",
+                    "gift",
+                )
+                conn.execute(
+                    "INSERT INTO gifts (sender_id, recipient_id, gift_type, title, cost, message, created_at) VALUES (?, ?, 'point', ?, ?, ?, ?)",
+                    (staff["id"], int(t["id"]), title, amt, msg, now),
+                )
+                _create_user_notification(
+                    conn,
+                    int(t["id"]),
+                    "gift",
+                    "🎁 운영진 선물이 도착했어요!",
+                    f"{staff['nickname']}님이 {amt:,}P를 보냈습니다. ({msg})",
+                    "gift",
+                    None,
+                )
+        elif body.gift_type == "item":
+            if not body.item_id:
+                raise HTTPException(status_code=400, detail="선물할 아이템을 선택해 주세요.")
+            item = conn.execute("SELECT * FROM shop_items WHERE id = ? AND is_active = 1", (body.item_id,)).fetchone()
+            if not item:
+                raise HTTPException(status_code=404, detail="선택한 아이템을 찾을 수 없습니다.")
+            title = f"운영진 선물: {item['name']}"
+            is_ticket = "프로필 강화권" in (item["name"] or "")
+            for t in targets:
+                if is_ticket:
+                    conn.execute("UPDATE users SET profile_tickets = profile_tickets + 1 WHERE id = ?", (int(t["id"]),))
+                else:
+                    conn.execute(
+                        "INSERT INTO redemptions (user_id, item_id, item_name, cost, note, status, created_at) VALUES (?, ?, ?, 0, ?, 'pending', ?)",
+                        (int(t["id"]), item["id"], item["name"], f"[운영진 선물] {msg}", now),
+                    )
+                conn.execute(
+                    "INSERT INTO gifts (sender_id, recipient_id, gift_type, title, cost, message, created_at) VALUES (?, ?, 'item', ?, 0, ?, ?)",
+                    (staff["id"], int(t["id"]), title, msg, now),
+                )
+                _create_user_notification(
+                    conn,
+                    int(t["id"]),
+                    "gift",
+                    "🎁 운영진 선물이 도착했어요!",
+                    f"{staff['nickname']}님이 {item['name']}을(를) 보냈습니다.",
+                    "gift",
+                    None,
+                )
+        else:
+            pack_name = clean_text(body.emoticon_pack or "", 60)
+            if not pack_name:
+                raise HTTPException(status_code=400, detail="선물할 이모티콘 팩을 선택해 주세요.")
+            title = pack_name
+            for t in targets:
+                conn.execute(
+                    """
+                    INSERT INTO user_emoticon_packs (user_id, pack_name, purchased_at)
+                    VALUES (?, ?, ?)
+                    ON CONFLICT(user_id, pack_name) DO NOTHING
+                    """,
+                    (int(t["id"]), pack_name, now),
+                )
+                conn.execute(
+                    "INSERT INTO gifts (sender_id, recipient_id, gift_type, title, cost, message, created_at) VALUES (?, ?, 'emoticon', ?, 0, ?, ?)",
+                    (staff["id"], int(t["id"]), title, msg, now),
+                )
+                _create_user_notification(
+                    conn,
+                    int(t["id"]),
+                    "gift",
+                    "🎁 운영진 선물이 도착했어요!",
+                    f"{staff['nickname']}님이 '{pack_name}' 이모티콘을 보냈습니다.",
+                    "gift",
+                    None,
+                )
+
+    return {"ok": True, "sent_count": len(targets), "title": title}
 
 
 @app.get("/")
