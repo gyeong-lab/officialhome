@@ -4611,23 +4611,32 @@
 
     validUsers.forEach((u) => {
       const uid = Number(u.id);
-      const chk = el("input", { type: "checkbox", checked: admBulkGiftSelected.has(uid) });
-      chk.style.width = "17px";
-      chk.style.height = "17px";
-      chk.style.accentColor = "#ec4899";
+      const isSel = admBulkGiftSelected.has(uid);
+      const chk = el("input", { type: "checkbox" });
+      chk.checked = isSel;
+      chk.style.cssText = "width:18px; height:18px; accent-color:#ec4899; cursor:pointer; flex-shrink:0;";
+      const row = el(
+        "label",
+        {
+          className: "list-item row-between",
+          style: `cursor:pointer; padding:7px 10px; ${isSel ? "background:#fff1f2; border-color:#f472b6;" : ""}`,
+        },
+        [
+          el("div", { style: "display:flex; align-items:center; gap:8px;" }, [
+            chk,
+            el("strong", { textContent: u.nickname }),
+            el("span", { className: "muted small", textContent: `(${u.username}${u.soop_id ? ` · ${u.soop_id}` : ""})` }),
+          ]),
+          el("span", { className: "muted small", textContent: `${Number(u.points || 0).toLocaleString()}P` }),
+        ]
+      );
       chk.addEventListener("change", () => {
         if (chk.checked) admBulkGiftSelected.add(uid);
         else admBulkGiftSelected.delete(uid);
+        row.style.background = chk.checked ? "#fff1f2" : "";
+        row.style.borderColor = chk.checked ? "#f472b6" : "";
         if (cntBadge) cntBadge.textContent = `${admBulkGiftSelected.size}명 선택됨`;
       });
-      const row = el("label", { className: "list-item row-between", style: { cursor: "pointer", padding: "7px 10px" } }, [
-        el("div", { style: { display: "flex", alignItems: "center", gap: "8px" } }, [
-          chk,
-          el("strong", { textContent: u.nickname }),
-          el("span", { className: "muted small", textContent: `(${u.username}${u.soop_id ? ` · ${u.soop_id}` : ""})` }),
-        ]),
-        el("span", { className: "muted small", textContent: `${Number(u.points || 0).toLocaleString()}P` }),
-      ]);
       listWrap.appendChild(row);
     });
 
@@ -4652,10 +4661,12 @@
       if (checkAllBtn) {
         checkAllBtn.addEventListener("click", () => {
           const curKw = (searchIn ? searchIn.value : "").trim().toLowerCase();
-          (state.adminUsers || [])
-            .filter((u) => !u.is_blacklisted && (!curKw || `${u.nickname} ${u.username} ${u.soop_id || ""}`.toLowerCase().includes(curKw)))
-            .forEach((u) => admBulkGiftSelected.add(Number(u.id)));
+          const matched = (state.adminUsers || []).filter(
+            (u) => !u.is_blacklisted && (!curKw || `${u.nickname} ${u.username} ${u.soop_id || ""}`.toLowerCase().includes(curKw))
+          );
+          matched.forEach((u) => admBulkGiftSelected.add(Number(u.id)));
           renderAdminBulkGiftUsers(state.adminUsers || []);
+          showToast(`✅ ${matched.length}명 전체 선택되었습니다.`);
         });
       }
       const uncheckAllBtn = document.getElementById("adm-gift-uncheck-all");
@@ -4663,6 +4674,7 @@
         uncheckAllBtn.addEventListener("click", () => {
           admBulkGiftSelected.clear();
           renderAdminBulkGiftUsers(state.adminUsers || []);
+          showToast("선택이 모두 해제되었습니다.");
         });
       }
 
