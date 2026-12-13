@@ -85,8 +85,10 @@
             g.balloons += 80000;
             g.money += 80000 * 70;
             g.talk = clamp(g.talk + 2, 0, 120);
+            g._lastChatKey = "speech_normal_ok";
             return `[성공] ${contextLabel} 무난한 소감으로 안정적인 호감을 얻었습니다! (입담 +2, 시청자 +100, +80,000개)`;
           }
+          g._lastChatKey = "speech_normal_ok";
           return `[아쉬움] ${contextLabel} 소감이 살짝 밋밋해 큰 화제는 되지 못했습니다.`;
         },
       },
@@ -98,9 +100,11 @@
             g.balloons += 150000;
             g.money += 150000 * 70;
             g.charm = clamp(g.charm + 4, 0, 120);
+            g._lastChatKey = "speech_humble_ok";
             return `[성공] ${contextLabel} 진심 어린 겸손함으로 팬심이 단단해졌습니다! (매력 +4, 시청자 +180, +150,000개)`;
           }
           g.viewers = Math.max(20, g.viewers - 30);
+          g._lastChatKey = "speech_humble_fail";
           return `[실패] 너무 과한 겸손에 가식 논란이 살짝 일었습니다 (시청자 -30)`;
         },
       },
@@ -112,9 +116,11 @@
             g.balloons += 380000;
             g.money += 380000 * 70;
             g.dance = clamp(g.dance + 6, 0, 120);
+            g._lastChatKey = "speech_dance_ok";
             return `[대성공] ${contextLabel} 즉흥 세리머니 클립 떡상!! (리액션 +6, 시청자 +280, +380,000개)`;
           }
           g.viewers = Math.max(20, g.viewers - 80);
+          g._lastChatKey = "speech_dance_fail";
           return `[실패] 세리머니 도중 스텝이 꼬여 민망해졌습니다 (시청자 -80)`;
         },
       },
@@ -127,10 +133,12 @@
             g.money += 650000 * 70;
             g.charm = clamp(g.charm + 7, 0, 120);
             g.talk = clamp(g.talk + 6, 0, 120);
+            g._lastChatKey = "speech_provoke_ok";
             return `[대박] ${contextLabel} 압도적 카리스마 선언에 커뮤 올킬!! (매력 +7, 입담 +6, 시청자 +550, +650,000개)`;
           }
           g.viewers = Math.max(20, g.viewers - 220);
           g.charm = clamp(g.charm - 4, 15, 120);
+          g._lastChatKey = "speech_provoke_fail";
           return `[역풍] 과도한 자신감에 타 팬덤 반발이 거셉니다 (시청자 -220, 매력 -4)`;
         },
       },
@@ -145,11 +153,13 @@
             g.talk = clamp(g.talk + 5, 0, 120);
             g.charm = clamp(g.charm + 5, 0, 120);
             g.gameSkill = clamp(g.gameSkill + 5, 0, 120);
+            g._lastChatKey = "speech_bomb_ok";
             return `[전설 등극!!] ${contextLabel} 역대급 사이다 어록으로 플랫폼을 찢었습니다!! (전 스탯 +5, 시청자 +1,100, +1,300,000개)`;
           }
           g.viewers = Math.max(20, g.viewers - 380);
           g.charm = clamp(g.charm - 6, 15, 120);
           g.talk = clamp(g.talk - 4, 15, 120);
+          g._lastChatKey = "speech_bomb_fail";
           return `[대형 논란] 선 넘은 폭탄 발언으로 커뮤니티가 불탔습니다 (시청자 -380, 매력 -6, 입담 -4)`;
         },
       },
@@ -544,16 +554,57 @@
         "와 수상 축하해요!! 🎉 역시 갓캠이네 ㄷㄷ",
         "드디어 달았구나 ㅠㅠ 지금까지 방송 본 보람이 있다 💖",
       ],
+      speech_normal_ok: [
+        "무난하게 소감 잘 말했네 ㅎㅎ 깔끔하다",
+        "안정감 있고 보기 좋다~ 앞으로도 화이팅!",
+      ],
+      speech_humble_ok: [
+        "역시 겸손해~~ 팬들 챙기는 거 진짜 감동 ㅠㅠ",
+        "공을 다 팬들한테 돌리는 거 봐 인성 갓이네 💖",
+        "이렇게 겸손하니까 더 오래 응원하고 싶어진다 ❤️",
+      ],
+      speech_humble_fail: [
+        "음.. 너무 겸손한 척하는 거 아님? ㅋ",
+        "뭔가 살짝 어색한 멘트네 ㅋㅋ",
+      ],
+      speech_dance_ok: [
+        "즉흥 세리머니 폼 미쳤다 ㄷㄷ 클립 바로 땄음!!",
+        "와 리액션 진짜 찢었네 🎈🎈 오늘 레전드!",
+      ],
+      speech_dance_fail: [
+        "아 스텝 꼬인 거 개웃기네 ㅋㅋㅋㅋ",
+        "긴장했나 봐 살짝 민망한데 귀엽네 ㅋ",
+      ],
+      speech_provoke_ok: [
+        "크으 내가 원탑 선언 ㄷㄷ 카리스마 미쳤다!!",
+        "자신감 개멋있네 진짜 폼 오른 거 인정 🔥",
+      ],
+      speech_provoke_fail: [
+        "어우 이건 좀 과한데;; 타 방 팬들 몰려오겠다",
+        "거품 논란 뜨겠는데 ㅋㅋㅋ 멘트 조심해야 할 듯",
+      ],
+      speech_bomb_ok: [
+        "와 사이다 어록 레전드 ㅋㅋㅋㅋ 커뮤 다 뒤집어졌다!!",
+        "멘트 미쳤다 ㄷㄷ 오늘 플랫폼 찢었네 🔥🔥",
+      ],
+      speech_bomb_fail: [
+        "아 선 넘었네;; 커뮤 지금 불타는 중 🔥",
+        "해명방송 각이네 ㄷㄷ 매니저 일해야겠다",
+      ],
     }[kind] || ["오늘 방송도 꿀잼이었다 ㅋㅋㅋ 내일 또 보자!"];
 
     const tag = `${game.year}년차 ${game.half === 1 ? "상" : "하"}`;
     const picked = [...pool].sort(() => Math.random() - 0.5).slice(0, 2);
+    const added = [];
     picked.forEach((txt) => {
       const b = CHAT_BADGES[Math.floor(Math.random() * CHAT_BADGES.length)];
       const nick = CHAT_NICKS[Math.floor(Math.random() * CHAT_NICKS.length)];
-      game.chatFeed.unshift({ badge: b.name, badgeColor: b.color, user: nick, text: txt, tag });
+      const item = { badge: b.name, badgeColor: b.color, user: nick, text: txt, tag };
+      game.chatFeed.unshift(item);
+      added.push(item);
     });
     if (game.chatFeed.length > 40) game.chatFeed.length = 40;
+    return added;
   }
 
   function addLog(msg) {
@@ -869,7 +920,9 @@
     if (!game || !game.pendingEvent) return;
     const ch = game.pendingEvent.choices[choiceIdx];
     if (ch) {
+      game._lastChatKey = "";
       const msg = ch.fx(game);
+      const chatKey = game._lastChatKey || "event";
       game.peakViewers = Math.max(game.peakViewers, game.viewers);
       const curOvr = calcOvr(game);
       if (curOvr > game.peakOvr) {
@@ -878,7 +931,7 @@
       }
       game.lastEventFeedback = msg;
       addLog(`⚡ ${game.pendingEvent.title} → ${msg}`);
-      pushChatReaction("event");
+      game.lastEventComments = pushChatReaction(chatKey) || [];
     }
     game.pendingEvent = null;
     renderStage();
@@ -1675,14 +1728,32 @@
 
     if (game.activeTab === "home") {
       if (game.lastEventFeedback && !game.pendingEvent) {
+        const isBad = game.lastEventFeedback.includes("실패") || game.lastEventFeedback.includes("역풍") || game.lastEventFeedback.includes("논란");
         const fbCard = document.createElement("div");
-        fbCard.className = "sk-review-box";
-        fbCard.style.background = game.lastEventFeedback.includes("실패") || game.lastEventFeedback.includes("역풍") || game.lastEventFeedback.includes("논란") ? "#fef2f2" : "#eff6ff";
-        fbCard.style.borderLeftColor = game.lastEventFeedback.includes("실패") || game.lastEventFeedback.includes("역풍") || game.lastEventFeedback.includes("논란") ? "#dc2626" : "#2563eb";
-        fbCard.innerHTML = `<div class="row-between"><span class="sk-review-tag">소감 · 이벤트 결과</span><button type="button" class="btn btn-outline btn-sm" id="sk-fb-close" style="padding:2px 8px">✕</button></div><div class="sk-review-text" style="font-size:0.9rem">${game.lastEventFeedback}</div>`;
+        fbCard.className = "sk-dash-card";
+        fbCard.style.borderLeft = `4px solid ${isBad ? "#dc2626" : "#2563eb"}`;
+        const commentsHtml = (game.lastEventComments || [])
+          .map(
+            (c) => `
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:8px 10px; margin-top:6px">
+            <span style="background:${c.badgeColor || "#ec4899"}; color:#fff; font-size:0.68rem; font-weight:800; padding:1px 6px; border-radius:999px; margin-right:5px">${c.badge}</span>
+            <strong style="font-size:0.82rem; color:#0f172a">${c.user}</strong>
+            <span style="font-size:0.85rem; color:#334155; margin-left:6px">${c.text}</span>
+          </div>`
+          )
+          .join("");
+        fbCard.innerHTML = `
+          <div class="row-between">
+            <span class="sk-review-tag" style="color:${isBad ? "#dc2626" : "#2563eb"}">소감 · 이벤트 실시간 반응</span>
+            <button type="button" class="btn btn-outline btn-sm" id="sk-fb-close" style="padding:2px 8px">✕</button>
+          </div>
+          <div class="sk-review-text" style="font-size:0.9rem; color:#0f172a; margin-top:4px">${game.lastEventFeedback}</div>
+          ${commentsHtml}
+        `;
         dash.appendChild(fbCard);
         fbCard.querySelector("#sk-fb-close").addEventListener("click", () => {
           game.lastEventFeedback = "";
+          game.lastEventComments = [];
           renderStage();
         });
       }
