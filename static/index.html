@@ -512,6 +512,7 @@
         <button type="button" class="pill" data-gtab="omok">⚫⚪ 오목</button>
         <button type="button" class="pill" data-gtab="memory">🃏 카드 짝맞추기</button>
         <button type="button" class="pill" data-gtab="streamer">🎤 여캠 키우기</button>
+        <button type="button" class="pill" data-gtab="duckrace">🦆 오리배 달리기</button>
       </div>
 
       <div id="game-panel-suika">
@@ -825,6 +826,104 @@
           </div>
         </div>
       </div>
+
+      <div id="game-panel-duckrace" class="hidden">
+        <div class="page-head">
+          <div>
+            <h1>🦆 오리배 달리기 (랜덤 경주)</h1>
+            <p class="muted">원하는 닉네임과 오리 개수, 경주 시간, 우승 조건(선착순/꼴찌)을 정해 오리배 경주를 시작해 보세요!</p>
+          </div>
+        </div>
+
+        <div class="suika-layout">
+          <div class="card suika-main-card">
+            <div class="suika-hud">
+              <div class="suika-hud-box">
+                <span class="muted small">경과 시간</span>
+                <strong id="duck-hud-time">0.0초</strong>
+              </div>
+              <div class="suika-hud-box">
+                <span class="muted small">현재 우승 후보</span>
+                <strong id="duck-hud-leader">-</strong>
+              </div>
+              <div class="suika-hud-box suika-hud-wide">
+                <span class="muted small">완주 오리배</span>
+                <strong id="duck-hud-finished">0 / 0</strong>
+              </div>
+            </div>
+
+            <div class="duck-canvas-wrap">
+              <canvas id="duck-canvas"></canvas>
+            </div>
+
+            <div class="duck-action-bar mt-12">
+              <button type="button" class="btn btn-primary" id="duck-start-btn">🏁 경주 시작!</button>
+              <button type="button" class="btn btn-outline" id="duck-skip-btn" disabled>⏩ 즉시 결과 보기</button>
+            </div>
+
+            <div id="duck-result-box" class="duck-result-box hidden mt-12">
+              <div id="duck-winner-banner" class="duck-winner-banner"></div>
+              <div class="row-between mt-12">
+                <strong>📊 최종 순위표</strong>
+                <button type="button" class="btn btn-primary btn-sm" id="duck-retry-btn">🔄 같은 멤버로 다시 경주</button>
+              </div>
+              <div id="duck-ranking-list" class="list-stack mt-12"></div>
+            </div>
+          </div>
+
+          <div class="suika-side">
+            <div class="card">
+              <div class="row-between">
+                <h3>👥 참가자 및 오리 개수</h3>
+                <span class="badge-pink" id="duck-total-badge">참가자 4명 · 오리배 4대</span>
+              </div>
+              <div class="mt-12">
+                <textarea id="duck-add-input" rows="2" placeholder="닉네임 입력 (쉼표나 줄바꿈으로 여러 명 추가, 예: 체온*3, 핑꾸)"></textarea>
+                <div class="duck-btn-row mt-8">
+                  <button type="button" class="btn btn-primary btn-sm" id="duck-add-btn">+ 참가자 추가</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="duck-sample-btn">샘플 채우기</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="duck-clear-btn">전체 비우기</button>
+                </div>
+              </div>
+
+              <div class="row-between mt-12" style="gap:6px; flex-wrap:wrap">
+                <span class="muted small">전체 오리 개수 일괄 조절</span>
+                <div style="display:flex; gap:4px">
+                  <button type="button" class="btn btn-outline btn-xs" id="duck-all-dec">전체 −1</button>
+                  <button type="button" class="btn btn-outline btn-xs" id="duck-all-inc">전체 +1</button>
+                </div>
+              </div>
+
+              <div id="duck-participant-list" class="duck-p-list mt-12"></div>
+            </div>
+
+            <div class="card">
+              <h3>⏱️ 경주 시간 & 우승 조건</h3>
+              <div class="mt-12">
+                <div class="row-between">
+                  <span class="muted small">경주 시간</span>
+                  <strong id="duck-duration-val">15초</strong>
+                </div>
+                <input type="range" id="duck-duration-slider" min="5" max="60" step="1" value="15" style="width:100%; margin-top:6px" />
+                <div class="duck-btn-row mt-8">
+                  <button type="button" class="btn btn-outline btn-xs" data-duck-dur="10">10초</button>
+                  <button type="button" class="btn btn-outline btn-xs" data-duck-dur="15">15초</button>
+                  <button type="button" class="btn btn-outline btn-xs" data-duck-dur="30">30초</button>
+                  <button type="button" class="btn btn-outline btn-xs" data-duck-dur="45">45초</button>
+                </div>
+              </div>
+
+              <div class="mt-12">
+                <span class="muted small">우승 방식 선택</span>
+                <div class="tab-pills mt-8" style="margin-bottom:0">
+                  <button type="button" class="pill active" data-duck-mode="first">🏁 먼저 도착 우승</button>
+                  <button type="button" class="pill" data-duck-mode="last">🐢 늦게 도착 우승</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ADMIN PAGE -->
@@ -1055,6 +1154,7 @@
   <script src="/static/omok.js?v=20261122d"></script>
   <script src="/static/memory.js?v=20261127a"></script>
   <script src="/static/streamer.js?v=20261213m"></script>
-  <script src="/static/app.js?v=20261212b"></script>
+  <script src="/static/duckrace.js?v=20261213a"></script>
+  <script src="/static/app.js?v=20261213a"></script>
 </body>
 </html>

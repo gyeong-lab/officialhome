@@ -2314,6 +2314,113 @@ html, body {
   font-size: 0.96rem;
   color: #1e293b;
 }
+
+/* Duck Race Minigame */
+.duck-canvas-wrap {
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid #bae6fd;
+  background: #0284c7;
+  box-shadow: inset 0 2px 12px rgba(15, 23, 42, 0.22);
+}
+#duck-canvas {
+  display: block;
+  width: 100%;
+}
+.duck-action-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.duck-btn-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.btn-xs {
+  padding: 4px 9px;
+  font-size: 0.78rem;
+  border-radius: 8px;
+}
+.duck-p-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 290px;
+  overflow-y: auto;
+}
+.duck-p-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.duck-p-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.duck-p-name {
+  font-size: 0.9rem;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.duck-color-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 1.5px solid #1e293b;
+  flex-shrink: 0;
+}
+.duck-p-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.duck-p-cnt {
+  min-width: 40px;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #334155;
+}
+.duck-result-box {
+  background: #fff8fb;
+  border: 1.5px solid #fbcfe8;
+  border-radius: 14px;
+  padding: 14px;
+}
+.duck-winner-banner {
+  text-align: center;
+  padding: 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fff1f2, #fef3c7);
+  border: 1px solid #fde68a;
+}
+.duck-winner-tag {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #be185d;
+  background: #fce7f3;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.duck-winner-name {
+  font-size: 1.45rem;
+  font-weight: 900;
+  color: #0f172a;
+  margin-top: 6px;
+}
 .streamer-avatar-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
