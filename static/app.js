@@ -4984,13 +4984,13 @@
                 await switchPage("signatures");
                 const sigIn = document.getElementById("sig-search-input");
                 if (sigIn) {
-                  sigIn.value = String(s.sig_number);
+                  sigIn.value = String(s.balloon_count);
                   sigIn.dispatchEvent(new Event("input", { bubbles: true }));
                 }
               },
             },
             [
-              el("strong", { textContent: `${s.sig_number}개 · ${s.title}` }),
+              el("strong", { textContent: `${s.balloon_count}개 · ${s.title}` }),
               el("span", { className: "muted small", textContent: "이동 →" }),
             ]
           );

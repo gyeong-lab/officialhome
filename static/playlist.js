@@ -111,11 +111,14 @@
       height: "155",
       width: "100%",
       videoId: ytPendingVideoId || "",
-      playerVars: { autoplay: 0, controls: 1, playsinline: 1, rel: 0, origin: window.location.origin },
+      playerVars: { autoplay: 1, controls: 1, playsinline: 1, rel: 0, origin: window.location.origin },
       events: {
         onReady: () => {
           ytReady = true;
           ytPlayer.setVolume(Math.round(volume * 100));
+          if (ytPendingVideoId && typeof ytPlayer.playVideo === "function") {
+            ytPlayer.playVideo();
+          }
           if (onReadyCb) onReadyCb();
         },
         onError: () => {
@@ -193,19 +196,30 @@
     if (!tracks.length) return;
     currentIdx = ((idx % tracks.length) + tracks.length) % tracks.length;
     const tr = tracks[currentIdx];
+    isMinimized = false;
     stopAllSources();
     updateTrackUI();
 
     if (tr.source_type === "youtube") {
       ytPendingVideoId = tr.youtube_id;
-      ensureYoutubeApi(() => {
-        if (!ytPlayer || !ytReady) return;
+      if (ytPlayer && ytReady) {
         ytPlayer.setVolume(Math.round(volume * 100));
         ytPlayer.loadVideoById(tr.youtube_id);
         ytPlayer.playVideo();
         isPlaying = true;
         updatePlayBtnUI();
-      });
+      } else {
+        ensureYoutubeApi(() => {
+          if (!ytPlayer || !ytReady) return;
+          ytPlayer.setVolume(Math.round(volume * 100));
+          if (typeof ytPlayer.getVideoData === "function" && ytPlayer.getVideoData().video_id !== tr.youtube_id) {
+            ytPlayer.loadVideoById(tr.youtube_id);
+          }
+          ytPlayer.playVideo();
+          isPlaying = true;
+          updatePlayBtnUI();
+        });
+      }
     } else {
       const au = ensureAudio();
       au.src = tr.audio_url;
@@ -524,11 +538,12 @@
       tracks = playingPlaylistId ? tracksForPlaylist(playingPlaylistId) : allTracks;
       if (currentIdx >= tracks.length) currentIdx = 0;
 
-      // Preload YouTube API if any YouTube track exists so playback starts immediately on click
-      if (allTracks.some((t) => t.source_type === "youtube") && !ytReady) {
-        const firstYt = allTracks.find((t) => t.source_type === "youtube");
-        if (firstYt) ytPendingVideoId = firstYt.youtube_id;
-        ensureYoutubeApi(() => {});
+      // Only preload the YouTube IFrame script tag (do NOT instantiate YT.Player while hidden)
+      if (allTracks.some((t) => t.source_type === "youtube") && !ytApiLoading && !(window.YT && window.YT.Player)) {
+        ytApiLoading = true;
+        const tag = document.createElement("script");
+        tag.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(tag);
       }
 
       updateTrackUI();

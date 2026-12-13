@@ -4859,12 +4859,12 @@ def unified_search(q: str = Query(default="", max_length=60)):
     try:
         sigs = conn.execute(
             """
-            SELECT id, sig_number, title, description, image_url
+            SELECT id, balloon_count, title, description, image_url
             FROM signatures
-            WHERE CAST(sig_number AS TEXT) LIKE ?
+            WHERE CAST(balloon_count AS TEXT) LIKE ?
                OR LOWER(title) LIKE ?
                OR LOWER(COALESCE(description, '')) LIKE ?
-            ORDER BY sig_number ASC
+            ORDER BY balloon_count ASC
             LIMIT 6
             """,
             (like_pat, like_pat, like_pat),
