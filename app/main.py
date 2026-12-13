@@ -1197,13 +1197,14 @@ def _refresh_soop_notices_sync(page: int) -> dict:
     req = urllib.request.Request(
         api_url,
         headers={
-            "User-Agent": "Mozilla/5.0",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            "Accept": "application/json, text/plain, */*",
             "Referer": SOOP_NOTICE_BOARD_URL,
             "Origin": "https://www.sooplive.com",
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=3.5) as resp:
+        with urllib.request.urlopen(req, timeout=5) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         items = payload.get("data") or []
         meta = payload.get("meta") or {}
@@ -1284,12 +1285,13 @@ def _refresh_soop_vods_sync() -> dict:
             req = urllib.request.Request(
                 api_url,
                 headers={
-                    "User-Agent": "Mozilla/5.0",
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                    "Accept": "application/json, text/plain, */*",
                     "Referer": vod_page_url,
                     "Origin": "https://www.sooplive.com",
                 },
             )
-            with urllib.request.urlopen(req, timeout=3.5) as resp:
+            with urllib.request.urlopen(req, timeout=5) as resp:
                 payload = json.loads(resp.read().decode("utf-8"))
             items = payload.get("data") or []
             if items:
@@ -1348,8 +1350,34 @@ def _refresh_soop_vods_sync() -> dict:
         _soop_vod_cache["ts"] = now
         _soop_vod_cache["vods"] = vods
         _soop_vod_cache["broadcast_days"] = broadcast_days
+        if vods:
+            try:
+                with transaction() as conn:
+                    conn.execute(
+                        """
+                        INSERT INTO site_settings (key, value, updated_at)
+                        VALUES ('soop_vods_backup', ?, ?)
+                        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+                        """,
+                        (json.dumps({"vods": vods, "broadcast_days": broadcast_days}, ensure_ascii=False), utc_now_iso()),
+                    )
+            except Exception:
+                pass
         return {"vods": vods, "broadcast_days": broadcast_days, "vod_page_url": vod_page_url}
     except Exception:
+        if not _soop_vod_cache["vods"]:
+            try:
+                conn = get_connection()
+                try:
+                    row = conn.execute("SELECT value FROM site_settings WHERE key = 'soop_vods_backup'").fetchone()
+                    if row and row["value"]:
+                        bk = json.loads(row["value"])
+                        _soop_vod_cache["vods"] = bk.get("vods") or []
+                        _soop_vod_cache["broadcast_days"] = bk.get("broadcast_days") or []
+                finally:
+                    conn.close()
+            except Exception:
+                pass
         return {
             "vods": _soop_vod_cache["vods"],
             "broadcast_days": _soop_vod_cache.get("broadcast_days", []),
@@ -1362,8 +1390,22 @@ def _refresh_soop_vods_sync() -> dict:
 
 @app.get("/api/soop/vods")
 def get_soop_vods():
+    global _soop_vod_refreshing
     vod_page_url = f"https://www.sooplive.com/station/{SOOP_NOTICE_STATION_ID}/vod"
     now = time.time()
+    if not _soop_vod_cache["vods"]:
+        try:
+            conn = get_connection()
+            try:
+                row = conn.execute("SELECT value FROM site_settings WHERE key = 'soop_vods_backup'").fetchone()
+                if row and row["value"]:
+                    bk = json.loads(row["value"])
+                    _soop_vod_cache["vods"] = bk.get("vods") or []
+                    _soop_vod_cache["broadcast_days"] = bk.get("broadcast_days") or []
+            finally:
+                conn.close()
+        except Exception:
+            pass
     if _soop_vod_cache["vods"]:
         if now - _soop_vod_cache["ts"] >= 180 and not _soop_vod_refreshing:
             _soop_vod_refreshing = True

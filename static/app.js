@@ -1253,7 +1253,17 @@
     clear(vodWrap);
     const vods = vodsRes.vods || [];
     if (!vods.length) {
-      vodWrap.appendChild(el("p", { className: "muted", textContent: "다시보기 영상을 불러오는 중이거나 등록된 영상이 없습니다." }));
+      vodWrap.appendChild(
+        el("div", { className: "row-gap", style: "grid-column: 1 / -1; flex-wrap:wrap" }, [
+          el("span", { className: "muted", textContent: "다시보기 영상을 불러오는 중이거나 일시적으로 가져오지 못했습니다." }),
+          el("button", {
+            type: "button",
+            className: "btn btn-outline btn-sm",
+            textContent: "🔄 다시 불러오기",
+            onClick: () => loadHome(),
+          }),
+        ])
+      );
     } else {
       vods.forEach((v) => {
         vodWrap.appendChild(
