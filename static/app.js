@@ -5505,7 +5505,11 @@
       window.ChaeonPlaylist.init(api, showToast);
     }
     await Promise.all([
-      refreshMe(),
+      refreshMe().then(() => {
+        if (state.user && state.page === "admin") loadAdminPage();
+        else if (state.user && state.page === "account") loadAccountPage();
+        else if (state.user && state.page === "gift") loadGiftPage();
+      }),
       loadEmoticons().catch(() => {}),
       syncFromLocation(),
     ]);
