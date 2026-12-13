@@ -54,6 +54,7 @@
       if (!tr || tr.source_type !== "audio") return;
       updateProgressUI(audioEl.currentTime, audioEl.duration);
     });
+    audioEl.loop = repeatMode === "one";
     audioEl.addEventListener("ended", () => {
       if (repeatMode === "one") {
         audioEl.currentTime = 0;
@@ -662,6 +663,7 @@
     if (repBtn) {
       repBtn.addEventListener("click", () => {
         repeatMode = repeatMode === "all" ? "one" : "all";
+        if (audioEl) audioEl.loop = repeatMode === "one";
         repBtn.textContent = repeatMode === "one" ? "🔂 한곡반복" : "🔁 전체반복";
         repBtn.classList.toggle("active", repeatMode === "one");
         repBtn.title = repeatMode === "one" ? "선택한 1곡만 반복 재생 중" : "플레이리스트 전체 연속 재생 중";
