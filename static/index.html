@@ -177,6 +177,7 @@
 
     <!-- NOTICE PAGE -->
     <section id="page-notice" class="page">
+      <div id="notice-list-view">
       <div class="page-head">
         <div>
           <h1>📢 공지사항</h1>
@@ -209,10 +210,13 @@
         <div id="notice-list" class="notice-table-body"></div>
       </div>
       <div id="notice-pagination" class="row-gap mt-16" style="justify-content:center"></div>
+      </div>
+      <div id="notice-detail-view" class="hidden"></div>
     </section>
 
     <!-- BOARD PAGE -->
     <section id="page-board" class="page">
+      <div id="board-list-view">
       <div class="page-head">
         <div>
           <h1>💬 팬 커뮤니티 게시판</h1>
@@ -245,6 +249,8 @@
       <div class="card">
         <div id="board-list" class="post-list"></div>
       </div>
+      </div>
+      <div id="board-detail-view" class="hidden"></div>
     </section>
 
     <!-- SIGNATURES PAGE -->
@@ -1306,6 +1312,6 @@
   <script src="/static/streamer.js?v=20261213m"></script>
   <script src="/static/duckrace.js?v=20261213b"></script>
   <script src="/static/playlist.js?v=20261213b"></script>
-  <script src="/static/app.js?v=20261213d"></script>
+  <script src="/static/app.js?v=20261213e"></script>
 </body>
 </html>

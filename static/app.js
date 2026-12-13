@@ -615,9 +615,22 @@
     openModal("회원가입", form);
   }
 
+  function closePostDetailView() {
+    ["board", "notice"].forEach((k) => {
+      const lv = document.getElementById(`${k}-list-view`);
+      const dv = document.getElementById(`${k}-detail-view`);
+      if (lv) lv.classList.remove("hidden");
+      if (dv) {
+        dv.classList.add("hidden");
+        dv.innerHTML = "";
+      }
+    });
+  }
+
   // Navigation
-  function switchPage(pageName, pushUrl = true) {
+  function switchPage(pageName, pushUrl = true, keepDetail = false) {
     state.page = pageName;
+    if (!keepDetail) closePostDetailView();
     document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === `page-${pageName}`));
     document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.page === pageName));
 
@@ -1196,105 +1209,89 @@
 
   async function openPostDetail(postId, pushUrl = true) {
     try {
-      const data = await api(`/api/posts/${postId}`);
+      const [data, popRes, liveRes] = await Promise.all([
+        api(`/api/posts/${postId}`),
+        api("/api/posts?tab=all&sort=popular").catch(() => ({ posts: [] })),
+        api("/api/stream/status").catch(() => ({})),
+      ]);
       const p = data.post;
+      const targetSection = p.tab === "notice" ? "notice" : "board";
+      switchPage(targetSection, false, true);
+
       if (pushUrl) {
-        const basePath = p.tab === "notice" ? "/notice" : "/board";
+        const basePath = targetSection === "notice" ? "/notice" : "/board";
         const targetUrl = `${basePath}?post=${postId}`;
         if (window.location.pathname + window.location.search !== targetUrl) {
-          history.pushState({ page: p.tab === "notice" ? "notice" : "board", postId }, "", targetUrl);
+          history.pushState({ page: targetSection, postId }, "", targetUrl);
         }
       }
+
+      const listView = document.getElementById(`${targetSection}-list-view`);
+      const detailView = document.getElementById(`${targetSection}-detail-view`);
+      if (!detailView) return;
+      if (listView) listView.classList.add("hidden");
+      detailView.classList.remove("hidden");
+      clear(detailView);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
       const adminMode = isStaffOrAdmin();
+      const commentsList = data.comments || [];
 
-      const commentsWrap = el("div", { className: "list-stack mt-12" });
-      (data.comments || []).forEach((c) => {
-        const commentRight = el("div", { className: "row-gap" }, [
-          el("span", { className: "muted small", textContent: formatDate(c.created_at) }),
-        ]);
-        if (adminMode) {
-          commentRight.appendChild(
-            el("button", {
-              className: "btn btn-outline btn-sm",
-              textContent: "수정",
-              onClick: () => {
-                const editInput = el("input", { type: "text", required: "true", maxlength: "1000", value: c.content });
-                const editForm = el("form", { className: "form-stack" }, [
-                  el("label", {}, ["댓글 내용", editInput]),
-                  el("button", { type: "submit", className: "btn btn-pink", textContent: "수정 저장" }),
-                ]);
-                editForm.addEventListener("submit", async (e) => {
-                  e.preventDefault();
-                  await api(`/api/comments/${c.id}`, { method: "PUT", body: { content: editInput.value } });
-                  showToast("댓글이 수정되었습니다.");
-                  openPostDetail(postId);
-                });
-                openModal("댓글 수정", editForm);
-              },
-            })
-          );
-          commentRight.appendChild(
-            el("button", {
-              className: "btn btn-danger btn-sm",
-              textContent: "삭제",
-              onClick: async () => {
-                await api(`/api/comments/${c.id}`, { method: "DELETE" });
-                showToast("댓글이 삭제되었습니다.");
-                openPostDetail(postId);
-              },
-            })
-          );
-        }
-        const cBody = el("div");
-        renderRichPostBody(cBody, c.content, false);
-        commentsWrap.appendChild(
-          el("div", { className: "list-item" }, [
-            el("div", {}, [
-              el("strong", {}, [
-                createProfileMark(c.author_profile_level),
-                document.createTextNode(c.author_nickname),
-              ]),
-              cBody,
-            ]),
-            commentRight,
-          ])
-        );
-      });
-
-      const commentInput = el("input", { type: "text", placeholder: "댓글을 입력하세요...", maxlength: "1000" });
-      const { toggleBtn: commentEmojiBtn, pickerBox: commentEmojiPicker } = buildEmoticonPicker(commentInput, 5);
-      const commentForm = el("form", { className: "search-form mt-12" }, [
-        commentInput,
-        commentEmojiBtn,
-        el("button", { type: "submit", className: "btn btn-pink btn-sm", textContent: "등록" }),
-      ]);
-      commentForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        if (!state.user) return showToast("로그인 후 댓글을 작성할 수 있습니다.");
-        try {
-          await api(`/api/posts/${postId}/comments`, {
-            method: "POST",
-            body: { content: commentInput.value },
-          });
-          openPostDetail(postId);
-        } catch (err) {
-          showToast(err.message);
-        }
-      });
-
-      const bodyNode = el("div", { className: "post-detail-body" });
-      const allTextForEmo = [p.content || "", ...((data.comments || []).map((c) => c.content || ""))].join(" ");
+      // Preload emoticons if needed
+      const allTextForEmo = [p.content || "", ...commentsList.map((c) => c.content || "")].join(" ");
       const neededIds = Array.from(allTextForEmo.matchAll(/\[\[이모티콘:(\d+)\]\]/g)).map((m) => m[1]);
       if (neededIds.some((eid) => !EMOTICON_MAP[eid])) {
         await loadEmoticons();
-        commentsWrap.querySelectorAll(".list-item").forEach((_, idx) => {
-          const cObj = (data.comments || [])[idx];
-          if (cObj) {
-            const cBodyEl = commentsWrap.children[idx]?.querySelector("div > div");
-            if (cBodyEl) renderRichPostBody(cBodyEl, cObj.content, false);
-          }
-        });
       }
+
+      // Main article card
+      const backBtn = el("button", {
+        type: "button",
+        className: "btn btn-outline btn-sm",
+        textContent: "← 목록으로",
+        onClick: () => {
+          closePostDetailView();
+          const basePath = targetSection === "notice" ? "/notice" : "/board";
+          history.pushState({ page: targetSection }, "", basePath);
+          if (targetSection === "notice") loadNotices();
+          else loadBoard();
+        },
+      });
+
+      const topActions = el("div", { className: "row-gap" });
+      if (adminMode) {
+        topActions.appendChild(
+          el("button", {
+            className: "btn btn-outline btn-sm",
+            textContent: p.is_hidden ? "공개로 전환" : "비공개",
+            onClick: async () => {
+              const res = await api(`/api/posts/${p.id}/hide`, { method: "POST" });
+              showToast(res.is_hidden ? "게시글이 비공개 처리되었습니다." : "게시글이 공개되었습니다.");
+              openPostDetail(p.id, false);
+            },
+          })
+        );
+        topActions.appendChild(
+          el("button", {
+            className: "btn btn-outline btn-sm",
+            textContent: "수정",
+            onClick: () => showEditPostModal(p),
+          })
+        );
+        topActions.appendChild(
+          el("button", {
+            className: "btn btn-danger btn-sm",
+            textContent: "삭제",
+            onClick: async () => {
+              await api(`/api/posts/${p.id}`, { method: "DELETE" });
+              showToast("삭제되었습니다.");
+              backBtn.click();
+            },
+          })
+        );
+      }
+
+      const bodyNode = el("div", { className: "post-read-body" });
       renderRichPostBody(bodyNode, p.content);
 
       const attachWrap = el("div", { className: "attach-gallery" });
@@ -1306,63 +1303,227 @@
         }
       });
 
-      const detailActions = el("div", { className: "row-gap" }, [
-        makeLikeButton(p, () => {
-          if (state.page === "notice") loadNotices();
-          else if (state.page === "board") loadBoard();
-        }),
-      ]);
-      if (adminMode) {
-        detailActions.appendChild(
-          el("button", {
-            className: "btn btn-outline btn-sm",
-            textContent: p.is_hidden ? "공개로 전환" : "비공개",
-            onClick: async () => {
-              const res = await api(`/api/posts/${p.id}/hide`, { method: "POST" });
-              showToast(res.is_hidden ? "게시글이 비공개 처리되었습니다." : "게시글이 공개되었습니다.");
-              openPostDetail(p.id, false);
-              if (state.page === "notice") loadNotices();
-              else if (state.page === "board") loadBoard();
-            },
-          })
-        );
-        detailActions.appendChild(
-          el("button", {
-            className: "btn btn-outline btn-sm",
-            textContent: "게시글 수정",
-            onClick: () => showEditPostModal(p),
-          })
-        );
-        detailActions.appendChild(
-          el("button", {
-            className: "btn btn-danger btn-sm",
-            textContent: "게시글 삭제",
-            onClick: async () => {
-              await api(`/api/posts/${p.id}`, { method: "DELETE" });
-              closeModal();
-              showToast("삭제되었습니다.");
-              if (state.page === "notice") loadNotices();
-              else loadBoard();
-            },
-          })
-        );
-      }
+      const shareBtn = el("button", {
+        type: "button",
+        className: "btn btn-outline btn-sm",
+        textContent: "🔗 링크 복사",
+        onClick: async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            showToast("게시글 링크가 복사되었습니다!");
+          } catch (_) {
+            showToast(window.location.href);
+          }
+        },
+      });
 
-      const wrapper = el("div", {}, [
-        el("div", { className: "muted small" }, [
-          document.createTextNode(`${TAB_LABELS[p.tab] || p.tab} · `),
-          createProfileMark(p.author_profile_level),
-          document.createTextNode(`${p.author_nickname} · ${formatDate(p.created_at)} · 조회 ${p.views}`),
+      const authorInitial = (p.author_nickname || "익").slice(0, 1);
+      const articleCard = el("div", { className: "post-read-card" }, [
+        el("div", { className: "post-read-topbar" }, [backBtn, topActions]),
+        el("div", { className: "post-read-title-row" }, [
+          el("span", { className: "post-read-badge", textContent: TAB_LABELS[p.tab] || p.tab }),
+          el("h1", { className: "post-read-title", textContent: p.title }),
+        ]),
+        el("div", { className: "post-read-author-bar" }, [
+          el("div", { className: "post-avatar-circle", textContent: authorInitial }),
+          el("div", {}, [
+            el("div", { style: { display: "flex", alignItems: "center", gap: "6px" } }, [
+              createProfileMark(p.author_profile_level),
+              el("strong", { textContent: p.author_nickname }),
+            ]),
+            el("div", {
+              className: "muted small",
+              textContent: `${formatDate(p.created_at)} · 조회 ${p.views} · 댓글 ${commentsList.length}`,
+            }),
+          ]),
         ]),
         bodyNode,
         (p.attachments || []).length ? attachWrap : null,
-        detailActions,
-        el("h4", { className: "mt-16", textContent: `댓글 (${(data.comments || []).length})` }),
+        el("div", { className: "post-read-like-row" }, [
+          makeLikeButton(p, () => {
+            if (targetSection === "notice") loadNotices();
+            else loadBoard();
+          }),
+          shareBtn,
+        ]),
+      ]);
+
+      // Comments Card
+      const commentsWrap = el("div", { className: "mt-12" });
+      if (!commentsList.length) {
+        commentsWrap.appendChild(el("p", { className: "muted small", textContent: "첫 번째 댓글을 남겨 보세요!" }));
+      }
+      commentsList.forEach((c) => {
+        const cBody = el("div", { style: { marginTop: "4px", fontSize: "0.95rem", lineHeight: "1.55" } });
+        renderRichPostBody(cBody, c.content, false);
+
+        const cActions = el("div", { className: "row-gap" });
+        if (adminMode) {
+          cActions.appendChild(
+            el("button", {
+              className: "btn btn-outline btn-xs",
+              textContent: "수정",
+              onClick: () => {
+                const editInput = el("input", { type: "text", required: "true", maxlength: "1000", value: c.content });
+                const editForm = el("form", { className: "form-stack" }, [
+                  el("label", {}, ["댓글 내용", editInput]),
+                  el("button", { type: "submit", className: "btn btn-pink", textContent: "수정 저장" }),
+                ]);
+                editForm.addEventListener("submit", async (e) => {
+                  e.preventDefault();
+                  await api(`/api/comments/${c.id}`, { method: "PUT", body: { content: editInput.value } });
+                  closeModal();
+                  showToast("댓글이 수정되었습니다.");
+                  openPostDetail(postId, false);
+                });
+                openModal("댓글 수정", editForm);
+              },
+            })
+          );
+          cActions.appendChild(
+            el("button", {
+              className: "btn btn-danger btn-xs",
+              textContent: "삭제",
+              onClick: async () => {
+                await api(`/api/comments/${c.id}`, { method: "DELETE" });
+                showToast("댓글이 삭제되었습니다.");
+                openPostDetail(postId, false);
+              },
+            })
+          );
+        }
+
+        commentsWrap.appendChild(
+          el("div", { className: "post-comment-item" }, [
+            el("div", { style: { display: "flex", gap: "10px", minWidth: "0", flex: "1" } }, [
+              el("div", { className: "post-avatar-circle", textContent: (c.author_nickname || "익").slice(0, 1) }),
+              el("div", { style: { minWidth: "0", flex: "1" } }, [
+                el("div", { style: { display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" } }, [
+                  createProfileMark(c.author_profile_level),
+                  el("strong", { textContent: c.author_nickname }),
+                  el("span", { className: "muted small", textContent: `· ${formatDate(c.created_at)}` }),
+                ]),
+                cBody,
+              ]),
+            ]),
+            cActions,
+          ])
+        );
+      });
+
+      const commentInput = el("textarea", { placeholder: "댓글을 남겨 보세요.", maxlength: "1000" });
+      const commentCounter = el("span", { className: "muted small", textContent: "0 / 1,000" });
+      commentInput.addEventListener("input", () => {
+        commentCounter.textContent = `${commentInput.value.length} / 1,000`;
+      });
+      const { toggleBtn: commentEmojiBtn, pickerBox: commentEmojiPicker } = buildEmoticonPicker(commentInput, 5);
+      const commentForm = el("form", { className: "post-comment-box" }, [
+        commentInput,
+        el("div", { className: "post-comment-box-foot" }, [
+          el("div", { className: "row-gap" }, [commentEmojiBtn, commentCounter]),
+          el("button", { type: "submit", className: "btn btn-pink btn-sm", textContent: "등록" }),
+        ]),
+      ]);
+      commentForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!state.user) return showToast("로그인 후 댓글을 작성할 수 있습니다.");
+        try {
+          await api(`/api/posts/${postId}/comments`, {
+            method: "POST",
+            body: { content: commentInput.value },
+          });
+          openPostDetail(postId, false);
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+
+      const commentsCard = el("div", { className: "post-read-card" }, [
+        el("h3", { style: { margin: "0" }, textContent: `댓글 ${commentsList.length}` }),
         commentsWrap,
         commentForm,
         commentEmojiPicker,
       ]);
-      openModal(p.title, wrapper);
+
+      // Bottom popular posts list
+      const popPosts = (popRes.posts || []).filter((x) => x.tab !== "notice").slice(0, 6);
+      const bottomListCard = el("div", { className: "post-read-card" }, [
+        el("div", { className: "row-between mb-8" }, [
+          el("h3", { style: { margin: "0" }, textContent: "🔥 인기글" }),
+          el("button", {
+            type: "button",
+            className: "link-btn",
+            textContent: "전체 목록 →",
+            onClick: () => backBtn.click(),
+          }),
+        ]),
+      ]);
+      popPosts.forEach((pp) => {
+        bottomListCard.appendChild(
+          el(
+            "button",
+            {
+              type: "button",
+              className: "post-side-row",
+              onClick: () => openPostDetail(pp.id),
+            },
+            [
+              el("span", { className: "post-side-title", textContent: `${pp.title}${pp.comment_count ? ` [${pp.comment_count}]` : ""}` }),
+              el("span", { className: "muted small", textContent: `${pp.author_nickname} · 👍 ${pp.like_count}` }),
+            ]
+          )
+        );
+      });
+
+      // Right Sidebar: Popular posts + Live Status
+      const sidePopCard = el("div", { className: "card" }, [
+        el("div", { className: "row-between mb-8" }, [
+          el("strong", { textContent: "🔥 실시간 인기글" }),
+          el("button", { type: "button", className: "link-btn", textContent: "전체 >", onClick: () => backBtn.click() }),
+        ]),
+      ]);
+      popPosts.forEach((pp) => {
+        sidePopCard.appendChild(
+          el(
+            "button",
+            {
+              type: "button",
+              className: "post-side-row",
+              onClick: () => openPostDetail(pp.id),
+            },
+            [
+              el("span", { className: "post-side-title", textContent: `${pp.title}${pp.comment_count ? ` [${pp.comment_count}]` : ""}` }),
+              el("span", { className: "muted small", textContent: `추천 ${pp.like_count}` }),
+            ]
+          )
+        );
+      });
+
+      const sideLiveCard = el("div", { className: "card" }, [
+        el("div", { className: "row-between mb-8" }, [
+          el("strong", { textContent: liveRes.is_live ? "🔴 방송 중" : "⚪ 방송 상태" }),
+          el("a", {
+            href: liveRes.station_url || "https://www.sooplive.com/station/leeso0403",
+            target: "_blank",
+            rel: "noopener noreferrer",
+            className: "link-btn",
+            textContent: "방송국 ↗",
+          }),
+        ]),
+        el("div", {
+          className: "muted small",
+          textContent: liveRes.is_live
+            ? `체온 방송 중! ${liveRes.stream_title || ""}`
+            : "현재 오프라인 상태입니다.",
+        }),
+      ]);
+
+      const layout = el("div", { className: "post-read-layout" }, [
+        el("div", { className: "post-read-main" }, [articleCard, commentsCard, bottomListCard]),
+        el("aside", { className: "post-read-side" }, [sidePopCard, sideLiveCard]),
+      ]);
+
+      detailView.appendChild(layout);
     } catch (err) {
       showToast(err.message);
     }
@@ -4504,7 +4665,7 @@
 
   async function syncFromLocation() {
     const path = window.location.pathname.replace(/^\/+|\/+$/g, "");
-    const validPages = ["home", "notice", "board", "signatures", "emoticons", "calendar", "points", "game", "gift", "admin"];
+    const validPages = ["home", "notice", "board", "signatures", "emoticons", "calendar", "points", "game", "gift", "playlist", "admin"];
     const targetPage = validPages.includes(path) ? path : "home";
     switchPage(targetPage, false);
 
