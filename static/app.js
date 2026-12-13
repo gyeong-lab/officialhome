@@ -2724,7 +2724,7 @@
         document.createTextNode("에 글을 써요."),
       ]),
       el("div", { className: "pw-meta-row" }, [
-        el("label", { style: "min-width:180px" }, [lockNotice ? "구분" : "말머리", tabSelect]),
+        el("label", { style: "min-width:180px" }, [lockNotice ? "구분" : "게시판", tabSelect]),
         el("label", { className: "checkbox-row", style: "padding:8px 12px; border:1px solid var(--border); border-radius:10px" }, [
           anonCheck,
           el("span", { textContent: "🕵️ 익명으로 작성" }),
