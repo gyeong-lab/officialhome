@@ -3,7 +3,7 @@ HOT_SIG_IDS = {
 }
 
 NEW_SIG_IDS = {
-    "70", "102", "112", "113", "114", "118", "122", "141", "158", "160", "162",
+    "70", "102", "112", "113", "114", "118", "122", "141", "158", "160", "161", "162",
     "164", "186", "203", "206", "208", "302", "309", "310", "467", "1005", "1019",
 }
 
@@ -20,7 +20,7 @@ RAW_CHAEON_SIGNATURES = [
     {"id": "102", "title": "L을 가져가"},
     {"id": "107", "title": "츄", "clip": "https://vod.sooplive.com/player/195569165"},
     {"id": "110", "title": "사쿠란보"},
-    {"id": "111", "title": "비유어캣"},
+    {"id": "111", "title": "비유어캣", "clip": "https://vod.sooplive.com/player/214948927"},
     {"id": "112", "title": "사쿠란보 [KR]"},
     {"id": "113", "title": "룩스캔킬"},
     {"id": "114", "title": "뽀삐뽀삐"},
@@ -115,7 +115,7 @@ RAW_CHAEON_SIGNATURES = [
     {"id": "252", "title": "라라리라라"},
     {"id": "253", "title": "레디올낫"},
     {"id": "254", "title": "스파게티"},
-    {"id": "255", "title": "사랑받을준비완료"},
+    {"id": "255", "title": "사랑받을 준비완료"},
     {"id": "256", "title": "센세"},
     {"id": "258", "title": "오빠바이러스", "clip": "https://vod.sooplive.com/player/180616471"},
     {"id": "262", "title": "우유", "clip": "https://vod.sooplive.com/player/192847897"},
@@ -128,7 +128,7 @@ RAW_CHAEON_SIGNATURES = [
     {"id": "282", "title": "모시모시"},
     {"id": "287", "title": "핑크레이디", "clip": "https://vod.sooplive.com/player/163618463"},
     {"id": "288", "title": "앙카"},
-    {"id": "292", "title": "역도", "clip": "https://vod.sooplive.com/player/192801153"},
+    {"id": "292", "title": "역도"},
     {"id": "298", "title": "배달의민족"},
     {"id": "299", "title": "돈생기면풍쏨", "clip": "https://vod.sooplive.com/player/166520059"},
     {"id": "300", "title": "한마디", "clip": "https://vod.sooplive.com/player/192611413"},
