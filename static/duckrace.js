@@ -18,6 +18,97 @@
   ];
   let durationSec = 15;
   let winMode = "first"; // "first" | "last"
+  let bgmEnabled = true;
+
+  // Lightweight Web Audio Arcade Duck-Race BGM + SFX
+  let audioCtx = null;
+  let bgmTimer = null;
+  let bgmStep = 0;
+
+  function getAudioCtx() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, dur, type = "triangle", gainVal = 0.08, delay = 0) {
+    const ctx = getAudioCtx();
+    if (!ctx || !bgmEnabled || !freq) return;
+    const t0 = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gainVal, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+
+  function playStartHorn() {
+    if (!bgmEnabled) return;
+    playTone(523.25, 0.12, "square", 0.06, 0);
+    playTone(659.25, 0.12, "square", 0.06, 0.14);
+    playTone(783.99, 0.28, "square", 0.08, 0.28);
+  }
+
+  function playWinFanfare() {
+    if (!bgmEnabled) return;
+    const notes = [
+      [523.25, 0.11, 0],
+      [659.25, 0.11, 0.11],
+      [783.99, 0.11, 0.22],
+      [1046.5, 0.38, 0.34],
+      [783.99, 0.12, 0.56],
+      [1046.5, 0.45, 0.70],
+    ];
+    notes.forEach(([f, d, dl]) => playTone(f, d, "triangle", 0.11, dl));
+  }
+
+  const BGM_LEAD = [
+    523.25, 659.25, 783.99, 659.25, 880.0, 783.99, 659.25, 587.33,
+    523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 0,
+    698.46, 880.0, 1046.5, 880.0, 783.99, 659.25, 587.33, 659.25,
+    783.99, 659.25, 587.33, 523.25, 587.33, 659.25, 523.25, 0,
+  ];
+  const BGM_BASS = [
+    130.81, 0, 196.0, 0, 146.83, 0, 196.0, 0,
+    130.81, 0, 164.81, 0, 196.0, 0, 130.81, 0,
+    174.61, 0, 220.0, 0, 196.0, 0, 164.81, 0,
+    146.83, 0, 196.0, 0, 130.81, 0, 130.81, 0,
+  ];
+
+  function startRaceBgm() {
+    stopRaceBgm();
+    if (!bgmEnabled) return;
+    bgmStep = 0;
+    playStartHorn();
+    bgmTimer = setInterval(() => {
+      if (!bgmEnabled || !raceState || !raceState.running) {
+        stopRaceBgm();
+        return;
+      }
+      const idx = bgmStep % BGM_LEAD.length;
+      if (BGM_LEAD[idx]) playTone(BGM_LEAD[idx], 0.14, "square", 0.038, 0);
+      if (BGM_BASS[idx]) playTone(BGM_BASS[idx], 0.16, "triangle", 0.075, 0);
+      bgmStep += 1;
+    }, 175);
+  }
+
+  function stopRaceBgm() {
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+  }
 
   function totalDuckCount() {
     return participants.reduce((acc, p) => acc + Math.max(1, Number(p.count) || 1), 0);
@@ -493,6 +584,7 @@
   }
 
   function stopRaceLoop() {
+    stopRaceBgm();
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = null;
@@ -535,6 +627,7 @@
 
     raceState = { ducks, totalDur, camState, running: true };
     const canvas = document.getElementById("duck-canvas");
+    startRaceBgm();
 
     const step = (now) => {
       if (!raceState || !raceState.running) return;
@@ -573,6 +666,8 @@
           }
         });
         raceState.running = false;
+        stopRaceBgm();
+        playWinFanfare();
         if (startBtn) startBtn.disabled = false;
         if (skipBtn) skipBtn.disabled = true;
         if (canvas) drawScene(canvas, ducks, elapsed, totalDur, camState);
@@ -598,6 +693,8 @@
       }
     });
     raceState.running = false;
+    stopRaceBgm();
+    playWinFanfare();
     const canvas = document.getElementById("duck-canvas");
     if (canvas) drawScene(canvas, ducks, totalDur, totalDur, camState);
     updateLiveStatus(ducks, totalDur);
@@ -629,9 +726,19 @@
     const skipBtn = document.getElementById("duck-skip-btn");
     const retryBtn = document.getElementById("duck-retry-btn");
     const openSettingsBtn = document.getElementById("duck-open-settings-btn");
+    const bgmBtn = document.getElementById("duck-bgm-btn");
     const closeSettingsBtn = document.getElementById("duck-close-settings-btn");
     const applySettingsBtn = document.getElementById("duck-apply-settings-btn");
     const settingsModal = document.getElementById("duck-settings-modal");
+
+    if (bgmBtn) {
+      bgmBtn.addEventListener("click", () => {
+        bgmEnabled = !bgmEnabled;
+        bgmBtn.textContent = bgmEnabled ? "🔊 브금 ON" : "🔇 브금 OFF";
+        if (!bgmEnabled) stopRaceBgm();
+        else if (raceState && raceState.running) startRaceBgm();
+      });
+    }
 
     if (openSettingsBtn) openSettingsBtn.addEventListener("click", () => setSettingsModalOpen(true));
     if (closeSettingsBtn) closeSettingsBtn.addEventListener("click", () => setSettingsModalOpen(false));
