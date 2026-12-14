@@ -40,7 +40,7 @@ RAW_CHAEON_SIGNATURES = [
     {"id": "132", "title": "쓸애기", "clip": "https://vod.sooplive.com/player/162593865"},
     {"id": "133", "title": "무아", "clip": "https://vod.sooplive.com/player/180075431"},
     {"id": "134", "title": "마그네틱"},
-    {"id": "135", "title": "버터플라이"},
+    {"id": "135", "title": "버터플라이", "clip": "https://vod.sooplive.com/player/215263367"},
     {"id": "136", "title": "싸이코"},
     {"id": "137", "title": "새끈빠끈", "clip": "https://vod.sooplive.com/player/180616043"},
     {"id": "138", "title": "body"},
