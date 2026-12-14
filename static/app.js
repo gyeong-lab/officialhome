@@ -3309,16 +3309,23 @@
     if (!box || !logsWrap) return;
     try {
       const st = await api("/api/integrations/soop/collector/status");
+      if (state.user && typeof st.my_points === "number" && st.my_points !== Number(state.user.points)) {
+        state.user.points = st.my_points;
+        renderAuthArea();
+        renderHomeUserBox();
+      }
       clear(box);
       box.appendChild(el("strong", { textContent: st.status_text }));
       const extraMeta =
         typeof st.verified_users === "number"
-          ? ` · SOOP 연동 완료 ${st.verified_users}명 (인증 대기 ${st.pending_users || 0}명)`
+          ? ` (내 채팅 적립 ${Number(st.my_chat_points || 0).toLocaleString()}P) · SOOP 연동 완료 ${st.verified_users}명 (인증 대기 ${st.pending_users || 0}명)`
           : "";
+      const prefixLabel = typeof st.verified_users === "number" ? "전체 감지 채팅" : "감지된 채팅";
+      const awardLabel = typeof st.verified_users === "number" ? "전체 자동 지급" : "자동 지급";
       box.appendChild(
         el("div", {
           className: "muted small",
-          textContent: `감지된 채팅 ${st.messages_seen.toLocaleString()}건 · 자동 지급 ${st.points_awarded.toLocaleString()}P${extraMeta}`,
+          textContent: `${prefixLabel} ${st.messages_seen.toLocaleString()}건 · ${awardLabel} ${st.points_awarded.toLocaleString()}P${extraMeta}`,
         })
       );
       clear(logsWrap);

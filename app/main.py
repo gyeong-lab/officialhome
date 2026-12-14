@@ -911,11 +911,19 @@ def soop_collector_status(session: dict | None = Depends(get_current_session)):
                 ).fetchone()
                 st["verified_users"] = int(v_row["cnt"] or 0)
                 st["pending_users"] = int(p_row["cnt"] or 0)
+                my_chat_row = conn.execute(
+                    "SELECT COALESCE(SUM(delta), 0) AS total FROM point_ledger WHERE user_id = ? AND source = 'soop_chat'",
+                    (session["id"],),
+                ).fetchone()
+                st["my_chat_points"] = int(my_chat_row["total"] or 0)
             else:
                 row = conn.execute(
                     "SELECT COUNT(*) AS cnt, COALESCE(SUM(delta), 0) AS total FROM point_ledger WHERE user_id = ? AND source = 'soop_chat'",
                     (session["id"],),
                 ).fetchone()
+                st["my_chat_points"] = int(row["total"] or 0)
+            u_pt_row = conn.execute("SELECT points FROM users WHERE id = ?", (session["id"],)).fetchone()
+            st["my_points"] = int(u_pt_row["points"] or 0) if u_pt_row else None
             st["messages_seen"] = int(row["cnt"] or 0)
             st["points_awarded"] = int(row["total"] or 0)
         finally:
@@ -923,6 +931,8 @@ def soop_collector_status(session: dict | None = Depends(get_current_session)):
     else:
         st["messages_seen"] = 0
         st["points_awarded"] = 0
+        st["my_chat_points"] = 0
+        st["my_points"] = None
     return st
 
 
