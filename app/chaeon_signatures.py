@@ -233,7 +233,7 @@ RAW_CHAEON_SIGNATURES = [
     {"id": "1034", "title": "참숫"},
     {"id": "1035", "title": "안녕아세오"},
     {"id": "1036", "title": "36.5도"},
-    {"id": "1037", "title": "헤이즐"},
+    {"id": "1037", "title": "헤이즐", "clip": "https://vod.sooplive.com/player/215263543"},
     {"id": "1040", "title": "만개화"},
     {"id": "1041", "title": "라네트", "clip": "https://vod.sooplive.com/player/195569789"},
     {"id": "1043", "title": "GAS"},
