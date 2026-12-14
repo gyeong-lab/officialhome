@@ -93,7 +93,7 @@ RAW_CHAEON_SIGNATURES = [
     {"id": "203", "title": "이혼비혼"},
     {"id": "204", "title": "섹시푸드"},
     {"id": "205", "title": "듣고있니", "clip": "https://vod.sooplive.com/player/189961091"},
-    {"id": "206", "title": "체포하겠어"},
+    {"id": "206", "title": "체포하겠어", "clip": "https://vod.sooplive.com/player/215263331"},
     {"id": "207", "title": "햄토리", "clip": "https://vod.sooplive.com/player/192803461"},
     {"id": "208", "title": "퇴사할게요"},
     {"id": "209", "title": "몸"},
