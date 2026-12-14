@@ -52,7 +52,7 @@ RAW_CHAEON_SIGNATURES = [
     {"id": "144", "title": "잇츠미"},
     {"id": "145", "title": "빛을따라서", "clip": "https://vod.sooplive.com/player/192610053"},
     {"id": "146", "title": "힙합보단사랑", "clip": "https://vod.sooplive.com/player/189961289"},
-    {"id": "147", "title": "하이어"},
+    {"id": "147", "title": "하이어", "clip": "https://vod.sooplive.com/player/215263291"},
     {"id": "148", "title": "BLOOD LINE"},
     {"id": "149", "title": "OVERDRIVE", "clip": "https://vod.sooplive.com/player/192610163"},
     {"id": "151", "title": "바빠", "clip": "https://vod.sooplive.com/player/192610105"},
