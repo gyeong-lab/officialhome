@@ -95,7 +95,7 @@ RAW_CHAEON_SIGNATURES = [
     {"id": "205", "title": "듣고있니", "clip": "https://vod.sooplive.com/player/189961091"},
     {"id": "206", "title": "체포하겠어", "clip": "https://vod.sooplive.com/player/215263331"},
     {"id": "207", "title": "햄토리", "clip": "https://vod.sooplive.com/player/192803461"},
-    {"id": "208", "title": "퇴사할게요"},
+    {"id": "208", "title": "퇴사할게요", "clip": "https://vod.sooplive.com/player/215263443"},
     {"id": "209", "title": "몸"},
     {"id": "210", "title": "붐샤카라카"},
     {"id": "214", "title": "cupid remix"},
