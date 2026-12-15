@@ -781,6 +781,21 @@ MK저격러
         self.assertTrue(d_td3["recorded"])
         self.assertEqual(d_td3["result_text"], "런지 3회")
 
+        # Verify "X 10" multiplier across different wheels merges and sums cleanly
+        self.assertEqual(
+            mgr.request("POST", "/api/admin/roulette/logs", {"donor_nick": "팬X", "balloon_count": 100, "result_text": "스쿼트 3회"})[0],
+            200,
+        )
+        self.assertEqual(
+            mgr.request("POST", "/api/admin/roulette/logs", {"donor_nick": "팬Y", "balloon_count": 33, "result_text": "스쿼트 X 10"})[0],
+            200,
+        )
+        s_mul, d_mul = mgr.request("GET", "/api/admin/roulette?only_targets=true")
+        self.assertEqual(s_mul, 200)
+        squat = next(t for t in d_mul["pending_totals"] if t["task_name"] == "스쿼트")
+        self.assertEqual(squat["remaining_amount"], 13)
+        self.assertEqual(squat["unit"], "회")
+
         # Verify wheel add & delete
         s_wa, d_wa = mgr.request(
             "PUT",

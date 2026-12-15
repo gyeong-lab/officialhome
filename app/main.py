@@ -5634,14 +5634,28 @@ def _get_roulette_wheels(conn: Any) -> dict[str, dict]:
 
 def _extract_task_unit(result_text: str) -> tuple[str, int, str]:
     s = (result_text or "").strip()
+    if not s:
+        return "", 1, ""
+    mult = 1
+    trailing_unit = ""
+    # Support multiplier suffix such as "스쿼트 X 10", "스쿼트 x10", "스쿼트 3회 × 10", "쪽 X 10회"
+    m_mul = re.match(r"^(.+?)\s*[xX×\*]\s*(\d[\d,]*)\s*(회|개|초|분|번|판|곡)?$", s)
+    if m_mul:
+        base = m_mul.group(1).strip()
+        m_val = int(m_mul.group(2).replace(",", ""))
+        if base and m_val >= 1:
+            s = base
+            mult = m_val
+            trailing_unit = m_mul.group(3) or ""
+
     m = re.match(r"^(.+?)\s+(\d[\d,]*)\s*(회|개|초|분|번|판|곡)$", s)
     if m:
         name = m.group(1).strip()
         qty = int(m.group(2).replace(",", ""))
         unit = m.group(3)
         if name and qty >= 1:
-            return name, qty, unit
-    return s, 1, "번"
+            return name, qty * mult, unit
+    return s, mult, trailing_unit
 
 
 _TS_COL_RE = re.compile(r"^\d{2,4}[-./]\d{1,2}(?:[-./]\d{1,2})?\s+\d{1,2}:\d{2}(?::\d{2})?$")
@@ -5906,10 +5920,10 @@ def admin_get_roulette(
             if res_txt in ("룰렛 결과 대기중", "일반 후원"):
                 continue
             t_name, t_qty, t_unit = _extract_task_unit(res_txt)
-            t_key = f"{t_name}::{t_unit}"
-            entry = task_totals_map.setdefault(
-                t_key,
-                {
+            t_key = t_name
+            entry = task_totals_map.get(t_key)
+            if entry is None:
+                entry = {
                     "result_text": res_txt,
                     "task_name": t_name,
                     "unit": t_unit,
@@ -5919,8 +5933,10 @@ def admin_get_roulette(
                     "done_spins": 0,
                     "total_spins": 0,
                     "donors": {},
-                },
-            )
+                }
+                task_totals_map[t_key] = entry
+            elif not entry["unit"] and t_unit:
+                entry["unit"] = t_unit
             entry["total_spins"] += 1
             if bool(r["is_done"]):
                 entry["done_amount"] += t_qty
@@ -5935,6 +5951,8 @@ def admin_get_roulette(
             task_totals_map.values(),
             key=lambda x: (x["remaining_spins"] == 0, -x["remaining_amount"], x["task_name"]),
         ):
+            if not entry["unit"] and entry["remaining_amount"] > 1:
+                entry["unit"] = "번"
             entry["donors_list"] = [
                 {"donor_nick": dn, "spins": sp}
                 for dn, sp in sorted(entry["donors"].items(), key=lambda kv: (-kv[1], kv[0]))
@@ -6097,17 +6115,26 @@ def admin_complete_roulette_result(body: RouletteCompleteResultBody, admin: dict
     res_txt = clean_text(body.result_text, 80)
     if not res_txt:
         raise HTTPException(status_code=400, detail="항목명을 입력해 주세요.")
+    target_name, _, _ = _extract_task_unit(res_txt)
     new_val = 1 if body.is_done else 0
     with transaction() as conn:
         if body.session_name.strip():
-            conn.execute(
-                "UPDATE broadcast_roulette_logs SET is_done = ? WHERE result_text = ? AND session_name = ?",
-                (new_val, res_txt, body.session_name.strip()),
-            )
+            rows = conn.execute(
+                "SELECT id, result_text FROM broadcast_roulette_logs WHERE session_name = ?",
+                (body.session_name.strip(),),
+            ).fetchall()
         else:
+            rows = conn.execute("SELECT id, result_text FROM broadcast_roulette_logs").fetchall()
+        match_ids = [
+            r["id"]
+            for r in rows
+            if r["result_text"] == res_txt or _extract_task_unit(r["result_text"])[0] == target_name
+        ]
+        if match_ids:
+            placeholders = ",".join("?" for _ in match_ids)
             conn.execute(
-                "UPDATE broadcast_roulette_logs SET is_done = ? WHERE result_text = ?",
-                (new_val, res_txt),
+                f"UPDATE broadcast_roulette_logs SET is_done = ? WHERE id IN ({placeholders})",
+                [new_val, *match_ids],
             )
     return {"ok": True, "is_done": body.is_done}
 

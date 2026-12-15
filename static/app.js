@@ -4057,11 +4057,11 @@
           totals.forEach((t) => {
             const isAllDone = t.remaining_spins === 0;
             const donorTxt = (t.donors_list || []).map((d) => `${d.donor_nick}${d.spins > 1 ? `×${d.spins}` : ""}`).join(", ");
-            const hasExplicitUnit = t.result_text !== t.task_name;
+            const hasAmount = Boolean(t.unit) || Number(t.remaining_amount) > 1;
             const titleTxt = isAllDone
               ? `${t.task_name} (완료!)`
-              : hasExplicitUnit
-                ? `${t.task_name} 총 ${Number(t.remaining_amount).toLocaleString()}${t.unit}`
+              : hasAmount
+                ? `${t.task_name} 총 ${Number(t.remaining_amount).toLocaleString()}${t.unit || "번"}`
                 : t.remaining_spins > 1
                   ? `${t.task_name} × ${t.remaining_spins}건`
                   : `${t.task_name}`;
