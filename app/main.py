@@ -897,37 +897,19 @@ def soop_collector_status(session: dict | None = Depends(get_current_session)):
     is_mgr = bool(session and session.get("role") in ("admin", "staff"))
     is_silent_hidden = bool(session and session.get("soop_silent_link") and not is_mgr)
     my_soop = (session.get("soop_id") or "") if (session and session.get("soop_verified") and not is_silent_hidden) else None
-    st = get_collector_status(my_soop, include_all=is_mgr)
+    st = get_collector_status(my_soop, include_all=False)
     if session:
         conn = get_connection()
         try:
-            if is_mgr:
-                row = conn.execute(
-                    "SELECT COUNT(*) AS cnt, COALESCE(SUM(delta), 0) AS total FROM point_ledger WHERE source = 'soop_chat'"
-                ).fetchone()
-                v_row = conn.execute(
-                    "SELECT COUNT(*) AS cnt FROM users WHERE soop_verified = 1"
-                ).fetchone()
-                p_row = conn.execute(
-                    "SELECT COUNT(*) AS cnt FROM users WHERE soop_verified = 0 AND soop_pending_id IS NOT NULL AND soop_pending_id != ''"
-                ).fetchone()
-                st["verified_users"] = int(v_row["cnt"] or 0)
-                st["pending_users"] = int(p_row["cnt"] or 0)
-                my_chat_row = conn.execute(
-                    "SELECT COALESCE(SUM(delta), 0) AS total FROM point_ledger WHERE user_id = ? AND source = 'soop_chat'",
-                    (session["id"],),
-                ).fetchone()
-                st["my_chat_points"] = int(my_chat_row["total"] or 0)
-            else:
-                row = conn.execute(
-                    "SELECT COUNT(*) AS cnt, COALESCE(SUM(delta), 0) AS total FROM point_ledger WHERE user_id = ? AND source = 'soop_chat'",
-                    (session["id"],),
-                ).fetchone()
-                st["my_chat_points"] = int(row["total"] or 0)
+            row = conn.execute(
+                "SELECT COUNT(*) AS cnt, COALESCE(SUM(delta), 0) AS total FROM point_ledger WHERE user_id = ? AND source = 'soop_chat'",
+                (session["id"],),
+            ).fetchone()
             u_pt_row = conn.execute("SELECT points FROM users WHERE id = ?", (session["id"],)).fetchone()
             st["my_points"] = int(u_pt_row["points"] or 0) if u_pt_row else None
             st["messages_seen"] = int(row["cnt"] or 0)
             st["points_awarded"] = int(row["total"] or 0)
+            st["my_chat_points"] = int(row["total"] or 0)
         finally:
             conn.close()
     else:

@@ -3316,16 +3316,10 @@
       }
       clear(box);
       box.appendChild(el("strong", { textContent: st.status_text }));
-      const extraMeta =
-        typeof st.verified_users === "number"
-          ? ` (내 채팅 적립 ${Number(st.my_chat_points || 0).toLocaleString()}P) · SOOP 연동 완료 ${st.verified_users}명 (인증 대기 ${st.pending_users || 0}명)`
-          : "";
-      const prefixLabel = typeof st.verified_users === "number" ? "전체 감지 채팅" : "감지된 채팅";
-      const awardLabel = typeof st.verified_users === "number" ? "전체 자동 지급" : "자동 지급";
       box.appendChild(
         el("div", {
           className: "muted small",
-          textContent: `${prefixLabel} ${st.messages_seen.toLocaleString()}건 · ${awardLabel} ${st.points_awarded.toLocaleString()}P${extraMeta}`,
+          textContent: `내 감지 채팅 ${st.messages_seen.toLocaleString()}건 · 내 자동 적립 ${st.points_awarded.toLocaleString()}P`,
         })
       );
       clear(logsWrap);
