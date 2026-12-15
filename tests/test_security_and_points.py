@@ -796,6 +796,21 @@ MK저격러
         self.assertEqual(squat["remaining_amount"], 13)
         self.assertEqual(squat["unit"], "회")
 
+        # Verify spacing variants ("팔벌려뛰기 3회" + 10x "팔 벌려뛰기 3회" -> 33회)
+        self.assertEqual(
+            mgr.request("POST", "/api/admin/roulette/logs", {"donor_nick": "팬1", "balloon_count": 100, "result_text": "팔벌려뛰기 3회"})[0],
+            200,
+        )
+        self.assertEqual(
+            mgr.request("POST", "/api/admin/roulette/logs", {"donor_nick": "팬2", "balloon_count": 100, "result_text": "팔 벌려뛰기 3회 X 10"})[0],
+            200,
+        )
+        s_jj, d_jj = mgr.request("GET", "/api/admin/roulette?only_targets=true")
+        self.assertEqual(s_jj, 200)
+        jj = next(t for t in d_jj["pending_totals"] if "팔" in t["task_name"])
+        self.assertEqual(jj["remaining_amount"], 33)
+        self.assertEqual(jj["unit"], "회")
+
         # Verify wheel add & delete
         s_wa, d_wa = mgr.request(
             "PUT",

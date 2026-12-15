@@ -5632,13 +5632,17 @@ def _get_roulette_wheels(conn: Any) -> dict[str, dict]:
     return dict(DEFAULT_ROULETTE_WHEELS)
 
 
+def _normalize_task_key(name: str) -> str:
+    return re.sub(r"\s+", "", (name or "").strip()).lower()
+
+
 def _extract_task_unit(result_text: str) -> tuple[str, int, str]:
     s = (result_text or "").strip()
     if not s:
         return "", 1, ""
     mult = 1
     trailing_unit = ""
-    # Support multiplier suffix such as "스쿼트 X 10", "스쿼트 x10", "스쿼트 3회 × 10", "쪽 X 10회"
+    # Support multiplier suffix such as "스쿼트 X 10", "스쿼트 x10", "팔 벌려뛰기 3회 × 10", "쪽 X 10회"
     m_mul = re.match(r"^(.+?)\s*[xX×\*]\s*(\d[\d,]*)\s*(회|개|초|분|번|판|곡)?$", s)
     if m_mul:
         base = m_mul.group(1).strip()
@@ -5647,6 +5651,15 @@ def _extract_task_unit(result_text: str) -> tuple[str, int, str]:
             s = base
             mult = m_val
             trailing_unit = m_mul.group(3) or ""
+    else:
+        # Support prefix multiplier like "10x 팔벌려뛰기 3회" or "10× 쪽"
+        m_pre = re.match(r"^(\d[\d,]*)\s*[xX×\*]\s*(.+)$", s)
+        if m_pre:
+            m_val = int(m_pre.group(1).replace(",", ""))
+            base = m_pre.group(2).strip()
+            if base and m_val >= 1:
+                s = base
+                mult = m_val
 
     m = re.match(r"^(.+?)\s+(\d[\d,]*)\s*(회|개|초|분|번|판|곡)$", s)
     if m:
@@ -5920,7 +5933,7 @@ def admin_get_roulette(
             if res_txt in ("룰렛 결과 대기중", "일반 후원"):
                 continue
             t_name, t_qty, t_unit = _extract_task_unit(res_txt)
-            t_key = t_name
+            t_key = _normalize_task_key(t_name)
             entry = task_totals_map.get(t_key)
             if entry is None:
                 entry = {
@@ -6087,17 +6100,68 @@ def admin_test_roulette_donation(body: RouletteTestDonationBody, admin: dict = D
             }
         wheels = _get_roulette_wheels(conn)
         w_obj = wheels.get(str(cnt))
-        result_text = "룰렛 결과 대기중"
-        memo = "후원 테스트"
         if custom_res:
-            result_text = custom_res
-            memo = "후원 테스트 (직접 지정)"
-        elif body.auto_spin and w_obj and w_obj.get("items"):
+            conn.execute(
+                """
+                INSERT INTO broadcast_roulette_logs
+                (session_name, donor_nick, balloon_count, result_text, memo, is_done, created_by, created_at)
+                VALUES (?, ?, ?, ?, ?, 0, ?, ?)
+                """,
+                (active_session, nick, cnt, custom_res, "후원 테스트 (직접 지정)", admin["id"], utc_now_iso()),
+            )
+            return {"ok": True, "recorded": True, "donor_nick": nick, "balloon_count": cnt, "result_text": custom_res}
+
+        if body.auto_spin and w_obj and w_obj.get("items"):
             items = w_obj["items"]
             weights = [max(0.0, float(it.get("prob") or 0)) for it in items]
             picked = random.choices(items, weights=weights if sum(weights) > 0 else None, k=1)[0]
             result_text = str(picked.get("label") or "당첨")
             memo = f"{w_obj.get('name', '룰렛')} 테스트"
+            conn.execute(
+                """
+                INSERT INTO broadcast_roulette_logs
+                (session_name, donor_nick, balloon_count, result_text, memo, is_done, created_by, created_at)
+                VALUES (?, ?, ?, ?, ?, 0, ?, ?)
+                """,
+                (active_session, nick, cnt, result_text, memo, admin["id"], utc_now_iso()),
+            )
+            return {"ok": True, "recorded": True, "donor_nick": nick, "balloon_count": cnt, "result_text": result_text}
+
+        # If no exact wheel exists, check if cnt is a multiple of a configured wheel (e.g. 1000개 = 100개 × 10회)
+        if body.auto_spin and wheels:
+            div_keys = sorted(
+                [int(k) for k in wheels.keys() if k.isdigit() and int(k) >= 1 and cnt > int(k) and cnt % int(k) == 0 and (cnt // int(k)) <= 100],
+                reverse=True,
+            )
+            for wk in div_keys:
+                sub_w = wheels.get(str(wk))
+                if not sub_w or not sub_w.get("items"):
+                    continue
+                repeat = cnt // wk
+                items = sub_w["items"]
+                weights = [max(0.0, float(it.get("prob") or 0)) for it in items]
+                picked_list = random.choices(items, weights=weights if sum(weights) > 0 else None, k=repeat)
+                now_iso = utc_now_iso()
+                summary_counts: dict[str, int] = {}
+                for picked in picked_list:
+                    r_lbl = str(picked.get("label") or "당첨")
+                    summary_counts[r_lbl] = summary_counts.get(r_lbl, 0) + 1
+                    conn.execute(
+                        """
+                        INSERT INTO broadcast_roulette_logs
+                        (session_name, donor_nick, balloon_count, result_text, memo, is_done, created_by, created_at)
+                        VALUES (?, ?, ?, ?, ?, 0, ?, ?)
+                        """,
+                        (active_session, nick, cnt, r_lbl, f"{sub_w.get('name', '룰렛')} ({wk}개×{repeat}회)", admin["id"], now_iso),
+                    )
+                summary_txt = ", ".join(f"{k}×{v}" if v > 1 else k for k, v in summary_counts.items())
+                return {
+                    "ok": True,
+                    "recorded": True,
+                    "donor_nick": nick,
+                    "balloon_count": cnt,
+                    "result_text": f"{summary_txt} (총 {repeat}회)",
+                }
 
         conn.execute(
             """
@@ -6105,9 +6169,9 @@ def admin_test_roulette_donation(body: RouletteTestDonationBody, admin: dict = D
             (session_name, donor_nick, balloon_count, result_text, memo, is_done, created_by, created_at)
             VALUES (?, ?, ?, ?, ?, 0, ?, ?)
             """,
-            (active_session, nick, cnt, result_text, memo, admin["id"], utc_now_iso()),
+            (active_session, nick, cnt, "룰렛 결과 대기중", "후원 테스트", admin["id"], utc_now_iso()),
         )
-    return {"ok": True, "recorded": True, "donor_nick": nick, "balloon_count": cnt, "result_text": result_text}
+    return {"ok": True, "recorded": True, "donor_nick": nick, "balloon_count": cnt, "result_text": "룰렛 결과 대기중"}
 
 
 @app.post("/api/admin/roulette/logs/complete-result")
@@ -6116,6 +6180,7 @@ def admin_complete_roulette_result(body: RouletteCompleteResultBody, admin: dict
     if not res_txt:
         raise HTTPException(status_code=400, detail="항목명을 입력해 주세요.")
     target_name, _, _ = _extract_task_unit(res_txt)
+    target_key = _normalize_task_key(target_name)
     new_val = 1 if body.is_done else 0
     with transaction() as conn:
         if body.session_name.strip():
@@ -6128,7 +6193,7 @@ def admin_complete_roulette_result(body: RouletteCompleteResultBody, admin: dict
         match_ids = [
             r["id"]
             for r in rows
-            if r["result_text"] == res_txt or _extract_task_unit(r["result_text"])[0] == target_name
+            if r["result_text"] == res_txt or _normalize_task_key(_extract_task_unit(r["result_text"])[0]) == target_key
         ]
         if match_ids:
             placeholders = ",".join("?" for _ in match_ids)
