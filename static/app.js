@@ -3967,10 +3967,19 @@
 
   let admBroadcastBound = false;
   let admLastRouletteData = null;
+  let admBroadcastTimer = null;
 
   async function loadAdminBroadcastTab() {
     if (!isStaffOrAdmin()) return;
     bindAdminBroadcastEvents();
+    if (!admBroadcastTimer) {
+      admBroadcastTimer = setInterval(() => {
+        const panel = document.getElementById("admin-tab-broadcast");
+        if (state.page === "admin" && panel && !panel.classList.contains("hidden")) {
+          loadAdminBroadcastTab();
+        }
+      }, 10000);
+    }
 
     const sessSel = document.getElementById("adm-rl-session-filter");
     const onlyTargetsEl = document.getElementById("adm-rl-only-targets");
@@ -3983,6 +3992,13 @@
     try {
       const data = await api(`/api/admin/roulette?${qs.toString()}`);
       admLastRouletteData = data;
+
+      const colBadge = document.getElementById("adm-roulette-collector-badge");
+      if (colBadge) {
+        colBadge.textContent = data.collector_connected
+          ? `🟢 생방송 자동 수집 중 · ${data.collector_status || ""}`
+          : `⚪ ${data.collector_status || "방송 시작 시 자동 수집됩니다"}`;
+      }
 
       const targetsIn = document.getElementById("adm-roulette-targets");
       const sessionIn = document.getElementById("adm-roulette-session");

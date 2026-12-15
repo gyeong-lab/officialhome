@@ -90,6 +90,7 @@ async def on_startup() -> None:
         start_collector(
             lambda sid, msg: _process_soop_chat_event(sid, msg),
             on_live_started=_on_soop_live_started,
+            on_balloon_donation=_process_soop_balloon_event,
         )
         threading.Thread(target=_warm_soop_caches, daemon=True).start()
 
@@ -800,6 +801,9 @@ def _process_soop_chat_event(soop_id_raw: str, message_raw: str, event_id: str |
     today = today_kst_str()
 
     with transaction() as conn:
+        if ("룰렛" in msg or "당첨" in msg) and re.search(r"\d+", msg):
+            _try_match_roulette_bot_chat(conn, msg)
+
         verify_match = re.match(r"^!인증\s+(PINK-\d{4})$", msg.strip(), re.IGNORECASE)
         if verify_match:
             code = verify_match.group(1).upper()
@@ -5471,6 +5475,69 @@ def admin_send_bulk_gift(body: AdminBulkGiftBody, staff: dict = Depends(require_
 DEFAULT_ROULETTE_TARGETS = [33, 55, 100, 300, 500, 1000]
 
 
+def _process_soop_balloon_event(donor_id: str, donor_nick: str, balloon_count: int) -> None:
+    now = utc_now_iso()
+    nick = clean_text(donor_nick or donor_id, 40) or donor_id
+    with transaction() as conn:
+        targets, active_session = _get_roulette_settings(conn)
+        if int(balloon_count) not in set(targets):
+            return
+        conn.execute(
+            """
+            INSERT INTO broadcast_roulette_logs
+            (session_name, donor_nick, balloon_count, result_text, memo, is_done, created_by, created_at)
+            VALUES (?, ?, ?, ?, ?, 0, NULL, ?)
+            """,
+            (active_session, nick, int(balloon_count), "룰렛 결과 대기중", f"자동수집 ({donor_id})", now),
+        )
+
+
+def _try_match_roulette_bot_chat(conn: Any, msg: str) -> None:
+    targets, active_session = _get_roulette_settings(conn)
+    target_set = set(targets)
+    if not target_set:
+        return
+    m = (
+        re.search(r"([^\s\[\]()]+?)님[이가]?\s*(\d[\d,]*)\s*개.*?(?:당첨|결과)\s*[:\-→>\[]?\s*([^\[\]\n]+)", msg)
+        or re.search(r"\[룰렛\]\s*([^\s(]+)\s*\(?(\d[\d,]*)\s*개?\)?\s*[:\-→>]+\s*(.+)", msg)
+    )
+    if not m:
+        return
+    nick_hint = clean_text(m.group(1), 40)
+    cnt = int(m.group(2).replace(",", ""))
+    res_txt = clean_text(m.group(3).strip("[] "), 80)
+    if cnt not in target_set or not res_txt:
+        return
+    pending = conn.execute(
+        """
+        SELECT id FROM broadcast_roulette_logs
+        WHERE balloon_count = ? AND result_text = '룰렛 결과 대기중' AND donor_nick = ?
+        ORDER BY id DESC LIMIT 1
+        """,
+        (cnt, nick_hint),
+    ).fetchone()
+    if not pending:
+        pending = conn.execute(
+            """
+            SELECT id FROM broadcast_roulette_logs
+            WHERE balloon_count = ? AND result_text = '룰렛 결과 대기중'
+            ORDER BY id DESC LIMIT 1
+            """,
+            (cnt,),
+        ).fetchone()
+    if pending:
+        conn.execute("UPDATE broadcast_roulette_logs SET result_text = ? WHERE id = ?", (res_txt, pending["id"]))
+    elif nick_hint:
+        conn.execute(
+            """
+            INSERT INTO broadcast_roulette_logs
+            (session_name, donor_nick, balloon_count, result_text, memo, is_done, created_by, created_at)
+            VALUES (?, ?, ?, ?, '채팅봇 자동수집', 0, NULL, ?)
+            """,
+            (active_session, nick_hint, cnt, res_txt, utc_now_iso()),
+        )
+
+
 def _get_roulette_settings(conn: Any) -> tuple[list[int], str]:
     t_row = conn.execute("SELECT value FROM site_settings WHERE key = 'roulette_target_counts'").fetchone()
     s_row = conn.execute("SELECT value FROM site_settings WHERE key = 'roulette_active_session'").fetchone()
@@ -5628,6 +5695,7 @@ def admin_get_roulette(
         if active_session not in sessions:
             sessions.insert(0, active_session)
 
+        st_col = get_collector_status(None, include_all=False)
         return {
             "target_counts": targets,
             "active_session": active_session,
@@ -5636,6 +5704,8 @@ def admin_get_roulette(
             "by_count": by_count,
             "by_donor": by_donor,
             "by_result": by_result,
+            "collector_connected": bool(st_col.get("connected")),
+            "collector_status": st_col.get("status_text") or "",
         }
     finally:
         conn.close()

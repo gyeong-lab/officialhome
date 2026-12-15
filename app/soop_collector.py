@@ -103,9 +103,37 @@ def _parse_chat_frame(raw: bytes | str) -> tuple[str, str] | None:
     return sender_id, message
 
 
+def _parse_balloon_frame(raw: bytes | str) -> tuple[str, str, int] | None:
+    text = raw.decode("utf-8", errors="ignore") if isinstance(raw, bytes) else raw
+    if not text.startswith(SOOP_ESC):
+        return None
+    cmd = text[2:6]
+    if cmd != "0018":  # Star Balloon donation opcode
+        return None
+    payload = text[14:]
+    parts = payload.split(SOOP_F)
+    if len(parts) < 4:
+        return None
+    sender_raw = parts[1].strip()
+    sender_id = re.sub(r"\(\d+\)$", "", sender_raw).lower()
+    sender_nick = parts[2].strip() or sender_id
+    count = 0
+    for candidate in parts[3:6]:
+        c_str = candidate.strip().replace(",", "")
+        if c_str.isdigit():
+            val = int(c_str)
+            if val >= 1:
+                count = val
+                break
+    if not sender_id or count < 1:
+        return None
+    return sender_id, sender_nick, count
+
+
 async def _run_collector_loop(
     on_chat_message: Callable[[str, str], dict],
     on_live_started: Callable[[str, str], None] | None = None,
+    on_balloon_donation: Callable[[str, str, int], None] | None = None,
 ) -> None:
     while True:
         channel_id = collector_state["channel_id"]
@@ -186,6 +214,16 @@ async def _run_collector_loop(
                     except asyncio.TimeoutError:
                         continue
 
+                    balloon = _parse_balloon_frame(frame)
+                    if balloon:
+                        b_id, b_nick, b_cnt = balloon
+                        if on_balloon_donation:
+                            try:
+                                await asyncio.to_thread(on_balloon_donation, b_id, b_nick, b_cnt)
+                            except Exception:
+                                pass
+                        continue
+
                     parsed = _parse_chat_frame(frame)
                     if not parsed:
                         continue
@@ -218,10 +256,13 @@ async def _run_collector_loop(
 def start_collector(
     on_chat_message: Callable[[str, str], dict],
     on_live_started: Callable[[str, str], None] | None = None,
+    on_balloon_donation: Callable[[str, str, int], None] | None = None,
 ) -> None:
     global _collector_task
     if _collector_task is None or _collector_task.done():
-        _collector_task = asyncio.create_task(_run_collector_loop(on_chat_message, on_live_started))
+        _collector_task = asyncio.create_task(
+            _run_collector_loop(on_chat_message, on_live_started, on_balloon_donation)
+        )
 
 
 def get_collector_status(soop_id: str | None = None, include_all: bool = False) -> dict:
