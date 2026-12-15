@@ -130,6 +130,7 @@
     renderAuthArea();
     renderHomeUserBox();
     renderSoopLinkSection();
+    loadEmoticons();
   }
 
   const PROFILE_MARKS = {
@@ -2120,10 +2121,15 @@
         EMOTICON_MAP[String(em.id)] = em;
       });
       (data.packs || []).forEach((p) => {
-        EMOTICON_PACKS_META[p.pack_name] = p;
-        if (p.owned) OWNED_EMOTICON_PACKS.add(p.pack_name);
+        const pn = (p.pack_name || "").trim();
+        if (!pn) return;
+        EMOTICON_PACKS_META[pn] = p;
+        if (p.owned) OWNED_EMOTICON_PACKS.add(pn);
       });
-      (data.owned_packs || []).forEach((pn) => OWNED_EMOTICON_PACKS.add(pn));
+      (data.owned_packs || []).forEach((pn) => {
+        const trimmed = (pn || "").trim();
+        if (trimmed) OWNED_EMOTICON_PACKS.add(trimmed);
+      });
       return list;
     } catch {
       return [];
@@ -2293,6 +2299,7 @@
   function buildEmoticonPicker(targetInput, maxCount = 10) {
     const pickerBox = el("div", { className: "emoji-picker-box hidden" });
     const emojiEntries = Object.values(EMOTICON_MAP);
+    let refreshPickerGrid = null;
     if (!emojiEntries.length) {
       pickerBox.appendChild(el("p", { className: "muted small", textContent: "현재 등록된 이모티콘이 없습니다. (관리자가 이모티콘 탭에서 등록 가능)" }));
     } else {
@@ -2412,13 +2419,21 @@
       pickerBox.appendChild(tabsRow);
       pickerBox.appendChild(emojiGrid);
       renderPackGrid(activePack);
+      refreshPickerGrid = () => renderPackGrid(activePack);
     }
 
     const toggleBtn = el("button", {
       type: "button",
       className: "btn btn-outline btn-sm",
       textContent: "😊 이모티콘",
-      onClick: () => pickerBox.classList.toggle("hidden"),
+      onClick: async () => {
+        const willOpen = pickerBox.classList.contains("hidden");
+        pickerBox.classList.toggle("hidden");
+        if (willOpen) {
+          await loadEmoticons();
+          if (refreshPickerGrid) refreshPickerGrid();
+        }
+      },
     });
     return { toggleBtn, pickerBox };
   }

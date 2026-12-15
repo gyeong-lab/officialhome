@@ -3433,7 +3433,7 @@ def list_emoticons(session: dict | None = Depends(get_current_session)):
                 "SELECT pack_name FROM user_emoticon_packs WHERE user_id = ?",
                 (session["id"],),
             ).fetchall()
-            owned_packs = [r["pack_name"] for r in owned_rows]
+            owned_packs = [(r["pack_name"] or "").strip() for r in owned_rows if (r["pack_name"] or "").strip()]
         owned_set = set(owned_packs)
         packs_map: dict[str, dict] = {}
         for r in rows:
