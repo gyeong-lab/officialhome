@@ -5084,10 +5084,14 @@ def unified_search(q: str = Query(default="", max_length=60)):
         ).fetchall()
         members = conn.execute(
             """
-            SELECT id, nickname, role, profile_level, soop_id
+            SELECT id, nickname, role, profile_level,
+                   CASE WHEN COALESCE(soop_silent_link, 0) = 1 THEN NULL ELSE soop_id END AS soop_id
             FROM users
             WHERE is_blacklisted = 0
-              AND (LOWER(nickname) LIKE ? OR LOWER(COALESCE(soop_id, '')) LIKE ?)
+              AND (
+                LOWER(nickname) LIKE ?
+                OR (COALESCE(soop_silent_link, 0) = 0 AND LOWER(COALESCE(soop_id, '')) LIKE ?)
+              )
             ORDER BY id ASC
             LIMIT 6
             """,
