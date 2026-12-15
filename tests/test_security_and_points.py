@@ -663,6 +663,25 @@ class SecurityAndPointsTests(unittest.TestCase):
         self.assertEqual(s_patch, 200)
         self.assertTrue(d_patch["is_done"])
 
+        # Verify pending_totals math (e.g. 2x "런지 3회" -> remaining 6회, then complete-result -> 0)
+        for _ in range(2):
+            self.assertEqual(
+                mgr.request("POST", "/api/admin/roulette/logs", {"donor_nick": "팬A", "balloon_count": 100, "result_text": "런지 3회"})[0],
+                200,
+            )
+        s_g2, d_g2 = mgr.request("GET", "/api/admin/roulette?only_targets=true")
+        self.assertEqual(s_g2, 200)
+        lunge = next(t for t in d_g2["pending_totals"] if t["task_name"] == "런지")
+        self.assertEqual(lunge["remaining_amount"], 6)
+        self.assertEqual(lunge["unit"], "회")
+
+        s_comp, _ = mgr.request("POST", "/api/admin/roulette/logs/complete-result", {"result_text": "런지 3회", "is_done": True})
+        self.assertEqual(s_comp, 200)
+        s_g3, d_g3 = mgr.request("GET", "/api/admin/roulette?only_targets=true")
+        self.assertEqual(s_g3, 200)
+        lunge3 = next(t for t in d_g3["pending_totals"] if t["task_name"] == "런지")
+        self.assertEqual(lunge3["remaining_amount"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

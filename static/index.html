@@ -1331,6 +1331,47 @@
           </div>
         </div>
 
+        <div class="card mb-12" style="margin-bottom:16px">
+          <div class="card-header" style="flex-wrap:wrap; gap:8px">
+            <div>
+              <h3>🔥 남은 할 일 최종 합계 (완료 시 빨간색 · 합계 제외)</h3>
+              <span class="muted small">당첨된 횟수를 자동으로 더해서 총 몇 회/초/개를 해야 하는지 보여줍니다. 완료를 누르면 빨간색으로 바뀌고 남은 합계에서 빠집니다.</span>
+            </div>
+            <span class="badge-pink" id="adm-rl-total-pending-badge">남은 0건</span>
+          </div>
+          <div id="adm-roulette-pending-totals" class="rl-totals-grid mt-12"></div>
+        </div>
+
+        <div class="card mb-12" style="margin-bottom:16px">
+          <div class="card-header" style="flex-wrap:wrap; gap:8px">
+            <div>
+              <h3>🎡 개수별 룰렛 판 & 빠른 당첨 기록 (예: 100개 운동룰렛)</h3>
+              <span class="muted small">위플랩에서 룰렛 항목을 복사해 저장해 두면, 방송 중 버튼 클릭 한 번으로 바로 기록·합산할 수 있습니다.</span>
+            </div>
+            <div class="row-gap">
+              <select id="adm-rl-wheel-select" style="width:auto; min-width:140px"></select>
+              <button type="button" class="btn btn-outline btn-sm" id="adm-rl-wheel-edit-toggle">✏️ 룰렛 판 편집</button>
+            </div>
+          </div>
+          <div id="adm-rl-wheel-quick-btns" class="row-gap mt-12" style="flex-wrap:wrap"></div>
+          <form id="adm-rl-wheel-form" class="form-stack mt-12 hidden" style="padding-top:12px; border-top:1px solid var(--border)">
+            <div class="grid-2">
+              <label>별풍선 개수
+                <input type="number" id="adm-rl-wheel-count" min="1" value="100" required />
+              </label>
+              <label>룰렛 이름
+                <input type="text" id="adm-rl-wheel-name" placeholder="예: 운동룰렛" maxlength="40" required />
+              </label>
+            </div>
+            <label>항목 및 확률 (한 줄에 하나씩, 위플랩 복사·붙여넣기 가능)
+              <textarea id="adm-rl-wheel-items" rows="6" placeholder="쪽 20%&#10;스쿼트 3회 15%&#10;팔벌려뛰기 3회 15%"></textarea>
+            </label>
+            <div class="row-gap" style="justify-content:flex-end">
+              <button type="submit" class="btn btn-pink btn-sm">💾 룰렛 판 저장</button>
+            </div>
+          </form>
+        </div>
+
         <div class="grid-2 mb-12" style="margin-bottom:16px">
           <div class="card">
             <h3>📊 특정 개수별 집계 요약</h3>
@@ -1625,6 +1666,6 @@
   <script src="/static/streamer.js?v=20261213m" defer></script>
   <script src="/static/duckrace.js?v=20261213g" defer></script>
   <script src="/static/playlist.js?v=20261213m" defer></script>
-  <script src="/static/app.js?v=20261216d" defer></script>
+  <script src="/static/app.js?v=20261216e" defer></script>
 </body>
 </html>

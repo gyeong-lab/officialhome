@@ -5580,6 +5580,60 @@ class RouletteLogUpdateBody(BaseModel):
     memo: str | None = Field(default=None, max_length=160)
 
 
+class RouletteWheelSaveBody(BaseModel):
+    balloon_count: int = Field(ge=1, le=1000000)
+    wheel_name: str = Field(min_length=1, max_length=40)
+    raw_items: str = Field(min_length=1, max_length=6000)
+
+
+class RouletteCompleteResultBody(BaseModel):
+    result_text: str = Field(min_length=1, max_length=80)
+    is_done: bool = True
+    session_name: str = Field(default="", max_length=40)
+
+
+DEFAULT_ROULETTE_WHEELS: dict[str, dict] = {
+    "100": {
+        "name": "운동룰렛",
+        "items": [
+            {"label": "쪽", "prob": 20.0},
+            {"label": "스쿼트 3회", "prob": 15.0},
+            {"label": "팔벌려뛰기 3회", "prob": 15.0},
+            {"label": "런지 3회", "prob": 15.0},
+            {"label": "브릿지 3회", "prob": 10.0},
+            {"label": "무릎 푸쉬업 2회", "prob": 8.0},
+            {"label": "역팬 3개", "prob": 7.0},
+            {"label": "플랭크 10초", "prob": 5.0},
+            {"label": "투명의자 10초", "prob": 5.0},
+        ],
+    }
+}
+
+
+def _get_roulette_wheels(conn: Any) -> dict[str, dict]:
+    row = conn.execute("SELECT value FROM site_settings WHERE key = 'roulette_wheels'").fetchone()
+    if row and row["value"]:
+        try:
+            parsed = json.loads(row["value"])
+            if isinstance(parsed, dict) and parsed:
+                return parsed
+        except Exception:
+            pass
+    return dict(DEFAULT_ROULETTE_WHEELS)
+
+
+def _extract_task_unit(result_text: str) -> tuple[str, int, str]:
+    s = (result_text or "").strip()
+    m = re.match(r"^(.+?)\s+(\d[\d,]*)\s*(회|개|초|분|번|판|곡)$", s)
+    if m:
+        name = m.group(1).strip()
+        qty = int(m.group(2).replace(",", ""))
+        unit = m.group(3)
+        if name and qty >= 1:
+            return name, qty, unit
+    return s, 1, "번"
+
+
 def _parse_roulette_line(line: str) -> tuple[str, int, str] | None:
     s = line.strip()
     if not s:
@@ -5688,6 +5742,40 @@ def admin_get_roulette(
 
         by_result = sorted(by_result_map.values(), key=lambda x: (-x["total_count"], x["result_text"]))
 
+        task_totals_map: dict[str, dict] = {}
+        for r in rows:
+            res_txt = r["result_text"]
+            if res_txt == "룰렛 결과 대기중":
+                continue
+            t_name, t_qty, t_unit = _extract_task_unit(res_txt)
+            t_key = f"{t_name}::{t_unit}"
+            entry = task_totals_map.setdefault(
+                t_key,
+                {
+                    "result_text": res_txt,
+                    "task_name": t_name,
+                    "unit": t_unit,
+                    "remaining_amount": 0,
+                    "remaining_spins": 0,
+                    "done_amount": 0,
+                    "done_spins": 0,
+                    "total_spins": 0,
+                },
+            )
+            entry["total_spins"] += 1
+            if bool(r["is_done"]):
+                entry["done_amount"] += t_qty
+                entry["done_spins"] += 1
+            else:
+                entry["remaining_amount"] += t_qty
+                entry["remaining_spins"] += 1
+
+        pending_totals = sorted(
+            task_totals_map.values(),
+            key=lambda x: (x["remaining_spins"] == 0, -x["remaining_amount"], x["task_name"]),
+        )
+        wheels = _get_roulette_wheels(conn)
+
         sess_rows = conn.execute(
             "SELECT DISTINCT session_name FROM broadcast_roulette_logs ORDER BY session_name ASC"
         ).fetchall()
@@ -5704,6 +5792,8 @@ def admin_get_roulette(
             "by_count": by_count,
             "by_donor": by_donor,
             "by_result": by_result,
+            "pending_totals": pending_totals,
+            "wheels": wheels,
             "collector_connected": bool(st_col.get("connected")),
             "collector_status": st_col.get("status_text") or "",
         }
@@ -5732,6 +5822,60 @@ def admin_update_roulette_settings(body: RouletteSettingsBody, admin: dict = Dep
                 (k, v, now),
             )
     return {"ok": True, "target_counts": targets, "active_session": active_session}
+
+
+@app.put("/api/admin/roulette/wheels")
+def admin_save_roulette_wheel(body: RouletteWheelSaveBody, admin: dict = Depends(require_admin)):
+    wheel_name = clean_text(body.wheel_name, 40) or f"{body.balloon_count}개 룰렛"
+    items: list[dict] = []
+    for raw_line in body.raw_items.splitlines():
+        s = raw_line.strip()
+        if not s or s.startswith("총 확률") or s == wheel_name:
+            continue
+        m = re.match(r"^(.+?)\s+(\d+(?:\.\d+)?)\s*%?$", s)
+        if m:
+            label = clean_text(m.group(1), 60)
+            prob = float(m.group(2))
+        else:
+            label = clean_text(s, 60)
+            prob = 0.0
+        if label:
+            items.append({"label": label, "prob": prob})
+    if not items:
+        raise HTTPException(status_code=400, detail="최소 1개 이상의 룰렛 항목을 입력해 주세요.")
+    now = utc_now_iso()
+    with transaction() as conn:
+        wheels = _get_roulette_wheels(conn)
+        wheels[str(int(body.balloon_count))] = {"name": wheel_name, "items": items}
+        conn.execute(
+            """
+            INSERT INTO site_settings (key, value, updated_at)
+            VALUES ('roulette_wheels', ?, ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+            """,
+            (json.dumps(wheels, ensure_ascii=False), now),
+        )
+    return {"ok": True, "wheels": wheels}
+
+
+@app.post("/api/admin/roulette/logs/complete-result")
+def admin_complete_roulette_result(body: RouletteCompleteResultBody, admin: dict = Depends(require_admin)):
+    res_txt = clean_text(body.result_text, 80)
+    if not res_txt:
+        raise HTTPException(status_code=400, detail="항목명을 입력해 주세요.")
+    new_val = 1 if body.is_done else 0
+    with transaction() as conn:
+        if body.session_name.strip():
+            conn.execute(
+                "UPDATE broadcast_roulette_logs SET is_done = ? WHERE result_text = ? AND session_name = ?",
+                (new_val, res_txt, body.session_name.strip()),
+            )
+        else:
+            conn.execute(
+                "UPDATE broadcast_roulette_logs SET is_done = ? WHERE result_text = ?",
+                (new_val, res_txt),
+            )
+    return {"ok": True, "is_done": body.is_done}
 
 
 @app.post("/api/admin/roulette/logs")

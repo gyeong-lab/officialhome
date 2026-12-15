@@ -4684,3 +4684,58 @@ body.dark-mode .pw-preview-box {
     padding: 12px;
   }
 }
+
+/* Broadcast Roulette Totals & Done Red Highlight */
+.rl-totals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.rl-task-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1.5px solid #fbcfe8;
+  background: #fffafd;
+}
+.rl-task-card.done {
+  border-color: #ef4444;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+.rl-task-card.done strong,
+.rl-task-card.done .rl-task-sub {
+  color: #dc2626;
+  text-decoration: line-through;
+}
+.rl-task-sub {
+  font-size: 0.78rem;
+  color: #64748b;
+  margin-top: 2px;
+}
+.rl-log-done {
+  border-color: #fca5a5 !important;
+  background: #fef2f2 !important;
+}
+.rl-log-done strong,
+.rl-log-done .rl-res-txt {
+  color: #dc2626 !important;
+  text-decoration: line-through;
+}
+.btn-done-red {
+  background: #ef4444;
+  color: #ffffff;
+  border: none;
+}
+body.dark-mode .rl-task-card {
+  background: #1a2133;
+  border-color: #4c2748;
+}
+body.dark-mode .rl-task-card.done,
+body.dark-mode .rl-log-done {
+  background: #2d161b !important;
+  border-color: #ef4444 !important;
+}
