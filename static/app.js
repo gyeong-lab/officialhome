@@ -4124,8 +4124,6 @@
           const wObj = wheels[curK];
           clear(wheelBtns);
           if (!wObj) return;
-          const testCntIn = document.getElementById("adm-rl-test-count");
-          if (testCntIn && curK) testCntIn.value = curK;
           const wCntIn = document.getElementById("adm-rl-wheel-count");
           const wNameIn = document.getElementById("adm-rl-wheel-name");
           const wItemsIn = document.getElementById("adm-rl-wheel-items");
@@ -4147,23 +4145,40 @@
                     (document.getElementById("adm-rl-wheel-donor")?.value || "").trim() ||
                     (document.getElementById("adm-rl-nick")?.value || "").trim() ||
                     "시청자";
-                  await api("/api/admin/roulette/logs", {
-                    method: "POST",
-                    body: {
-                      donor_nick: nick,
-                      balloon_count: Number(curK),
-                      result_text: it.label,
-                      memo: `${wObj.name} 빠른기록`,
-                    },
-                  });
-                  showToast(`🎲 [${nick} · ${Number(curK).toLocaleString()}개 ${wObj.name}] → ${it.label} 기록됨!`);
-                  loadAdminBroadcastTab();
+                  const activeFilterSess = document.getElementById("adm-rl-session-filter")?.value || "";
+                  try {
+                    await api("/api/admin/roulette/logs", {
+                      method: "POST",
+                      body: {
+                        donor_nick: nick,
+                        balloon_count: Number(curK),
+                        result_text: it.label,
+                        memo: `${wObj.name} 빠른기록`,
+                        session_name: activeFilterSess,
+                      },
+                    });
+                    const msg = `🎲 [${nick} · ${Number(curK).toLocaleString()}개 ${wObj.name}] → ${it.label} 기록됨!`;
+                    const msgEl = document.getElementById("adm-rl-wheel-result-msg");
+                    if (msgEl) msgEl.textContent = msg;
+                    showToast(msg);
+                    await loadAdminBroadcastTab();
+                  } catch (err) {
+                    showToast(err.message || "빠른 기록 추가에 실패했습니다.");
+                  }
                 },
               })
             );
           });
         };
-        wheelSel.onchange = renderWheelQuick;
+        wheelSel.onchange = () => {
+          const testCntIn = document.getElementById("adm-rl-test-count");
+          if (testCntIn && wheelSel.value) testCntIn.value = wheelSel.value;
+          renderWheelQuick();
+        };
+        const testCntInInit = document.getElementById("adm-rl-test-count");
+        if (testCntInInit && !prevW && wheelSel.value) {
+          testCntInInit.value = wheelSel.value;
+        }
         renderWheelQuick();
       }
 
@@ -4322,20 +4337,20 @@
           (document.getElementById("adm-rl-wheel-donor")?.value || "").trim() ||
           "테스트팬";
         const count = Number(document.getElementById("adm-rl-test-count")?.value || 100);
+        const msgEl = document.getElementById("adm-rl-wheel-result-msg");
         try {
           const res = await api("/api/admin/roulette/test-donation", {
             method: "POST",
             body: { donor_nick: nick, balloon_count: count, auto_spin: true },
           });
-          if (res.recorded) {
-            showToast(
-              `🧪 [${res.donor_nick} · ${Number(res.balloon_count).toLocaleString()}개] → ${res.result_text} 테스트 기록됨!`
-            );
-          } else {
-            showToast(res.reason || "대상 개수가 아닙니다.");
-          }
-          loadAdminBroadcastTab();
+          const msg = res.recorded
+            ? `🧪 [${res.donor_nick} · ${Number(res.balloon_count).toLocaleString()}개] → ${res.result_text} 테스트 기록됨!`
+            : (res.reason || "대상 개수가 아닙니다.");
+          if (msgEl) msgEl.textContent = msg;
+          showToast(msg);
+          await loadAdminBroadcastTab();
         } catch (err) {
+          if (msgEl) msgEl.textContent = err.message || "테스트 실패";
           showToast(err.message);
         }
       });
@@ -4496,6 +4511,8 @@
           (document.getElementById("adm-rl-wheel-donor")?.value || "").trim() ||
           (document.getElementById("adm-rl-nick")?.value || "").trim() ||
           "시청자";
+        const activeFilterSess = document.getElementById("adm-rl-session-filter")?.value || "";
+        const msgEl = document.getElementById("adm-rl-wheel-result-msg");
         try {
           await api("/api/admin/roulette/logs", {
             method: "POST",
@@ -4504,11 +4521,15 @@
               balloon_count: Number(curK),
               result_text: picked.label,
               memo: `${wObj.name} (${picked.prob}%)`,
+              session_name: activeFilterSess,
             },
           });
-          showToast(`🎉 [${nick} · ${Number(curK).toLocaleString()}개 ${wObj.name}] → ${picked.label} 당첨!`);
-          loadAdminBroadcastTab();
+          const msg = `🎉 [${nick} · ${Number(curK).toLocaleString()}개 ${wObj.name}] → ${picked.label} 당첨!`;
+          if (msgEl) msgEl.textContent = msg;
+          showToast(msg);
+          await loadAdminBroadcastTab();
         } catch (err) {
+          if (msgEl) msgEl.textContent = err.message || "룰렛 돌리기 실패";
           showToast(err.message);
         }
       });

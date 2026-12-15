@@ -754,6 +754,24 @@ MK저격러
         self.assertEqual(latest["balloon_count"], 370)
         self.assertEqual(latest["result_text"], "1068")
 
+        # Verify test-donation endpoint (target count + auto spin vs non-target skip)
+        s_td1, d_td1 = mgr.request(
+            "POST",
+            "/api/admin/roulette/test-donation",
+            {"donor_nick": "테스트팬", "balloon_count": 100, "auto_spin": True},
+        )
+        self.assertEqual(s_td1, 200)
+        self.assertTrue(d_td1["recorded"])
+        self.assertTrue(bool(d_td1["result_text"]))
+
+        s_td2, d_td2 = mgr.request(
+            "POST",
+            "/api/admin/roulette/test-donation",
+            {"donor_nick": "테스트팬", "balloon_count": 77, "auto_spin": True},
+        )
+        self.assertEqual(s_td2, 200)
+        self.assertFalse(d_td2["recorded"])
+
 
 if __name__ == "__main__":
     unittest.main()
