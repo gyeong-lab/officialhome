@@ -4535,26 +4535,74 @@
       });
     }
 
+    const wheelAddBtn = document.getElementById("adm-rl-wheel-add-btn");
     const wheelToggleBtn = document.getElementById("adm-rl-wheel-edit-toggle");
+    const wheelDeleteBtn = document.getElementById("adm-rl-wheel-delete-btn");
     const wheelForm = document.getElementById("adm-rl-wheel-form");
+    if (wheelAddBtn && wheelForm) {
+      wheelAddBtn.addEventListener("click", () => {
+        const wCntIn = document.getElementById("adm-rl-wheel-count");
+        const wNameIn = document.getElementById("adm-rl-wheel-name");
+        const wItemsIn = document.getElementById("adm-rl-wheel-items");
+        if (wCntIn) wCntIn.value = "";
+        if (wNameIn) wNameIn.value = "";
+        if (wItemsIn) wItemsIn.value = "";
+        wheelForm.classList.remove("hidden");
+        if (wCntIn) wCntIn.focus();
+      });
+    }
+    if (wheelDeleteBtn) {
+      wheelDeleteBtn.addEventListener("click", async () => {
+        const wheelSel = document.getElementById("adm-rl-wheel-select");
+        const wheels = (admLastRouletteData && admLastRouletteData.wheels) || {};
+        const curK = wheelSel?.value || Object.keys(wheels)[0];
+        if (!curK || !wheels[curK]) return showToast("삭제할 룰렛이 없습니다.");
+        if (!confirm(`${Number(curK).toLocaleString()}개 · ${wheels[curK].name} 룰렛을 삭제할까요?`)) return;
+        try {
+          await api(`/api/admin/roulette/wheels/${encodeURIComponent(curK)}`, { method: "DELETE" });
+          if (wheelForm) wheelForm.classList.add("hidden");
+          showToast(`🗑️ ${Number(curK).toLocaleString()}개 룰렛이 삭제되었습니다.`);
+          await loadAdminBroadcastTab();
+        } catch (err) {
+          showToast(err.message || "룰렛 삭제에 실패했습니다.");
+        }
+      });
+    }
     if (wheelToggleBtn && wheelForm) {
       wheelToggleBtn.addEventListener("click", () => {
+        const wheels = (admLastRouletteData && admLastRouletteData.wheels) || {};
+        const curK = document.getElementById("adm-rl-wheel-select")?.value || Object.keys(wheels)[0];
+        const wObj = curK ? wheels[curK] : null;
+        if (wheelForm.classList.contains("hidden") && wObj) {
+          const wCntIn = document.getElementById("adm-rl-wheel-count");
+          const wNameIn = document.getElementById("adm-rl-wheel-name");
+          const wItemsIn = document.getElementById("adm-rl-wheel-items");
+          if (wCntIn) wCntIn.value = curK;
+          if (wNameIn) wNameIn.value = wObj.name || "";
+          if (wItemsIn) wItemsIn.value = (wObj.items || []).map((it) => `${it.label} ${it.prob}%`).join("\n");
+        }
         wheelForm.classList.toggle("hidden");
       });
       wheelForm.addEventListener("submit", async (e) => {
         e.preventDefault();
+        const savedCnt = String(Number(document.getElementById("adm-rl-wheel-count").value));
         try {
           await api("/api/admin/roulette/wheels", {
             method: "PUT",
             body: {
-              balloon_count: Number(document.getElementById("adm-rl-wheel-count").value),
+              balloon_count: Number(savedCnt),
               wheel_name: document.getElementById("adm-rl-wheel-name").value,
               raw_items: document.getElementById("adm-rl-wheel-items").value,
             },
           });
           wheelForm.classList.add("hidden");
           showToast("🎡 룰렛 판이 저장되었습니다!");
-          loadAdminBroadcastTab();
+          await loadAdminBroadcastTab();
+          const wheelSel = document.getElementById("adm-rl-wheel-select");
+          if (wheelSel && wheelSel.querySelector(`option[value="${savedCnt}"]`)) {
+            wheelSel.value = savedCnt;
+            wheelSel.dispatchEvent(new Event("change"));
+          }
         } catch (err) {
           showToast(err.message);
         }

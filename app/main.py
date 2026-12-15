@@ -5625,7 +5625,7 @@ def _get_roulette_wheels(conn: Any) -> dict[str, dict]:
     if row and row["value"]:
         try:
             parsed = json.loads(row["value"])
-            if isinstance(parsed, dict) and parsed:
+            if isinstance(parsed, dict):
                 return parsed
         except Exception:
             pass
@@ -6014,6 +6014,26 @@ def admin_save_roulette_wheel(body: RouletteWheelSaveBody, admin: dict = Depends
     with transaction() as conn:
         wheels = _get_roulette_wheels(conn)
         wheels[str(int(body.balloon_count))] = {"name": wheel_name, "items": items}
+        conn.execute(
+            """
+            INSERT INTO site_settings (key, value, updated_at)
+            VALUES ('roulette_wheels', ?, ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+            """,
+            (json.dumps(wheels, ensure_ascii=False), now),
+        )
+    return {"ok": True, "wheels": wheels}
+
+
+@app.delete("/api/admin/roulette/wheels/{balloon_count}")
+def admin_delete_roulette_wheel(balloon_count: int, admin: dict = Depends(require_admin)):
+    key = str(int(balloon_count))
+    now = utc_now_iso()
+    with transaction() as conn:
+        wheels = _get_roulette_wheels(conn)
+        if key not in wheels:
+            raise HTTPException(status_code=404, detail="해당 개수의 룰렛 판을 찾을 수 없습니다.")
+        del wheels[key]
         conn.execute(
             """
             INSERT INTO site_settings (key, value, updated_at)

@@ -1408,7 +1408,11 @@
         <div class="card">
           <div class="card-header" style="flex-wrap:wrap; gap:8px">
             <h3>🎡 개수별 룰렛 판 &amp; 후원 테스트 · 빠른 기록</h3>
-            <button type="button" class="btn btn-outline btn-sm" id="adm-rl-wheel-edit-toggle">✏️ 룰렛 판 편집/추가</button>
+            <div class="row-gap" style="flex-wrap:wrap">
+              <button type="button" class="btn btn-pink btn-sm" id="adm-rl-wheel-add-btn">➕ 룰렛 추가</button>
+              <button type="button" class="btn btn-outline btn-sm" id="adm-rl-wheel-edit-toggle">✏️ 현재 룰렛 수정</button>
+              <button type="button" class="btn btn-danger btn-sm" id="adm-rl-wheel-delete-btn">🗑️ 룰렛 삭제</button>
+            </div>
           </div>
           <div class="row-gap mt-12" style="flex-wrap:wrap">
             <input type="text" id="adm-rl-wheel-donor" placeholder="후원자 닉네임 (예: 테스트팬)" maxlength="40" style="width:170px" />
@@ -1695,6 +1699,6 @@
   <script src="/static/streamer.js?v=20261213m" defer></script>
   <script src="/static/duckrace.js?v=20261213g" defer></script>
   <script src="/static/playlist.js?v=20261213m" defer></script>
-  <script src="/static/app.js?v=20261216k" defer></script>
+  <script src="/static/app.js?v=20261216l" defer></script>
 </body>
 </html>

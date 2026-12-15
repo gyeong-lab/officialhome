@@ -772,6 +772,19 @@ MK저격러
         self.assertEqual(s_td2, 200)
         self.assertFalse(d_td2["recorded"])
 
+        # Verify wheel add & delete
+        s_wa, d_wa = mgr.request(
+            "PUT",
+            "/api/admin/roulette/wheels",
+            {"balloon_count": 50, "wheel_name": "테스트50룰렛", "raw_items": "쪽 50%\n스쿼트 3회 50%"},
+        )
+        self.assertEqual(s_wa, 200)
+        self.assertIn("50", d_wa["wheels"])
+
+        s_wd, d_wd = mgr.request("DELETE", "/api/admin/roulette/wheels/50")
+        self.assertEqual(s_wd, 200)
+        self.assertNotIn("50", d_wd["wheels"])
+
 
 if __name__ == "__main__":
     unittest.main()
