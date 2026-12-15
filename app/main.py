@@ -5593,6 +5593,16 @@ class RouletteCompleteResultBody(BaseModel):
 
 
 DEFAULT_ROULETTE_WHEELS: dict[str, dict] = {
+    "33": {
+        "name": "기본 룰렛",
+        "items": [
+            {"label": "꽝", "prob": 35.0},
+            {"label": "쪽", "prob": 25.0},
+            {"label": "노래 1곡", "prob": 15.0},
+            {"label": "역팬 1개", "prob": 15.0},
+            {"label": "방셀 1장", "prob": 10.0},
+        ],
+    },
     "100": {
         "name": "운동룰렛",
         "items": [
@@ -5606,7 +5616,7 @@ DEFAULT_ROULETTE_WHEELS: dict[str, dict] = {
             {"label": "플랭크 10초", "prob": 5.0},
             {"label": "투명의자 10초", "prob": 5.0},
         ],
-    }
+    },
 }
 
 
@@ -5760,6 +5770,7 @@ def admin_get_roulette(
                     "done_amount": 0,
                     "done_spins": 0,
                     "total_spins": 0,
+                    "donors": {},
                 },
             )
             entry["total_spins"] += 1
@@ -5769,11 +5780,19 @@ def admin_get_roulette(
             else:
                 entry["remaining_amount"] += t_qty
                 entry["remaining_spins"] += 1
+                entry["donors"][r["donor_nick"]] = entry["donors"].get(r["donor_nick"], 0) + 1
 
-        pending_totals = sorted(
+        pending_totals = []
+        for entry in sorted(
             task_totals_map.values(),
             key=lambda x: (x["remaining_spins"] == 0, -x["remaining_amount"], x["task_name"]),
-        )
+        ):
+            entry["donors_list"] = [
+                {"donor_nick": dn, "spins": sp}
+                for dn, sp in sorted(entry["donors"].items(), key=lambda kv: (-kv[1], kv[0]))
+            ]
+            del entry["donors"]
+            pending_totals.append(entry)
         wheels = _get_roulette_wheels(conn)
 
         sess_rows = conn.execute(

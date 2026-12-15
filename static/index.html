@@ -1348,9 +1348,11 @@
               <h3>🎡 개수별 룰렛 판 & 빠른 당첨 기록 (예: 100개 운동룰렛)</h3>
               <span class="muted small">위플랩에서 룰렛 항목을 복사해 저장해 두면, 방송 중 버튼 클릭 한 번으로 바로 기록·합산할 수 있습니다.</span>
             </div>
-            <div class="row-gap">
+            <div class="row-gap" style="flex-wrap:wrap">
+              <input type="text" id="adm-rl-wheel-donor" placeholder="후원자 닉네임 (누가 쐈나요?)" maxlength="40" style="width:185px" />
               <select id="adm-rl-wheel-select" style="width:auto; min-width:140px"></select>
-              <button type="button" class="btn btn-outline btn-sm" id="adm-rl-wheel-edit-toggle">✏️ 룰렛 판 편집</button>
+              <button type="button" class="btn btn-pink btn-sm" id="adm-rl-spin-btn">🎲 확률대로 1회 돌리기</button>
+              <button type="button" class="btn btn-outline btn-sm" id="adm-rl-wheel-edit-toggle">✏️ 룰렛 판 편집 / 추가</button>
             </div>
           </div>
           <div id="adm-rl-wheel-quick-btns" class="row-gap mt-12" style="flex-wrap:wrap"></div>
@@ -1666,6 +1668,6 @@
   <script src="/static/streamer.js?v=20261213m" defer></script>
   <script src="/static/duckrace.js?v=20261213g" defer></script>
   <script src="/static/playlist.js?v=20261213m" defer></script>
-  <script src="/static/app.js?v=20261216e" defer></script>
+  <script src="/static/app.js?v=20261216f" defer></script>
 </body>
 </html>

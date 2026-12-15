@@ -4052,6 +4052,7 @@
         } else {
           totals.forEach((t) => {
             const isAllDone = t.remaining_spins === 0;
+            const donorTxt = (t.donors_list || []).map((d) => `${d.donor_nick}${d.spins > 1 ? `×${d.spins}` : ""}`).join(", ");
             totalsWrap.appendChild(
               el("div", { className: `rl-task-card${isAllDone ? " done" : ""}` }, [
                 el("div", { style: "min-width:0" }, [
@@ -4066,6 +4067,13 @@
                       ? `${t.done_spins}번 당첨 모두 완료`
                       : `${t.remaining_spins}번 남음${t.done_spins ? ` · 완료 ${t.done_spins}번` : ""}`,
                   }),
+                  donorTxt
+                    ? el("div", {
+                        className: "rl-task-sub",
+                        style: "color:#be185d; font-weight:600",
+                        textContent: `후원: ${donorTxt}`,
+                      })
+                    : null,
                 ]),
                 el("button", {
                   type: "button",
@@ -4123,7 +4131,10 @@
                 textContent: `+ ${it.label} (${it.prob}%)`,
                 title: "클릭하면 바로 당첨 기록에 추가됩니다",
                 onClick: async () => {
-                  const nick = (document.getElementById("adm-rl-nick")?.value || "").trim() || "시청자";
+                  const nick =
+                    (document.getElementById("adm-rl-wheel-donor")?.value || "").trim() ||
+                    (document.getElementById("adm-rl-nick")?.value || "").trim() ||
+                    "시청자";
                   await api("/api/admin/roulette/logs", {
                     method: "POST",
                     body: {
@@ -4133,7 +4144,7 @@
                       memo: `${wObj.name} 빠른기록`,
                     },
                   });
-                  showToast(`🎲 [${Number(curK).toLocaleString()}개] ${it.label} 기록됨!`);
+                  showToast(`🎲 [${nick} · ${Number(curK).toLocaleString()}개 ${wObj.name}] → ${it.label} 기록됨!`);
                   loadAdminBroadcastTab();
                 },
               })
@@ -4236,7 +4247,7 @@
                       el("div", { className: "row-gap", style: "flex-wrap:wrap" }, [
                         el("span", { className: "badge-pink", textContent: `${Number(item.balloon_count).toLocaleString()}개` }),
                         el("strong", {
-                          textContent: item.donor_nick,
+                          textContent: `${item.donor_nick} 님 후원`,
                         }),
                         el("span", {
                           className: "rl-res-txt",
@@ -4397,6 +4408,50 @@
         try {
           await api(`/api/admin/roulette/logs${sess ? `?session_name=${encodeURIComponent(sess)}` : ""}`, { method: "DELETE" });
           showToast("룰렛 기록을 비웠습니다.");
+          loadAdminBroadcastTab();
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    }
+
+    const spinBtn = document.getElementById("adm-rl-spin-btn");
+    if (spinBtn) {
+      spinBtn.addEventListener("click", async () => {
+        const wheels = (admLastRouletteData && admLastRouletteData.wheels) || {};
+        const curK = document.getElementById("adm-rl-wheel-select")?.value || Object.keys(wheels)[0];
+        const wObj = wheels[curK];
+        if (!wObj || !(wObj.items || []).length) return showToast("룰렛 항목이 없습니다.");
+        const items = wObj.items;
+        const totalW = items.reduce((acc, it) => acc + Math.max(0, Number(it.prob || 0)), 0);
+        let picked = items[items.length - 1];
+        if (totalW > 0) {
+          let r = Math.random() * totalW;
+          for (const it of items) {
+            r -= Math.max(0, Number(it.prob || 0));
+            if (r <= 0) {
+              picked = it;
+              break;
+            }
+          }
+        } else {
+          picked = items[Math.floor(Math.random() * items.length)];
+        }
+        const nick =
+          (document.getElementById("adm-rl-wheel-donor")?.value || "").trim() ||
+          (document.getElementById("adm-rl-nick")?.value || "").trim() ||
+          "시청자";
+        try {
+          await api("/api/admin/roulette/logs", {
+            method: "POST",
+            body: {
+              donor_nick: nick,
+              balloon_count: Number(curK),
+              result_text: picked.label,
+              memo: `${wObj.name} (${picked.prob}%)`,
+            },
+          });
+          showToast(`🎉 [${nick} · ${Number(curK).toLocaleString()}개 ${wObj.name}] → ${picked.label} 당첨!`);
           loadAdminBroadcastTab();
         } catch (err) {
           showToast(err.message);
