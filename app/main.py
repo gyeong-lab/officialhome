@@ -5644,23 +5644,34 @@ def _extract_task_unit(result_text: str) -> tuple[str, int, str]:
     return s, 1, "번"
 
 
-def _parse_roulette_line(line: str) -> tuple[str, int, str] | None:
+_TS_COL_RE = re.compile(r"^\d{2,4}[-./]\d{1,2}(?:[-./]\d{1,2})?\s+\d{1,2}:\d{2}(?::\d{2})?$")
+
+
+def _parse_roulette_line(line: str) -> tuple[str, int, str, str, str] | None:
+    """Return (nick, count, result_text, memo, ts_str) or None."""
     s = line.strip()
     if not s:
         return None
-    # Pattern 1: tab or pipe or slash separated: "닉네임 | 33개 | 방셀" or "닉네임 / 33 / 방셀" or "닉네임\t33\t방셀"
+    # Pattern 1: tab or pipe or slash separated:
+    # e.g. "닉네임 | 33개 | 방셀" or "12-16 03:54\t조정간단발℃\t370개\t1068\t메모"
     parts = [p.strip() for p in re.split(r"[\t|/]+", s) if p.strip()]
     if len(parts) >= 3:
-        for idx, part in enumerate(parts):
-            m = re.fullmatch(r"(\d[\d,]*)\s*개?", part)
-            if m:
-                cnt = int(m.group(1).replace(",", ""))
-                if cnt >= 1:
-                    others = [p for j, p in enumerate(parts) if j != idx]
-                    nick = clean_text(others[0], 40)
-                    res = clean_text(" ".join(others[1:]), 80)
-                    if nick and res:
-                        return nick, cnt, res
+        ts_str = ""
+        if _TS_COL_RE.match(parts[0]):
+            ts_str = parts[0]
+            parts = parts[1:]
+        if len(parts) >= 3:
+            for idx, part in enumerate(parts):
+                m = re.fullmatch(r"(\d[\d,]*)\s*개?", part)
+                if m:
+                    cnt = int(m.group(1).replace(",", ""))
+                    if cnt >= 1:
+                        others = [p for j, p in enumerate(parts) if j != idx]
+                        nick = clean_text(others[0], 40)
+                        res = clean_text(others[1], 80) if len(others) >= 2 else ""
+                        memo = clean_text(" · ".join(others[2:]), 160) if len(others) >= 3 else ""
+                        if nick and res:
+                            return nick, cnt, res, memo, ts_str
     # Pattern 2: "[33개] 닉네임 - 방셀" or "33개 닉네임 : 방셀"
     m_head = re.match(r"^\[?(\d[\d,]*)\s*개?\]?\s+([^\s:\-\[\]]+)\s*[:\-]?\s+(.+)$", s)
     if m_head:
@@ -5668,7 +5679,7 @@ def _parse_roulette_line(line: str) -> tuple[str, int, str] | None:
         nick = clean_text(m_head.group(2), 40)
         res = clean_text(m_head.group(3), 80)
         if cnt >= 1 and nick and res:
-            return nick, cnt, res
+            return nick, cnt, res, "", ""
     # Pattern 3: "닉네임 33개 방셀" or "닉네임(33개) : 방셀" or "닉네임 33 방셀"
     m_mid = re.match(r"^(.+?)\s*[\(\[]?\s*(\d[\d,]*)\s*개?\s*[\)\]]?\s*[:\-]?\s+(.+)$", s)
     if m_mid:
@@ -5676,7 +5687,7 @@ def _parse_roulette_line(line: str) -> tuple[str, int, str] | None:
         cnt = int(m_mid.group(2).replace(",", ""))
         res = clean_text(m_mid.group(3), 80)
         if cnt >= 1 and nick and res:
-            return nick, cnt, res
+            return nick, cnt, res, "", ""
     return None
 
 
@@ -5688,8 +5699,10 @@ _WEFLAB_SUB_RE = re.compile(r"^(\d[\d,]*)\s*개월$")
 _WEFLAB_ROULETTE_RE = re.compile(r"^\(\s*[\d.]+\s*%\s*\)\s*(.+)$")
 
 
-def _parse_roulette_bulk(raw_text: str) -> tuple[list[tuple[str, int, str, str]], int]:
-    """Parse either Weflab multi-line donation blocks or single-line roulette entries."""
+def _parse_roulette_bulk(raw_text: str) -> tuple[list[tuple[str, int, str, str, str]], int]:
+    """Parse either Weflab multi-line donation blocks or single-line roulette entries.
+    Returns (entries[(nick, cnt, res, memo, ts_str)], unparsed_count).
+    """
     lines = [ln.strip() for ln in raw_text.splitlines()[:5000] if ln.strip()]
     if not lines:
         return [], 0
@@ -5697,12 +5710,12 @@ def _parse_roulette_bulk(raw_text: str) -> tuple[list[tuple[str, int, str, str]]
     has_weflab_ts = any(_WEFLAB_TS_RE.match(ln) for ln in lines)
     type_hits = sum(1 for ln in lines if ln in _WEFLAB_TYPES)
     if not has_weflab_ts and type_hits < 2:
-        entries: list[tuple[str, int, str, str]] = []
+        entries: list[tuple[str, int, str, str, str]] = []
         unparsed = 0
         for ln in lines:
             parsed = _parse_roulette_line(ln)
             if parsed:
-                entries.append((parsed[0], parsed[1], parsed[2], ""))
+                entries.append(parsed)
             else:
                 unparsed += 1
         return entries, unparsed
@@ -5804,15 +5817,13 @@ def _parse_roulette_bulk(raw_text: str) -> tuple[list[tuple[str, int, str, str]]
             memo_parts.append(kind)
         if chat_lines:
             memo_parts.append(" ".join(chat_lines))
-        if ts:
-            memo_parts.append(ts)
         memo = clean_text(" · ".join(memo_parts), 160)
 
         if roulette_results:
             for res_txt in roulette_results:
-                entries.append((nick, cnt, res_txt, memo))
+                entries.append((nick, cnt, res_txt, memo, ts))
         else:
-            entries.append((nick, cnt, "일반 후원", memo))
+            entries.append((nick, cnt, "일반 후원", memo, ts))
 
     return entries, unparsed
 
@@ -6111,17 +6122,20 @@ def admin_bulk_create_roulette_logs(body: RouletteBulkCreateBody, admin: dict = 
         targets, active_session = _get_roulette_settings(conn)
         target_set = set(targets)
         sess = clean_text(body.session_name, 40) or active_session
-        for nick, cnt, res, memo in entries:
+        for nick, cnt, res, memo, ts_str in entries:
             if body.filter_to_targets and target_set and cnt not in target_set:
                 skipped_non_target += 1
                 continue
+            row_ts = now
+            if ts_str and re.match(r"^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}$", ts_str):
+                row_ts = ts_str.replace(" ", "T") + "+09:00"
             conn.execute(
                 """
                 INSERT INTO broadcast_roulette_logs
                 (session_name, donor_nick, balloon_count, result_text, memo, is_done, created_by, created_at)
                 VALUES (?, ?, ?, ?, ?, 0, ?, ?)
                 """,
-                (sess, nick, cnt, res, memo, admin["id"], now),
+                (sess, nick, cnt, res, memo, admin["id"], row_ts),
             )
             inserted += 1
     return {

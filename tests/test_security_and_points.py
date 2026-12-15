@@ -738,6 +738,22 @@ MK저격러
         self.assertEqual(d_wf["inserted_count"], 3)
         self.assertEqual(d_wf["unparsed_count"], 0)
 
+        # Verify tab-separated table row with leading timestamp column parses cleanly
+        tab_row = "12-16 03:54\t조정간단발℃\t370개\t1068\t@1234gung · 1층 기다리는 동안 증명해라 이체온"
+        s_tab, d_tab = mgr.request(
+            "POST",
+            "/api/admin/roulette/logs/bulk",
+            {"raw_text": tab_row, "filter_to_targets": False},
+        )
+        self.assertEqual(s_tab, 200)
+        self.assertEqual(d_tab["inserted_count"], 1)
+        s_chk, d_chk = mgr.request("GET", "/api/admin/roulette?only_targets=false")
+        self.assertEqual(s_chk, 200)
+        latest = d_chk["logs"][0]
+        self.assertEqual(latest["donor_nick"], "조정간단발℃")
+        self.assertEqual(latest["balloon_count"], 370)
+        self.assertEqual(latest["result_text"], "1068")
+
 
 if __name__ == "__main__":
     unittest.main()
