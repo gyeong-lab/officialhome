@@ -6049,6 +6049,7 @@ class RouletteTestDonationBody(BaseModel):
     donor_nick: str = Field(default="테스트후원자", min_length=1, max_length=40)
     balloon_count: int = Field(ge=1, le=1000000)
     auto_spin: bool = True
+    result_text: str = Field(default="", max_length=80)
 
 
 @app.post("/api/admin/roulette/test-donation")
@@ -6057,6 +6058,7 @@ def admin_test_roulette_donation(body: RouletteTestDonationBody, admin: dict = D
 
     nick = clean_text(body.donor_nick, 40) or "테스트후원자"
     cnt = int(body.balloon_count)
+    custom_res = clean_text(body.result_text, 80)
     with transaction() as conn:
         targets, active_session = _get_roulette_settings(conn)
         if cnt not in set(targets):
@@ -6069,7 +6071,10 @@ def admin_test_roulette_donation(body: RouletteTestDonationBody, admin: dict = D
         w_obj = wheels.get(str(cnt))
         result_text = "룰렛 결과 대기중"
         memo = "후원 테스트"
-        if body.auto_spin and w_obj and w_obj.get("items"):
+        if custom_res:
+            result_text = custom_res
+            memo = "후원 테스트 (직접 지정)"
+        elif body.auto_spin and w_obj and w_obj.get("items"):
             items = w_obj["items"]
             weights = [max(0.0, float(it.get("prob") or 0)) for it in items]
             picked = random.choices(items, weights=weights if sum(weights) > 0 else None, k=1)[0]

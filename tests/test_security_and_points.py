@@ -772,6 +772,15 @@ MK저격러
         self.assertEqual(s_td2, 200)
         self.assertFalse(d_td2["recorded"])
 
+        s_td3, d_td3 = mgr.request(
+            "POST",
+            "/api/admin/roulette/test-donation",
+            {"donor_nick": "테스트팬", "balloon_count": 100, "auto_spin": True, "result_text": "런지 3회"},
+        )
+        self.assertEqual(s_td3, 200)
+        self.assertTrue(d_td3["recorded"])
+        self.assertEqual(d_td3["result_text"], "런지 3회")
+
         # Verify wheel add & delete
         s_wa, d_wa = mgr.request(
             "PUT",

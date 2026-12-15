@@ -4337,11 +4337,12 @@
           (document.getElementById("adm-rl-wheel-donor")?.value || "").trim() ||
           "테스트팬";
         const count = Number(document.getElementById("adm-rl-test-count")?.value || 100);
+        const resultText = (document.getElementById("adm-rl-test-result")?.value || "").trim();
         const msgEl = document.getElementById("adm-rl-wheel-result-msg");
         try {
           const res = await api("/api/admin/roulette/test-donation", {
             method: "POST",
-            body: { donor_nick: nick, balloon_count: count, auto_spin: true },
+            body: { donor_nick: nick, balloon_count: count, auto_spin: true, result_text: resultText },
           });
           const msg = res.recorded
             ? `🧪 [${res.donor_nick} · ${Number(res.balloon_count).toLocaleString()}개] → ${res.result_text} 테스트 기록됨!`
