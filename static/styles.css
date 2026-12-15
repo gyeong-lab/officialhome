@@ -4739,3 +4739,66 @@ body.dark-mode .rl-log-done {
   background: #2d161b !important;
   border-color: #ef4444 !important;
 }
+
+/* =========================================================
+   Home-Style Admin Dashboard Polish
+   ========================================================= */
+#page-admin .page-head {
+  background: linear-gradient(135deg, #fff5f9 0%, #ffffff 100%);
+  border: 1.5px solid #fbcfe8;
+  border-radius: 18px;
+  padding: 18px 22px;
+  margin-bottom: 14px;
+  box-shadow: 0 4px 16px rgba(236, 72, 153, 0.06);
+}
+#page-admin .page-head h1 {
+  margin: 0 0 4px;
+  font-size: 1.38rem;
+}
+#page-admin .page-head p {
+  margin: 0;
+}
+#admin-tabs {
+  background: #ffffff;
+  border: 1px solid #f1f5f9;
+  border-radius: 16px;
+  padding: 8px 12px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  justify-content: center;
+  gap: 8px;
+}
+#page-admin .card {
+  border-radius: 16px;
+  border: 1px solid #f1f5f9;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+#page-admin .card > h3,
+#page-admin .card > .card-header h3 {
+  font-size: 1.04rem;
+  font-weight: 800;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #fdf2f8;
+}
+body.dark-mode #page-admin .page-head {
+  background: linear-gradient(135deg, #251526 0%, #151b28 100%);
+  border-color: #5c2652;
+}
+body.dark-mode #admin-tabs,
+body.dark-mode #page-admin .card {
+  background: #151b28;
+  border-color: #252d42;
+}
+body.dark-mode #page-admin .card > h3,
+body.dark-mode #page-admin .card > .card-header h3 {
+  border-bottom-color: #252d42;
+}
+@media (max-width: 640px) {
+  #page-admin .page-head {
+    padding: 14px 16px;
+    border-radius: 14px;
+  }
+  #admin-tabs {
+    justify-content: flex-start;
+    padding: 6px 8px;
+  }
+}

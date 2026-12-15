@@ -3951,14 +3951,18 @@
 
   function switchAdminTab(tabName) {
     document.querySelectorAll("#admin-tabs .pill").forEach((p) => p.classList.toggle("active", p.dataset.atab === tabName));
-    const ov = document.getElementById("admin-tab-overview");
-    const br = document.getElementById("admin-tab-broadcast");
-    const bal = document.getElementById("admin-tab-balances");
-    const pl = document.getElementById("admin-tab-playlist");
-    if (ov) ov.classList.toggle("hidden", tabName !== "overview");
-    if (br) br.classList.toggle("hidden", tabName !== "broadcast");
-    if (bal) bal.classList.toggle("hidden", tabName !== "balances");
-    if (pl) pl.classList.toggle("hidden", tabName !== "playlist");
+    const panels = {
+      overview: document.getElementById("admin-tab-overview"),
+      broadcast: document.getElementById("admin-tab-broadcast"),
+      members: document.getElementById("admin-tab-members"),
+      balances: document.getElementById("admin-tab-balances"),
+      shop: document.getElementById("admin-tab-shop"),
+      content: document.getElementById("admin-tab-content"),
+      playlist: document.getElementById("admin-tab-playlist"),
+    };
+    Object.entries(panels).forEach(([k, node]) => {
+      if (node) node.classList.toggle("hidden", k !== tabName);
+    });
     if (tabName === "broadcast") loadAdminBroadcastTab();
     if (tabName === "playlist" && window.ChaeonPlaylist) {
       window.ChaeonPlaylist.refresh();
