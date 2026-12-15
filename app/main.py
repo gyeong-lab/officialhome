@@ -5877,6 +5877,48 @@ def admin_save_roulette_wheel(body: RouletteWheelSaveBody, admin: dict = Depends
     return {"ok": True, "wheels": wheels}
 
 
+class RouletteTestDonationBody(BaseModel):
+    donor_nick: str = Field(default="테스트후원자", min_length=1, max_length=40)
+    balloon_count: int = Field(ge=1, le=1000000)
+    auto_spin: bool = True
+
+
+@app.post("/api/admin/roulette/test-donation")
+def admin_test_roulette_donation(body: RouletteTestDonationBody, admin: dict = Depends(require_admin)):
+    import random
+
+    nick = clean_text(body.donor_nick, 40) or "테스트후원자"
+    cnt = int(body.balloon_count)
+    with transaction() as conn:
+        targets, active_session = _get_roulette_settings(conn)
+        if cnt not in set(targets):
+            return {
+                "ok": True,
+                "recorded": False,
+                "reason": f"{cnt:,}개는 추적 대상 개수({', '.join(map(str, targets))})에 없어 자동 제외되었습니다.",
+            }
+        wheels = _get_roulette_wheels(conn)
+        w_obj = wheels.get(str(cnt))
+        result_text = "룰렛 결과 대기중"
+        memo = "후원 테스트"
+        if body.auto_spin and w_obj and w_obj.get("items"):
+            items = w_obj["items"]
+            weights = [max(0.0, float(it.get("prob") or 0)) for it in items]
+            picked = random.choices(items, weights=weights if sum(weights) > 0 else None, k=1)[0]
+            result_text = str(picked.get("label") or "당첨")
+            memo = f"{w_obj.get('name', '룰렛')} 테스트"
+
+        conn.execute(
+            """
+            INSERT INTO broadcast_roulette_logs
+            (session_name, donor_nick, balloon_count, result_text, memo, is_done, created_by, created_at)
+            VALUES (?, ?, ?, ?, ?, 0, ?, ?)
+            """,
+            (active_session, nick, cnt, result_text, memo, admin["id"], utc_now_iso()),
+        )
+    return {"ok": True, "recorded": True, "donor_nick": nick, "balloon_count": cnt, "result_text": result_text}
+
+
 @app.post("/api/admin/roulette/logs/complete-result")
 def admin_complete_roulette_result(body: RouletteCompleteResultBody, admin: dict = Depends(require_admin)):
     res_txt = clean_text(body.result_text, 80)

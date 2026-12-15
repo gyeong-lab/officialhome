@@ -4118,6 +4118,8 @@
           const wObj = wheels[curK];
           clear(wheelBtns);
           if (!wObj) return;
+          const testCntIn = document.getElementById("adm-rl-test-count");
+          if (testCntIn && curK) testCntIn.value = curK;
           const wCntIn = document.getElementById("adm-rl-wheel-count");
           const wNameIn = document.getElementById("adm-rl-wheel-name");
           const wItemsIn = document.getElementById("adm-rl-wheel-items");
@@ -4286,6 +4288,40 @@
   function bindAdminBroadcastEvents() {
     if (admBroadcastBound) return;
     admBroadcastBound = true;
+
+    const settingsToggle = document.getElementById("adm-rl-settings-toggle");
+    const settingsDrawer = document.getElementById("adm-rl-settings-drawer");
+    if (settingsToggle && settingsDrawer) {
+      settingsToggle.addEventListener("click", () => {
+        settingsDrawer.classList.toggle("hidden");
+      });
+    }
+
+    const testBtn = document.getElementById("adm-rl-test-btn");
+    if (testBtn) {
+      testBtn.addEventListener("click", async () => {
+        const nick =
+          (document.getElementById("adm-rl-wheel-donor")?.value || "").trim() ||
+          "테스트팬";
+        const count = Number(document.getElementById("adm-rl-test-count")?.value || 100);
+        try {
+          const res = await api("/api/admin/roulette/test-donation", {
+            method: "POST",
+            body: { donor_nick: nick, balloon_count: count, auto_spin: true },
+          });
+          if (res.recorded) {
+            showToast(
+              `🧪 [${res.donor_nick} · ${Number(res.balloon_count).toLocaleString()}개] → ${res.result_text} 테스트 기록됨!`
+            );
+          } else {
+            showToast(res.reason || "대상 개수가 아닙니다.");
+          }
+          loadAdminBroadcastTab();
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    }
 
     const settingsForm = document.getElementById("adm-roulette-settings-form");
     if (settingsForm) {
