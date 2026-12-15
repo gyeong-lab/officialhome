@@ -964,6 +964,7 @@
 
       <div class="tab-pills mb-12" id="admin-tabs">
         <button type="button" class="pill active" data-atab="overview">⚙️ 전체 관리</button>
+        <button type="button" class="pill" data-atab="broadcast">📺 방송 관리</button>
         <button type="button" class="pill" data-atab="balances">💰 회원 포인트 잔고</button>
         <button type="button" class="pill" data-atab="playlist">🎵 플리 관리</button>
       </div>
@@ -1269,6 +1270,102 @@
           <div id="adm-playlist-tracks" class="list-stack mt-12"></div>
         </div>
       </div>
+
+      <div id="admin-tab-broadcast" class="hidden">
+        <div class="card mb-12" style="margin-bottom:16px">
+          <div class="card-header">
+            <div>
+              <h3>🎯 특정 별풍선 개수 룰렛 기록 & 정리 (관리자·방송인 전용)</h3>
+              <span class="muted small">위플랩 룰렛처럼 설정한 특정 별풍선 개수의 룰렛 당첨 내역만 골라서 기록·집계·숙제 체크합니다.</span>
+            </div>
+            <a href="https://weflab.com/" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">위플랩 열기 ↗</a>
+          </div>
+          <form id="adm-roulette-settings-form" class="form-stack mt-12">
+            <div class="grid-2">
+              <label>추적할 특정 별풍선 개수 (쉼표로 구분)
+                <input type="text" id="adm-roulette-targets" value="33, 55, 100, 300, 500, 1000" placeholder="예: 33, 55, 100, 300, 500, 1000" required />
+              </label>
+              <label>현재 방송 회차 / 구분명
+                <input type="text" id="adm-roulette-session" value="오늘 방송" placeholder="예: 오늘 방송, 12/16 합방" maxlength="40" required />
+              </label>
+            </div>
+            <div class="row-gap" style="justify-content:space-between; flex-wrap:wrap">
+              <div id="adm-roulette-target-chips" class="row-gap" style="flex-wrap:wrap"></div>
+              <button type="submit" class="btn btn-pink btn-sm">💾 설정 저장</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="grid-2 mb-12" style="margin-bottom:16px">
+          <div class="card">
+            <h3>🎲 룰렛 당첨 단건 빠른 기록</h3>
+            <form id="adm-roulette-add-form" class="form-stack mt-12">
+              <label>후원자 닉네임 *
+                <input type="text" id="adm-rl-nick" placeholder="예: 핑크단1호" maxlength="40" required />
+              </label>
+              <label>별풍선 개수 * (위 칩 클릭 시 자동 입력)
+                <input type="number" id="adm-rl-count" min="1" max="1000000" placeholder="예: 33" required />
+              </label>
+              <label>당첨 항목 / 결과 *
+                <input type="text" id="adm-rl-result" placeholder="예: 방셀, 노래 1곡, 꽝, 벌칙..." maxlength="80" required />
+              </label>
+              <label>메모 (선택)
+                <input type="text" id="adm-rl-memo" placeholder="예: 2절까지 / 의상 지정 등" maxlength="160" />
+              </label>
+              <button type="submit" class="btn btn-pink btn-sm">➕ 기록 추가</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>📋 위플랩 / 채팅 내역 일괄 붙여넣기 정리</h3>
+            <p class="muted small">위플랩 통계·채팅창·엑셀에서 복사한 여러 줄을 붙여넣으면 <strong>설정한 특정 개수</strong>만 자동 추출해 정리합니다.</p>
+            <form id="adm-roulette-bulk-form" class="form-stack mt-12">
+              <textarea id="adm-rl-bulk-text" rows="6" placeholder="예시 (여러 줄 가능):&#10;핑크단1호 | 33개 | 방셀&#10;홍길동 100개 노래 1곡&#10;[500] 열혈팬 - 댄스 미션&#10;아무개 10개 꽝"></textarea>
+              <label class="checkbox-row">
+                <input type="checkbox" id="adm-rl-filter-targets" checked />
+                <span>설정한 특정 별풍선 개수만 골라서 기록하기</span>
+              </label>
+              <button type="submit" class="btn btn-primary btn-sm">✨ 자동 파싱 & 정리 등록</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="grid-2 mb-12" style="margin-bottom:16px">
+          <div class="card">
+            <h3>📊 특정 개수별 집계 요약</h3>
+            <div id="adm-roulette-by-count" class="list-stack mt-12"></div>
+          </div>
+          <div class="card">
+            <h3>👤 시청자별 당첨 정리</h3>
+            <div id="adm-roulette-by-donor" class="list-stack mt-12"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header" style="flex-wrap:wrap; gap:8px">
+            <div>
+              <h3>📜 룰렛 당첨 내역 & 숙제 체크</h3>
+              <span class="muted small" id="adm-roulette-summary-line">불러오는 중...</span>
+            </div>
+            <div class="row-gap" style="flex-wrap:wrap">
+              <select id="adm-rl-session-filter" style="width:auto; min-width:120px">
+                <option value="">전체 회차</option>
+              </select>
+              <label class="checkbox-row" style="font-size:0.84rem">
+                <input type="checkbox" id="adm-rl-only-targets" checked />
+                <span>특정 개수만</span>
+              </label>
+              <label class="checkbox-row" style="font-size:0.84rem">
+                <input type="checkbox" id="adm-rl-only-pending" />
+                <span>미완료만</span>
+              </label>
+              <button type="button" class="btn btn-outline btn-sm" id="adm-rl-export-csv">📥 엑셀(CSV)</button>
+              <button type="button" class="btn btn-danger btn-sm" id="adm-rl-clear-btn">🗑️ 내역 비우기</button>
+            </div>
+          </div>
+          <div id="adm-roulette-logs" class="list-stack mt-12"></div>
+        </div>
+      </div>
     </section>
 
     <!-- PLAYLIST PAGE (Public Listener View) -->
@@ -1527,6 +1624,6 @@
   <script src="/static/streamer.js?v=20261213m" defer></script>
   <script src="/static/duckrace.js?v=20261213g" defer></script>
   <script src="/static/playlist.js?v=20261213m" defer></script>
-  <script src="/static/app.js?v=20261216b" defer></script>
+  <script src="/static/app.js?v=20261216c" defer></script>
 </body>
 </html>

@@ -493,6 +493,19 @@ _PG_SCHEMA_STATEMENTS = [
     )
     """,
     """
+    CREATE TABLE IF NOT EXISTS broadcast_roulette_logs (
+        id SERIAL PRIMARY KEY,
+        session_name TEXT NOT NULL DEFAULT '오늘 방송',
+        donor_nick TEXT NOT NULL,
+        balloon_count INTEGER NOT NULL CHECK(balloon_count >= 1),
+        result_text TEXT NOT NULL,
+        memo TEXT NOT NULL DEFAULT '',
+        is_done INTEGER NOT NULL DEFAULT 0,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL
+    )
+    """,
+    """
     CREATE TABLE IF NOT EXISTS uploaded_files (
         filename TEXT PRIMARY KEY,
         content_type TEXT NOT NULL,
@@ -957,6 +970,18 @@ def init_db() -> None:
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL DEFAULT '',
                 updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS broadcast_roulette_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_name TEXT NOT NULL DEFAULT '오늘 방송',
+                donor_nick TEXT NOT NULL,
+                balloon_count INTEGER NOT NULL CHECK(balloon_count >= 1),
+                result_text TEXT NOT NULL,
+                memo TEXT NOT NULL DEFAULT '',
+                is_done INTEGER NOT NULL DEFAULT 0,
+                created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL
             );
 
             CREATE TABLE IF NOT EXISTS uploaded_files (

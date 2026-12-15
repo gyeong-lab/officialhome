@@ -5464,6 +5464,304 @@ def admin_send_bulk_gift(body: AdminBulkGiftBody, staff: dict = Depends(require_
     return {"ok": True, "sent_count": len(targets), "title": title}
 
 
+# ---------------------------------------------------------------------------
+# Admin Broadcast Roulette Tracker (Admin & Staff Only)
+# ---------------------------------------------------------------------------
+
+DEFAULT_ROULETTE_TARGETS = [33, 55, 100, 300, 500, 1000]
+
+
+def _get_roulette_settings(conn: Any) -> tuple[list[int], str]:
+    t_row = conn.execute("SELECT value FROM site_settings WHERE key = 'roulette_target_counts'").fetchone()
+    s_row = conn.execute("SELECT value FROM site_settings WHERE key = 'roulette_active_session'").fetchone()
+    targets: list[int] = list(DEFAULT_ROULETTE_TARGETS)
+    if t_row and t_row["value"]:
+        try:
+            parsed = json.loads(t_row["value"])
+            if isinstance(parsed, list):
+                clean_nums = sorted({int(x) for x in parsed if int(x) >= 1})[:30]
+                if clean_nums:
+                    targets = clean_nums
+        except Exception:
+            pass
+    active_session = clean_text(s_row["value"], 40) if (s_row and s_row["value"]) else "오늘 방송"
+    return targets, active_session or "오늘 방송"
+
+
+class RouletteSettingsBody(BaseModel):
+    target_counts: list[int] = Field(min_length=1, max_length=30)
+    active_session: str = Field(default="오늘 방송", min_length=1, max_length=40)
+
+
+class RouletteLogCreateBody(BaseModel):
+    donor_nick: str = Field(min_length=1, max_length=40)
+    balloon_count: int = Field(ge=1, le=1000000)
+    result_text: str = Field(min_length=1, max_length=80)
+    memo: str = Field(default="", max_length=160)
+    session_name: str = Field(default="", max_length=40)
+
+
+class RouletteBulkCreateBody(BaseModel):
+    raw_text: str = Field(min_length=1, max_length=20000)
+    filter_to_targets: bool = True
+    session_name: str = Field(default="", max_length=40)
+
+
+class RouletteLogUpdateBody(BaseModel):
+    is_done: bool | None = None
+    result_text: str | None = Field(default=None, max_length=80)
+    memo: str | None = Field(default=None, max_length=160)
+
+
+def _parse_roulette_line(line: str) -> tuple[str, int, str] | None:
+    s = line.strip()
+    if not s:
+        return None
+    # Pattern 1: tab or pipe or slash separated: "닉네임 | 33개 | 방셀" or "닉네임 / 33 / 방셀" or "닉네임\t33\t방셀"
+    parts = [p.strip() for p in re.split(r"[\t|/]+", s) if p.strip()]
+    if len(parts) >= 3:
+        for idx, part in enumerate(parts):
+            m = re.fullmatch(r"(\d[\d,]*)\s*개?", part)
+            if m:
+                cnt = int(m.group(1).replace(",", ""))
+                if cnt >= 1:
+                    others = [p for j, p in enumerate(parts) if j != idx]
+                    nick = clean_text(others[0], 40)
+                    res = clean_text(" ".join(others[1:]), 80)
+                    if nick and res:
+                        return nick, cnt, res
+    # Pattern 2: "[33개] 닉네임 - 방셀" or "33개 닉네임 : 방셀"
+    m_head = re.match(r"^\[?(\d[\d,]*)\s*개?\]?\s+([^\s:\-\[\]]+)\s*[:\-]?\s+(.+)$", s)
+    if m_head:
+        cnt = int(m_head.group(1).replace(",", ""))
+        nick = clean_text(m_head.group(2), 40)
+        res = clean_text(m_head.group(3), 80)
+        if cnt >= 1 and nick and res:
+            return nick, cnt, res
+    # Pattern 3: "닉네임 33개 방셀" or "닉네임(33개) : 방셀" or "닉네임 33 방셀"
+    m_mid = re.match(r"^(.+?)\s*[\(\[]?\s*(\d[\d,]*)\s*개?\s*[\)\]]?\s*[:\-]?\s+(.+)$", s)
+    if m_mid:
+        nick = clean_text(m_mid.group(1), 40)
+        cnt = int(m_mid.group(2).replace(",", ""))
+        res = clean_text(m_mid.group(3), 80)
+        if cnt >= 1 and nick and res:
+            return nick, cnt, res
+    return None
+
+
+@app.get("/api/admin/roulette")
+def admin_get_roulette(
+    session_name: str = "",
+    only_targets: bool = False,
+    only_pending: bool = False,
+    admin: dict = Depends(require_admin),
+):
+    conn = get_connection()
+    try:
+        targets, active_session = _get_roulette_settings(conn)
+        target_set = set(targets)
+        sql = "SELECT * FROM broadcast_roulette_logs WHERE 1=1"
+        params: list = []
+        if session_name.strip():
+            sql += " AND session_name = ?"
+            params.append(session_name.strip())
+        if only_pending:
+            sql += " AND is_done = 0"
+        sql += " ORDER BY id DESC LIMIT 500"
+        rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+        if only_targets and target_set:
+            rows = [r for r in rows if int(r["balloon_count"]) in target_set]
+
+        by_count_map: dict[int, dict] = {}
+        by_donor_map: dict[str, dict] = {}
+        by_result_map: dict[str, dict] = {}
+
+        for r in rows:
+            cnt = int(r["balloon_count"])
+            nick = r["donor_nick"]
+            res = r["result_text"]
+            done = bool(r["is_done"])
+
+            bc = by_count_map.setdefault(cnt, {"balloon_count": cnt, "total_spins": 0, "pending_count": 0, "results": {}})
+            bc["total_spins"] += 1
+            if not done:
+                bc["pending_count"] += 1
+            bc["results"][res] = bc["results"].get(res, 0) + 1
+
+            bd = by_donor_map.setdefault(nick, {"donor_nick": nick, "total_spins": 0, "total_balloons": 0, "pending_count": 0, "results": {}})
+            bd["total_spins"] += 1
+            bd["total_balloons"] += cnt
+            if not done:
+                bd["pending_count"] += 1
+            bd["results"][res] = bd["results"].get(res, 0) + 1
+
+            br = by_result_map.setdefault(res, {"result_text": res, "total_count": 0, "pending_count": 0})
+            br["total_count"] += 1
+            if not done:
+                br["pending_count"] += 1
+
+        by_count = []
+        for cnt in sorted(by_count_map.keys()):
+            item = by_count_map[cnt]
+            item["results_list"] = [
+                {"result": k, "count": v}
+                for k, v in sorted(item["results"].items(), key=lambda x: (-x[1], x[0]))
+            ]
+            del item["results"]
+            by_count.append(item)
+
+        by_donor = []
+        for nick, item in sorted(by_donor_map.items(), key=lambda x: (-x[1]["total_spins"], -x[1]["total_balloons"], x[0])):
+            item["results_list"] = [
+                {"result": k, "count": v}
+                for k, v in sorted(item["results"].items(), key=lambda x: (-x[1], x[0]))
+            ]
+            del item["results"]
+            by_donor.append(item)
+
+        by_result = sorted(by_result_map.values(), key=lambda x: (-x["total_count"], x["result_text"]))
+
+        sess_rows = conn.execute(
+            "SELECT DISTINCT session_name FROM broadcast_roulette_logs ORDER BY session_name ASC"
+        ).fetchall()
+        sessions = [r["session_name"] for r in sess_rows if r["session_name"]]
+        if active_session not in sessions:
+            sessions.insert(0, active_session)
+
+        return {
+            "target_counts": targets,
+            "active_session": active_session,
+            "sessions": sessions,
+            "logs": rows,
+            "by_count": by_count,
+            "by_donor": by_donor,
+            "by_result": by_result,
+        }
+    finally:
+        conn.close()
+
+
+@app.put("/api/admin/roulette/settings")
+def admin_update_roulette_settings(body: RouletteSettingsBody, admin: dict = Depends(require_admin)):
+    targets = sorted({int(x) for x in body.target_counts if int(x) >= 1})[:30]
+    if not targets:
+        raise HTTPException(status_code=400, detail="1개 이상의 별풍선 개수를 입력해 주세요.")
+    active_session = clean_text(body.active_session, 40) or "오늘 방송"
+    now = utc_now_iso()
+    with transaction() as conn:
+        for k, v in (
+            ("roulette_target_counts", json.dumps(targets)),
+            ("roulette_active_session", active_session),
+        ):
+            conn.execute(
+                """
+                INSERT INTO site_settings (key, value, updated_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+                """,
+                (k, v, now),
+            )
+    return {"ok": True, "target_counts": targets, "active_session": active_session}
+
+
+@app.post("/api/admin/roulette/logs")
+def admin_create_roulette_log(body: RouletteLogCreateBody, admin: dict = Depends(require_admin)):
+    nick = clean_text(body.donor_nick, 40)
+    res = clean_text(body.result_text, 80)
+    memo = clean_text(body.memo, 160)
+    if not nick or not res:
+        raise HTTPException(status_code=400, detail="후원자 닉네임과 당첨 항목을 입력해 주세요.")
+    now = utc_now_iso()
+    with transaction() as conn:
+        _, active_session = _get_roulette_settings(conn)
+        sess = clean_text(body.session_name, 40) or active_session
+        cur = conn.execute(
+            """
+            INSERT INTO broadcast_roulette_logs
+            (session_name, donor_nick, balloon_count, result_text, memo, is_done, created_by, created_at)
+            VALUES (?, ?, ?, ?, ?, 0, ?, ?)
+            RETURNING id
+            """,
+            (sess, nick, int(body.balloon_count), res, memo, admin["id"], now),
+        )
+        row = cur.fetchone()
+        new_id = row["id"] if row else None
+    return {"ok": True, "id": new_id}
+
+
+@app.post("/api/admin/roulette/logs/bulk")
+def admin_bulk_create_roulette_logs(body: RouletteBulkCreateBody, admin: dict = Depends(require_admin)):
+    now = utc_now_iso()
+    inserted = 0
+    skipped_non_target = 0
+    unparsed = 0
+    with transaction() as conn:
+        targets, active_session = _get_roulette_settings(conn)
+        target_set = set(targets)
+        sess = clean_text(body.session_name, 40) or active_session
+        for raw_line in body.raw_text.splitlines()[:300]:
+            if not raw_line.strip():
+                continue
+            parsed = _parse_roulette_line(raw_line)
+            if not parsed:
+                unparsed += 1
+                continue
+            nick, cnt, res = parsed
+            if body.filter_to_targets and target_set and cnt not in target_set:
+                skipped_non_target += 1
+                continue
+            conn.execute(
+                """
+                INSERT INTO broadcast_roulette_logs
+                (session_name, donor_nick, balloon_count, result_text, memo, is_done, created_by, created_at)
+                VALUES (?, ?, ?, ?, '', 0, ?, ?)
+                """,
+                (sess, nick, cnt, res, admin["id"], now),
+            )
+            inserted += 1
+    return {
+        "ok": True,
+        "inserted_count": inserted,
+        "skipped_non_target": skipped_non_target,
+        "unparsed_count": unparsed,
+    }
+
+
+@app.patch("/api/admin/roulette/logs/{log_id}")
+def admin_update_roulette_log(log_id: int, body: RouletteLogUpdateBody, admin: dict = Depends(require_admin)):
+    with transaction() as conn:
+        row = conn.execute("SELECT id, is_done, result_text, memo FROM broadcast_roulette_logs WHERE id = ?", (log_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="기록을 찾을 수 없습니다.")
+        new_done = int(bool(body.is_done)) if body.is_done is not None else int(row["is_done"])
+        new_res = clean_text(body.result_text, 80) if body.result_text is not None else row["result_text"]
+        new_memo = clean_text(body.memo, 160) if body.memo is not None else row["memo"]
+        conn.execute(
+            "UPDATE broadcast_roulette_logs SET is_done = ?, result_text = ?, memo = ? WHERE id = ?",
+            (new_done, new_res, new_memo, log_id),
+        )
+    return {"ok": True, "is_done": bool(new_done)}
+
+
+@app.delete("/api/admin/roulette/logs/{log_id}")
+def admin_delete_roulette_log(log_id: int, admin: dict = Depends(require_admin)):
+    with transaction() as conn:
+        cur = conn.execute("DELETE FROM broadcast_roulette_logs WHERE id = ?", (log_id,))
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="기록을 찾을 수 없습니다.")
+    return {"ok": True}
+
+
+@app.delete("/api/admin/roulette/logs")
+def admin_clear_roulette_logs(session_name: str = "", admin: dict = Depends(require_admin)):
+    with transaction() as conn:
+        if session_name.strip():
+            conn.execute("DELETE FROM broadcast_roulette_logs WHERE session_name = ?", (session_name.strip(),))
+        else:
+            conn.execute("DELETE FROM broadcast_roulette_logs")
+    return {"ok": True}
+
+
 @app.get("/")
 @app.get("/notice")
 @app.get("/board")

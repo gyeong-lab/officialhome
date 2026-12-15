@@ -624,6 +624,45 @@ class SecurityAndPointsTests(unittest.TestCase):
         self.assertEqual(p1_row["author_profile_level"], enh_data["new_level"])
         self.assertIsNone(p2_row["author_profile_level"])
 
+    def test_admin_broadcast_roulette_tracker(self) -> None:
+        # Normal fan is blocked (403)
+        fan = ApiClient(self.base_url)
+        s_r, d_r = fan.request("POST", "/api/auth/register", {"username": "rlfan", "nickname": "룰렛팬", "password": "Password!123"})
+        self.assertEqual(s_r, 200)
+        fan.csrf_token = d_r["csrf_token"]
+        self.assertEqual(fan.request("GET", "/api/admin/roulette")[0], 403)
+
+        # Staff/admin can configure target counts and bulk-parse only target counts
+        mgr = ApiClient(self.base_url)
+        s_m, d_m = mgr.request("POST", "/api/auth/login", {"username": "manager", "password": "Manager!1234"})
+        self.assertEqual(s_m, 200)
+        mgr.csrf_token = d_m["csrf_token"]
+
+        s_cfg, _ = mgr.request("PUT", "/api/admin/roulette/settings", {"target_counts": [33, 100], "active_session": "오늘 방송"})
+        self.assertEqual(s_cfg, 200)
+
+        s_bulk, d_bulk = mgr.request(
+            "POST",
+            "/api/admin/roulette/logs/bulk",
+            {
+                "raw_text": "핑크단1호 | 33개 | 방셀\n아무개 10개 꽝\n홍길동 100개 노래 1곡",
+                "filter_to_targets": True,
+            },
+        )
+        self.assertEqual(s_bulk, 200)
+        self.assertEqual(d_bulk["inserted_count"], 2)
+        self.assertEqual(d_bulk["skipped_non_target"], 1)
+
+        s_get, d_get = mgr.request("GET", "/api/admin/roulette?only_targets=true")
+        self.assertEqual(s_get, 200)
+        self.assertEqual(len(d_get["logs"]), 2)
+        self.assertEqual(len(d_get["by_count"]), 2)
+
+        log_id = d_get["logs"][0]["id"]
+        s_patch, d_patch = mgr.request("PATCH", f"/api/admin/roulette/logs/{log_id}", {"is_done": True})
+        self.assertEqual(s_patch, 200)
+        self.assertTrue(d_patch["is_done"])
+
 
 if __name__ == "__main__":
     unittest.main()
