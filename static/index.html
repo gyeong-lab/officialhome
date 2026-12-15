@@ -1290,26 +1290,29 @@
         <!-- 1. Clean Top Bar -->
         <div class="card mb-12 rl-topbar" style="margin-bottom:14px">
           <div class="row-gap" style="flex-wrap:wrap">
-            <strong style="font-size:1.06rem">🎡 룰렛 자동 집계</strong>
+            <strong style="font-size:1.06rem">🎡 룰렛 집계</strong>
             <span class="badge-pink" id="adm-roulette-collector-badge">수집기 확인 중...</span>
             <span class="muted small" id="adm-roulette-summary-line">0건</span>
           </div>
           <div class="row-gap" style="flex-wrap:wrap">
-            <button type="button" class="btn btn-outline btn-sm" id="adm-rl-settings-toggle">⚙️ 설정 · 일괄입력</button>
+            <button type="button" class="btn btn-pink btn-sm" id="adm-rl-settings-toggle">🎯 기록 · 설정 열기</button>
             <button type="button" class="btn btn-outline btn-sm" id="adm-rl-refresh-btn">🔄 새로고침</button>
             <button type="button" class="btn btn-outline btn-sm" id="adm-rl-export-csv">📥 엑셀</button>
             <button type="button" class="btn btn-danger btn-sm" id="adm-rl-clear-btn">🗑️ 초기화</button>
           </div>
         </div>
 
-        <!-- Collapsible Settings & Bulk Import (hidden by default for clean view) -->
-        <div id="adm-rl-settings-drawer" class="grid-2 mb-12 hidden" style="margin-bottom:14px">
-          <div class="card">
-            <div class="card-header">
-              <h3>🎯 추적할 특정 개수 &amp; 회차</h3>
+        <!-- Collapsible Record & Settings Drawer (hidden by default; click tab/button to open & close) -->
+        <div id="adm-rl-settings-drawer" class="card mb-12 hidden" style="margin-bottom:14px">
+          <div class="card-header" style="flex-wrap:wrap; gap:8px; margin-bottom:12px">
+            <h3>🎯 특정 별풍선 개수 룰렛 기록 &amp; 설정</h3>
+            <div class="row-gap">
               <a href="https://weflab.com/" target="_blank" rel="noopener noreferrer" class="link-btn small">위플랩 ↗</a>
+              <button type="button" class="btn btn-outline btn-xs" id="adm-rl-settings-close">✕ 닫기</button>
             </div>
-            <form id="adm-roulette-settings-form" class="form-stack mt-12">
+          </div>
+          <div class="grid-2" style="gap:14px">
+            <form id="adm-roulette-settings-form" class="form-stack">
               <label>추적할 별풍선 개수 (쉼표 구분)
                 <input type="text" id="adm-roulette-targets" value="33, 55, 100, 300, 500, 1000" required />
               </label>
@@ -1319,12 +1322,11 @@
               <div id="adm-roulette-target-chips" class="row-gap" style="flex-wrap:wrap"></div>
               <button type="submit" class="btn btn-pink btn-sm">💾 설정 저장</button>
             </form>
-          </div>
 
-          <div class="card">
-            <h3>📋 위플랩 / 채팅 내역 일괄 붙여넣기</h3>
-            <form id="adm-roulette-bulk-form" class="form-stack mt-12">
-              <textarea id="adm-rl-bulk-text" rows="4" placeholder="핑크단1호 | 33개 | 방셀&#10;홍길동 100개 런지 3회"></textarea>
+            <form id="adm-roulette-bulk-form" class="form-stack">
+              <label>📋 위플랩 / 채팅 내역 일괄 붙여넣기
+                <textarea id="adm-rl-bulk-text" rows="4" placeholder="위플랩 내역을 그대로 복사해 붙여넣거나&#10;핑크단1호 | 33개 | 방셀"></textarea>
+              </label>
               <label class="checkbox-row" style="font-size:0.84rem">
                 <input type="checkbox" id="adm-rl-filter-targets" checked />
                 <span>설정한 특정 개수만 골라서 기록</span>
@@ -1332,13 +1334,20 @@
               <button type="submit" class="btn btn-primary btn-sm">✨ 자동 파싱 &amp; 등록</button>
             </form>
           </div>
+          <form id="adm-roulette-add-form" class="rl-quick-add mt-12" style="padding-top:12px; border-top:1px solid var(--border)">
+            <input type="text" id="adm-rl-nick" placeholder="직접 추가: 후원자 *" maxlength="40" required />
+            <input type="number" id="adm-rl-count" min="1" max="1000000" placeholder="개수 *" required />
+            <input type="text" id="adm-rl-result" placeholder="당첨 결과 *" maxlength="80" required />
+            <input type="text" id="adm-rl-memo" placeholder="메모 (선택)" maxlength="160" />
+            <button type="submit" class="btn btn-outline btn-sm">+ 직접 추가</button>
+          </form>
         </div>
 
-        <!-- 2. Remaining Tasks Totals (Red when Done) -->
+        <!-- 2. TOP: Remaining Tasks Totals (Summary First) -->
         <div class="card mb-12" style="margin-bottom:14px">
           <div class="card-header" style="flex-wrap:wrap; gap:8px">
             <div>
-              <h3>🔥 남은 할 일 최종 합계</h3>
+              <h3>🔥 총 정리 — 남은 할 일 최종 합계</h3>
               <span class="muted small">당첨 수량을 자동 합산하고 후원자를 함께 표시합니다. <strong>완료</strong> 시 빨간색으로 바뀌며 합계에서 제외됩니다.</span>
             </div>
             <span class="badge-pink" id="adm-rl-total-pending-badge">남은 0종</span>
@@ -1346,10 +1355,59 @@
           <div id="adm-roulette-pending-totals" class="rl-totals-grid mt-12"></div>
         </div>
 
-        <!-- 3. Clean Test Donation + Wheel Quick Pick -->
+        <!-- 3. MIDDLE: Total Logs + Search (ID, Nickname, Count) -->
         <div class="card mb-12" style="margin-bottom:14px">
+          <div class="rl-filter-bar">
+            <div class="tab-pills" id="adm-rl-subtabs">
+              <button type="button" class="pill active" data-rltab="logs">📜 당첨 기록표</button>
+              <button type="button" class="pill" data-rltab="donors">👤 후원자 순위</button>
+              <button type="button" class="pill" data-rltab="counts">📊 개수별 통계</button>
+            </div>
+            <div class="row-gap" style="flex-wrap:wrap">
+              <select id="adm-rl-session-filter" style="width:auto; min-width:110px">
+                <option value="">전체 회차</option>
+              </select>
+              <label class="checkbox-row" style="font-size:0.82rem">
+                <input type="checkbox" id="adm-rl-only-targets" checked />
+                <span>특정 개수만</span>
+              </label>
+              <label class="checkbox-row" style="font-size:0.82rem">
+                <input type="checkbox" id="adm-rl-only-pending" />
+                <span>미완료만</span>
+              </label>
+              <input type="text" id="adm-rl-search" placeholder="🔍 닉네임·아이디·개수 검색" style="width:190px" maxlength="40" />
+            </div>
+          </div>
+
+          <div id="adm-rl-panel-logs" class="rl-table-wrap mt-12">
+            <table class="rl-table">
+              <thead>
+                <tr>
+                  <th>시간</th>
+                  <th>후원자</th>
+                  <th>개수</th>
+                  <th>룰렛 결과</th>
+                  <th>메모</th>
+                  <th>관리</th>
+                </tr>
+              </thead>
+              <tbody id="adm-roulette-logs"></tbody>
+            </table>
+          </div>
+
+          <div id="adm-rl-panel-donors" class="list-stack mt-12 hidden">
+            <div id="adm-roulette-by-donor" class="list-stack"></div>
+          </div>
+
+          <div id="adm-rl-panel-counts" class="list-stack mt-12 hidden">
+            <div id="adm-roulette-by-count" class="list-stack"></div>
+          </div>
+        </div>
+
+        <!-- 4. BOTTOM: Wheel Presets & Test / Quick Pick -->
+        <div class="card">
           <div class="card-header" style="flex-wrap:wrap; gap:8px">
-            <h3>🧪 후원 테스트 &amp; 🎡 룰렛 빠른 기록</h3>
+            <h3>🎡 개수별 룰렛 판 &amp; 후원 테스트 · 빠른 기록</h3>
             <button type="button" class="btn btn-outline btn-sm" id="adm-rl-wheel-edit-toggle">✏️ 룰렛 판 편집/추가</button>
           </div>
           <div class="row-gap mt-12" style="flex-wrap:wrap">
@@ -1376,63 +1434,6 @@
               <button type="submit" class="btn btn-pink btn-sm">💾 룰렛 판 저장</button>
             </div>
           </form>
-        </div>
-
-        <!-- 4. Clean Single Table + Subtabs -->
-        <div class="card">
-          <div class="rl-filter-bar">
-            <div class="tab-pills" id="adm-rl-subtabs">
-              <button type="button" class="pill active" data-rltab="logs">📜 당첨 기록표</button>
-              <button type="button" class="pill" data-rltab="donors">👤 후원자 순위</button>
-              <button type="button" class="pill" data-rltab="counts">📊 개수별 통계</button>
-            </div>
-            <div class="row-gap" style="flex-wrap:wrap">
-              <select id="adm-rl-session-filter" style="width:auto; min-width:110px">
-                <option value="">전체 회차</option>
-              </select>
-              <label class="checkbox-row" style="font-size:0.82rem">
-                <input type="checkbox" id="adm-rl-only-targets" checked />
-                <span>특정 개수만</span>
-              </label>
-              <label class="checkbox-row" style="font-size:0.82rem">
-                <input type="checkbox" id="adm-rl-only-pending" />
-                <span>미완료만</span>
-              </label>
-              <input type="text" id="adm-rl-search" placeholder="🔍 검색..." style="width:140px" maxlength="32" />
-            </div>
-          </div>
-
-          <form id="adm-roulette-add-form" class="rl-quick-add mt-12">
-            <input type="text" id="adm-rl-nick" placeholder="직접입력: 후원자 *" maxlength="40" required />
-            <input type="number" id="adm-rl-count" min="1" max="1000000" placeholder="개수 *" required />
-            <input type="text" id="adm-rl-result" placeholder="당첨 결과 *" maxlength="80" required />
-            <input type="text" id="adm-rl-memo" placeholder="메모 (선택)" maxlength="160" />
-            <button type="submit" class="btn btn-outline btn-sm">+ 직접 추가</button>
-          </form>
-
-          <div id="adm-rl-panel-logs" class="rl-table-wrap mt-12">
-            <table class="rl-table">
-              <thead>
-                <tr>
-                  <th>시간</th>
-                  <th>후원자</th>
-                  <th>개수</th>
-                  <th>룰렛 결과</th>
-                  <th>메모</th>
-                  <th>관리</th>
-                </tr>
-              </thead>
-              <tbody id="adm-roulette-logs"></tbody>
-            </table>
-          </div>
-
-          <div id="adm-rl-panel-donors" class="list-stack mt-12 hidden">
-            <div id="adm-roulette-by-donor" class="list-stack"></div>
-          </div>
-
-          <div id="adm-rl-panel-counts" class="list-stack mt-12 hidden">
-            <div id="adm-roulette-by-count" class="list-stack"></div>
-          </div>
         </div>
       </div>
     </section>
@@ -1693,6 +1694,6 @@
   <script src="/static/streamer.js?v=20261213m" defer></script>
   <script src="/static/duckrace.js?v=20261213g" defer></script>
   <script src="/static/playlist.js?v=20261213m" defer></script>
-  <script src="/static/app.js?v=20261216i" defer></script>
+  <script src="/static/app.js?v=20261216j" defer></script>
 </body>
 </html>

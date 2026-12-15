@@ -4290,11 +4290,23 @@
     admBroadcastBound = true;
 
     const settingsToggle = document.getElementById("adm-rl-settings-toggle");
+    const settingsClose = document.getElementById("adm-rl-settings-close");
     const settingsDrawer = document.getElementById("adm-rl-settings-drawer");
     if (settingsToggle && settingsDrawer) {
+      const syncToggleLabel = () => {
+        const isHidden = settingsDrawer.classList.contains("hidden");
+        settingsToggle.textContent = isHidden ? "🎯 기록 · 설정 열기" : "🎯 기록 · 설정 닫기";
+      };
       settingsToggle.addEventListener("click", () => {
         settingsDrawer.classList.toggle("hidden");
+        syncToggleLabel();
       });
+      if (settingsClose) {
+        settingsClose.addEventListener("click", () => {
+          settingsDrawer.classList.add("hidden");
+          syncToggleLabel();
+        });
+      }
     }
 
     const testBtn = document.getElementById("adm-rl-test-btn");

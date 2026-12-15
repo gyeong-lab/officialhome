@@ -5773,7 +5773,14 @@ def _parse_roulette_bulk(raw_text: str) -> tuple[list[tuple[str, int, str, str]]
             unparsed += 1
             continue
 
-        nick_parts = [blk[j] for j in range(idx, amt_idx) if not _WEFLAB_ID_RE.match(blk[j])]
+        donor_id = ""
+        nick_parts = []
+        for j in range(idx, amt_idx):
+            if _WEFLAB_ID_RE.match(blk[j]):
+                if not donor_id:
+                    donor_id = blk[j][1:-1]
+            else:
+                nick_parts.append(blk[j])
         nick = clean_text(" ".join(nick_parts), 40)
         if not nick:
             unparsed += 1
@@ -5791,6 +5798,8 @@ def _parse_roulette_bulk(raw_text: str) -> tuple[list[tuple[str, int, str, str]]
                 chat_lines.append(blk[j])
 
         memo_parts: list[str] = []
+        if donor_id:
+            memo_parts.append(f"@{donor_id}")
         if kind and kind != "별풍선":
             memo_parts.append(kind)
         if chat_lines:
