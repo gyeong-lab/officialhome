@@ -682,6 +682,62 @@ class SecurityAndPointsTests(unittest.TestCase):
         lunge3 = next(t for t in d_g3["pending_totals"] if t["task_name"] == "런지")
         self.assertEqual(lunge3["remaining_amount"], 0)
 
+        # Verify Weflab multi-line paste parsing (with roulette %, subscription skip, and numeric-like nick)
+        weflab_sample = """별풍선
+
+2026-12-04 02:32:52
+
+당근맛그라탕
+(carotti)
+
+370개
+
+ㅎㅇ
+
+(0.6%) 2997
+
+구독
+
+2026-12-04 01:57:47
+
+MK저격러
+(gudcks0423)
+
+1개월
+
+별풍선
+
+2026-12-03 02:57:25
+
+블리BB
+(zzanggh)
+
+130개
+
+삼천개는 맞추장
+
+(22%) 먹어+1
+
+별풍선
+
+2026-12-01 23:31:09
+
+1,000,000개.
+(tnseks8577)
+
+1개
+
+왤캐이뻐양
+"""
+        s_wf, d_wf = mgr.request(
+            "POST",
+            "/api/admin/roulette/logs/bulk",
+            {"raw_text": weflab_sample, "filter_to_targets": False},
+        )
+        self.assertEqual(s_wf, 200)
+        self.assertEqual(d_wf["inserted_count"], 3)
+        self.assertEqual(d_wf["unparsed_count"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

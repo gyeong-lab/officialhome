@@ -5680,6 +5680,134 @@ def _parse_roulette_line(line: str) -> tuple[str, int, str] | None:
     return None
 
 
+_WEFLAB_TYPES = {"별풍선", "구독", "애드벌룬", "영상 풍선", "영상풍선", "시그니처", "선물"}
+_WEFLAB_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}$")
+_WEFLAB_ID_RE = re.compile(r"^\([a-zA-Z0-9_\-]+\)$")
+_WEFLAB_AMT_RE = re.compile(r"^(\d[\d,]*)\s*개$")
+_WEFLAB_SUB_RE = re.compile(r"^(\d[\d,]*)\s*개월$")
+_WEFLAB_ROULETTE_RE = re.compile(r"^\(\s*[\d.]+\s*%\s*\)\s*(.+)$")
+
+
+def _parse_roulette_bulk(raw_text: str) -> tuple[list[tuple[str, int, str, str]], int]:
+    """Parse either Weflab multi-line donation blocks or single-line roulette entries."""
+    lines = [ln.strip() for ln in raw_text.splitlines()[:5000] if ln.strip()]
+    if not lines:
+        return [], 0
+
+    has_weflab_ts = any(_WEFLAB_TS_RE.match(ln) for ln in lines)
+    type_hits = sum(1 for ln in lines if ln in _WEFLAB_TYPES)
+    if not has_weflab_ts and type_hits < 2:
+        entries: list[tuple[str, int, str, str]] = []
+        unparsed = 0
+        for ln in lines:
+            parsed = _parse_roulette_line(ln)
+            if parsed:
+                entries.append((parsed[0], parsed[1], parsed[2], ""))
+            else:
+                unparsed += 1
+        return entries, unparsed
+
+    # Group lines into Weflab donation blocks
+    blocks: list[list[str]] = []
+    cur: list[str] = []
+    for ln in lines:
+        is_type = ln in _WEFLAB_TYPES
+        is_ts = bool(_WEFLAB_TS_RE.match(ln))
+        if is_type:
+            if cur:
+                blocks.append(cur)
+            cur = [ln]
+        elif is_ts:
+            # Start a new block if current already has a timestamp or non-type lines
+            if cur and (any(_WEFLAB_TS_RE.match(x) for x in cur) or len(cur) > 1 or cur[0] not in _WEFLAB_TYPES):
+                blocks.append(cur)
+                cur = [ln]
+            else:
+                cur.append(ln)
+        else:
+            cur.append(ln)
+    if cur:
+        blocks.append(cur)
+
+    entries = []
+    unparsed = 0
+    for blk in blocks:
+        idx = 0
+        kind = ""
+        if idx < len(blk) and blk[idx] in _WEFLAB_TYPES:
+            kind = blk[idx]
+            idx += 1
+        ts = ""
+        if idx < len(blk) and _WEFLAB_TS_RE.match(blk[idx]):
+            ts = blk[idx]
+            idx += 1
+
+        # Find amount line (preferring the one after nick/id)
+        amt_idx = -1
+        is_sub = False
+        for j in range(idx, len(blk)):
+            if _WEFLAB_SUB_RE.match(blk[j]):
+                is_sub = True
+                amt_idx = j
+                break
+            if _WEFLAB_AMT_RE.match(blk[j]):
+                # Guard against a nickname like "100개" if the very next line is "(userid)"
+                if j == idx and j + 1 < len(blk) and _WEFLAB_ID_RE.match(blk[j + 1]):
+                    continue
+                amt_idx = j
+                break
+
+        if is_sub or kind == "구독":
+            # Subscription entries ("1개월") are not balloon roulette donations; skip cleanly
+            continue
+        if amt_idx == -1:
+            unparsed += 1
+            continue
+
+        cnt_m = _WEFLAB_AMT_RE.match(blk[amt_idx])
+        if not cnt_m:
+            unparsed += 1
+            continue
+        cnt = int(cnt_m.group(1).replace(",", ""))
+        if cnt < 1:
+            unparsed += 1
+            continue
+
+        nick_parts = [blk[j] for j in range(idx, amt_idx) if not _WEFLAB_ID_RE.match(blk[j])]
+        nick = clean_text(" ".join(nick_parts), 40)
+        if not nick:
+            unparsed += 1
+            continue
+
+        roulette_results: list[str] = []
+        chat_lines: list[str] = []
+        for j in range(amt_idx + 1, len(blk)):
+            rm = _WEFLAB_ROULETTE_RE.match(blk[j])
+            if rm:
+                res_txt = clean_text(rm.group(1), 80)
+                if res_txt:
+                    roulette_results.append(res_txt)
+            else:
+                chat_lines.append(blk[j])
+
+        memo_parts: list[str] = []
+        if kind and kind != "별풍선":
+            memo_parts.append(kind)
+        if chat_lines:
+            memo_parts.append(" ".join(chat_lines))
+        if ts:
+            memo_parts.append(ts)
+        memo = clean_text(" · ".join(memo_parts), 160)
+
+        if roulette_results:
+            for res_txt in roulette_results:
+                entries.append((nick, cnt, res_txt, memo))
+        else:
+            entries.append((nick, cnt, "일반 후원", memo))
+
+    return entries, unparsed
+
+
 @app.get("/api/admin/roulette")
 def admin_get_roulette(
     session_name: str = "",
@@ -5969,19 +6097,12 @@ def admin_bulk_create_roulette_logs(body: RouletteBulkCreateBody, admin: dict = 
     now = utc_now_iso()
     inserted = 0
     skipped_non_target = 0
-    unparsed = 0
+    entries, unparsed = _parse_roulette_bulk(body.raw_text)
     with transaction() as conn:
         targets, active_session = _get_roulette_settings(conn)
         target_set = set(targets)
         sess = clean_text(body.session_name, 40) or active_session
-        for raw_line in body.raw_text.splitlines()[:300]:
-            if not raw_line.strip():
-                continue
-            parsed = _parse_roulette_line(raw_line)
-            if not parsed:
-                unparsed += 1
-                continue
-            nick, cnt, res = parsed
+        for nick, cnt, res, memo in entries:
             if body.filter_to_targets and target_set and cnt not in target_set:
                 skipped_non_target += 1
                 continue
@@ -5989,9 +6110,9 @@ def admin_bulk_create_roulette_logs(body: RouletteBulkCreateBody, admin: dict = 
                 """
                 INSERT INTO broadcast_roulette_logs
                 (session_name, donor_nick, balloon_count, result_text, memo, is_done, created_by, created_at)
-                VALUES (?, ?, ?, ?, '', 0, ?, ?)
+                VALUES (?, ?, ?, ?, ?, 0, ?, ?)
                 """,
-                (sess, nick, cnt, res, admin["id"], now),
+                (sess, nick, cnt, res, memo, admin["id"], now),
             )
             inserted += 1
     return {
