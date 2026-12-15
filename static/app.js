@@ -4210,7 +4210,13 @@
       }
 
       const summaryEl = document.getElementById("adm-roulette-summary-line");
-      const logs = data.logs || [];
+      const rawLogs = data.logs || [];
+      const searchKw = (document.getElementById("adm-rl-search")?.value || "").trim().toLowerCase();
+      const logs = searchKw
+        ? rawLogs.filter((l) =>
+            `${l.donor_nick} ${l.balloon_count} ${l.result_text} ${l.memo || ""}`.toLowerCase().includes(searchKw)
+          )
+        : rawLogs;
       if (summaryEl) {
         const pendingCnt = logs.filter((l) => !l.is_done).length;
         summaryEl.textContent = `총 ${logs.length}건 · 미완료 ${pendingCnt}건`;
@@ -4220,56 +4226,33 @@
       if (logsWrap) {
         clear(logsWrap);
         if (!logs.length) {
-          logsWrap.appendChild(el("p", { className: "muted small", textContent: "조건에 맞는 룰렛 기록이 없습니다." }));
+          logsWrap.appendChild(
+            el("tr", {}, [
+              el("td", {
+                colSpan: "6",
+                className: "muted small",
+                style: "text-align:center; padding:20px",
+                textContent: "조건에 맞는 룰렛 기록이 없습니다.",
+              }),
+            ])
+          );
         } else {
           logs.forEach((item) => {
-            const doneChk = el("input", { type: "checkbox" });
-            doneChk.checked = Boolean(item.is_done);
-            doneChk.style.cssText = "width:18px; height:18px; accent-color:#ec4899; cursor:pointer; flex-shrink:0;";
-            doneChk.addEventListener("change", async () => {
-              try {
-                await api(`/api/admin/roulette/logs/${item.id}`, {
-                  method: "PATCH",
-                  body: { is_done: doneChk.checked },
-                });
-                loadAdminBroadcastTab();
-              } catch (err) {
-                showToast(err.message);
-              }
-            });
-
+            const dtTxt = formatDate(item.created_at).slice(5, 16);
             logsWrap.appendChild(
-              el(
-                "div",
-                {
-                  className: `list-item${item.is_done ? " rl-log-done" : ""}`,
-                },
-                [
-                  el("div", { className: "row-gap", style: "flex:1; min-width:0; align-items:flex-start" }, [
-                    doneChk,
-                    el("div", { style: "min-width:0" }, [
-                      el("div", { className: "row-gap", style: "flex-wrap:wrap" }, [
-                        el("span", { className: "badge-pink", textContent: `${Number(item.balloon_count).toLocaleString()}개` }),
-                        el("strong", {
-                          textContent: `${item.donor_nick} 님 후원`,
-                        }),
-                        el("span", {
-                          className: "rl-res-txt",
-                          textContent: `→ ${item.result_text}`,
-                          style: "font-weight:700",
-                        }),
-                      ]),
-                      el("div", {
-                        className: "muted small",
-                        style: "margin-top:3px",
-                        textContent: `[${item.session_name}] ${item.memo ? `${item.memo} · ` : ""}${formatDate(item.created_at)}`,
-                      }),
-                    ]),
-                  ]),
-                  el("div", { className: "row-gap" }, [
+              el("tr", { className: item.is_done ? "rl-log-done" : "" }, [
+                el("td", { className: "muted small", style: "white-space:nowrap", textContent: dtTxt }),
+                el("td", {}, [el("strong", { textContent: item.donor_nick })]),
+                el("td", { style: "white-space:nowrap" }, [
+                  el("span", { className: "badge-pink", textContent: `${Number(item.balloon_count).toLocaleString()}개` }),
+                ]),
+                el("td", { className: "rl-res-txt", style: "font-weight:700", textContent: item.result_text }),
+                el("td", { className: "muted small", textContent: item.memo || "-" }),
+                el("td", { style: "white-space:nowrap" }, [
+                  el("div", { className: "row-gap", style: "gap:4px" }, [
                     el("button", {
                       type: "button",
-                      className: `btn btn-sm ${item.is_done ? "btn-done-red" : "btn-outline"}`,
+                      className: `btn btn-xs ${item.is_done ? "btn-done-red" : "btn-outline"}`,
                       textContent: item.is_done ? "완료됨" : "완료",
                       onClick: async () => {
                         await api(`/api/admin/roulette/logs/${item.id}`, {
@@ -4281,7 +4264,7 @@
                     }),
                     el("button", {
                       type: "button",
-                      className: "btn btn-danger btn-sm",
+                      className: "btn btn-danger btn-xs",
                       textContent: "삭제",
                       onClick: async () => {
                         await api(`/api/admin/roulette/logs/${item.id}`, { method: "DELETE" });
@@ -4289,8 +4272,8 @@
                       },
                     }),
                   ]),
-                ]
-              )
+                ]),
+              ])
             );
           });
         }
@@ -4379,6 +4362,20 @@
     ["adm-rl-session-filter", "adm-rl-only-targets", "adm-rl-only-pending"].forEach((id) => {
       const node = document.getElementById(id);
       if (node) node.addEventListener("change", () => loadAdminBroadcastTab());
+    });
+    const rlSearchIn = document.getElementById("adm-rl-search");
+    if (rlSearchIn) rlSearchIn.addEventListener("input", () => loadAdminBroadcastTab());
+    const rlRefreshBtn = document.getElementById("adm-rl-refresh-btn");
+    if (rlRefreshBtn) rlRefreshBtn.addEventListener("click", () => loadAdminBroadcastTab());
+    document.querySelectorAll("#adm-rl-subtabs .pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        const target = pill.dataset.rltab;
+        document.querySelectorAll("#adm-rl-subtabs .pill").forEach((p) => p.classList.toggle("active", p === pill));
+        ["logs", "donors", "counts"].forEach((k) => {
+          const panel = document.getElementById(`adm-rl-panel-${k}`);
+          if (panel) panel.classList.toggle("hidden", k !== target);
+        });
+      });
     });
 
     const csvBtn = document.getElementById("adm-rl-export-csv");
