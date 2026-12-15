@@ -192,6 +192,43 @@ class SecurityAndPointsTests(unittest.TestCase):
         )
         self.assertEqual(forge_s, 403)
 
+        # Admin can directly assign a SOOP ID to a non-verified fan and chat points immediately work
+        fan2 = ApiClient(self.base_url)
+        s_r2, d_r2 = fan2.request(
+            "POST",
+            "/api/auth/register",
+            {"username": "fan_nolink", "nickname": "미연동팬", "password": "Password!123"},
+        )
+        self.assertEqual(s_r2, 200)
+        fan2_id = d_r2["user"]["id"]
+
+        mgr = ApiClient(self.base_url)
+        s_ml, d_ml = mgr.request("POST", "/api/auth/login", {"username": "manager", "password": "Manager!1234"})
+        self.assertEqual(s_ml, 200)
+        mgr.csrf_token = d_ml["csrf_token"]
+
+        s_link, d_link = mgr.request(
+            "POST",
+            f"/api/admin/users/{fan2_id}/soop-link",
+            {"soop_id": "direct_soop_77"},
+        )
+        self.assertEqual(s_link, 200)
+        self.assertTrue(d_link["soop_verified"])
+        self.assertEqual(d_link["soop_id"], "direct_soop_77")
+
+        chat_p3 = {"soop_id": "direct_soop_77", "message": "관리자 지정 연동 채팅!", "event_id": "evt-direct-1"}
+        chat_sig3 = compute_soop_signature(json.dumps(chat_p3).encode("utf-8"))
+        c3_s, c3_d = collector.request(
+            "POST",
+            "/api/integrations/soop/chat-events",
+            chat_p3,
+            headers={"X-Soop-Signature": chat_sig3},
+            include_csrf=False,
+        )
+        self.assertEqual(c3_s, 200)
+        self.assertEqual(c3_d["status"], "awarded")
+        self.assertEqual(c3_d["balance"], 2005)
+
     def test_03_staff_and_admin_can_edit_delete_all_normal_fan_blocked(self) -> None:
         fan = ApiClient(self.base_url)
         _, fan_data = fan.request(

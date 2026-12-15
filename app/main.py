@@ -3165,6 +3165,51 @@ class UserBanBody(BaseModel):
     reason: str = Field(default="", max_length=120)
 
 
+class AdminSoopLinkBody(BaseModel):
+    soop_id: str = Field(default="", max_length=40)
+
+
+@app.post("/api/admin/users/{user_id}/soop-link")
+def admin_link_soop_account(user_id: int, body: AdminSoopLinkBody, admin: dict = Depends(require_admin)):
+    soop_id = clean_text(body.soop_id, 40).strip().lower()
+    with transaction() as conn:
+        target = conn.execute("SELECT id, nickname, username FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not target:
+            raise HTTPException(status_code=404, detail="회원을 찾을 수 없습니다.")
+
+        if soop_id:
+            if not re.fullmatch(r"[a-z0-9_.-]{2,40}", soop_id):
+                raise HTTPException(status_code=400, detail="SOOP 아이디 형식이 올바르지 않습니다. (영문/숫자/._- 2~40자)")
+            conflict = conn.execute(
+                "SELECT id, nickname FROM users WHERE LOWER(TRIM(COALESCE(soop_id, ''))) = ? AND soop_verified = 1 AND id != ?",
+                (soop_id, user_id),
+            ).fetchone()
+            if conflict:
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"이미 '{conflict['nickname']}' 회원에게 연동된 SOOP 아이디입니다.",
+                )
+            conn.execute(
+                """
+                UPDATE users
+                SET soop_id = ?, soop_verified = 1, soop_pending_id = NULL, soop_verify_code = NULL
+                WHERE id = ?
+                """,
+                (soop_id, user_id),
+            )
+            return {"ok": True, "soop_id": soop_id, "soop_verified": True}
+
+        conn.execute(
+            """
+            UPDATE users
+            SET soop_id = NULL, soop_verified = 0, soop_pending_id = NULL, soop_verify_code = NULL
+            WHERE id = ?
+            """,
+            (user_id,),
+        )
+        return {"ok": True, "soop_id": None, "soop_verified": False}
+
+
 @app.get("/api/admin/users")
 def admin_list_users(admin: dict = Depends(require_admin)):
     conn = get_connection()

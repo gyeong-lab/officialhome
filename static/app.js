@@ -4384,6 +4384,68 @@
     }
   }
 
+  function buildAdminSoopLinkBox(u) {
+    const soopIn = el("input", {
+      type: "text",
+      maxlength: "40",
+      value: u.soop_id || u.soop_pending_id || "",
+      placeholder: "예: soop_user123 (비우고 해제 가능)",
+    });
+    const linkBtn = el("button", {
+      type: "button",
+      className: "btn btn-pink btn-sm",
+      textContent: "🔗 SOOP 연동 지정",
+      onClick: async () => {
+        const val = soopIn.value.trim();
+        if (!val) return showToast("연동할 SOOP 아이디를 입력해 주세요.");
+        linkBtn.disabled = true;
+        try {
+          const res = await api(`/api/admin/users/${u.id}/soop-link`, {
+            method: "POST",
+            body: { soop_id: val },
+          });
+          closeModal();
+          showToast(`${u.nickname}님에게 SOOP 계정(${res.soop_id})이 즉시 연동되었습니다! 이제 채팅 시 포인트가 적립됩니다.`);
+          if (state.user && Number(u.id) === Number(state.user.id)) await refreshMe();
+          loadAdminPage();
+        } catch (err) {
+          showToast(err.message);
+        } finally {
+          linkBtn.disabled = false;
+        }
+      },
+    });
+    const rowChildren = [soopIn, linkBtn];
+    if (u.soop_verified && u.soop_id) {
+      rowChildren.push(
+        el("button", {
+          type: "button",
+          className: "btn btn-outline btn-sm",
+          textContent: "연동 해제",
+          onClick: async () => {
+            try {
+              await api(`/api/admin/users/${u.id}/soop-link`, {
+                method: "POST",
+                body: { soop_id: "" },
+              });
+              closeModal();
+              showToast(`${u.nickname}님의 SOOP 연동이 해제되었습니다.`);
+              if (state.user && Number(u.id) === Number(state.user.id)) await refreshMe();
+              loadAdminPage();
+            } catch (err) {
+              showToast(err.message);
+            }
+          },
+        })
+      );
+    }
+    return el("div", { className: "info-box form-stack", style: "gap:8px" }, [
+      el("strong", { textContent: "🔗 관리자 직접 SOOP 계정 지정 (채팅 포인트 즉시 적립)" }),
+      el("div", { className: "muted small", textContent: "회원이 !인증 하지 않아도 관리자가 SOOP 아이디를 지정하면 즉시 인증 완료 처리됩니다." }),
+      el("div", { className: "row-gap", style: "flex-wrap:wrap" }, rowChildren),
+    ]);
+  }
+
   function openSoopUserActionModal(u) {
     const nowMs = Date.now();
     const isTempBanned = Boolean(u.ban_until && new Date(u.ban_until).getTime() > nowMs);
@@ -4414,6 +4476,7 @@
         ? el("div", { className: "info-box", textContent: `⏳ SOOP 인증 대기 중: ${u.soop_pending_id}` })
         : el("div", { className: "info-box", textContent: "❌ 연동된 SOOP 계정이 없습니다." });
     stack.appendChild(soopInfo);
+    stack.appendChild(buildAdminSoopLinkBox(u));
 
     const statusText = u.is_blacklisted
       ? `⛔ 현재 영구 활동금지 상태 (사유: ${u.ban_reason || "-"})`
@@ -5118,6 +5181,7 @@
 
   function openUserManageModal(u, isBanned) {
     const stack = el("div", { className: "form-stack" });
+    stack.appendChild(buildAdminSoopLinkBox(u));
 
     if (state.user.role === "admin" || state.user.username === "1234gung") {
       const roleSelect = el("select", {}, [
