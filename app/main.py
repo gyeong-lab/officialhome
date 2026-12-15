@@ -172,7 +172,7 @@ def get_current_session(request: Request) -> dict | None:
             """
             SELECT s.token_hash, s.csrf_token, s.expires_at,
                    u.id, u.username, u.nickname, u.role, u.points,
-                   u.soop_id, u.soop_verified, u.soop_pending_id, u.soop_verify_code,
+                   u.soop_id, u.soop_verified, u.soop_silent_link, u.soop_pending_id, u.soop_verify_code,
                    u.ban_until, u.is_blacklisted, u.ban_reason, u.double_points_until,
                    u.profile_level, u.profile_tickets
             FROM sessions s
@@ -212,14 +212,15 @@ def require_admin(session: dict = Depends(require_csrf)) -> dict:
 
 
 def _serialize_user(row: dict) -> dict:
+    is_silent_hidden = bool(row.get("soop_silent_link")) and row.get("role") not in ("admin", "staff")
     return {
         "id": row["id"],
         "username": row["username"],
         "nickname": row["nickname"],
         "role": row["role"],
         "points": row["points"],
-        "soop_id": row["soop_id"],
-        "soop_verified": bool(row["soop_verified"]),
+        "soop_id": None if is_silent_hidden else row["soop_id"],
+        "soop_verified": False if is_silent_hidden else bool(row["soop_verified"]),
         "soop_pending_id": row["soop_pending_id"],
         "soop_verify_code": row["soop_verify_code"],
         "double_points_until": row.get("double_points_until"),
@@ -822,7 +823,7 @@ def _process_soop_chat_event(soop_id_raw: str, message_raw: str, event_id: str |
             conn.execute(
                 """
                 UPDATE users
-                SET soop_id = ?, soop_verified = 1, soop_pending_id = NULL, soop_verify_code = NULL
+                SET soop_id = ?, soop_verified = 1, soop_silent_link = 0, soop_pending_id = NULL, soop_verify_code = NULL
                 WHERE id = ?
                 """,
                 (soop_id, pending_user["id"]),
@@ -894,7 +895,8 @@ def _process_soop_chat_event(soop_id_raw: str, message_raw: str, event_id: str |
 @app.get("/api/integrations/soop/collector/status")
 def soop_collector_status(session: dict | None = Depends(get_current_session)):
     is_mgr = bool(session and session.get("role") in ("admin", "staff"))
-    my_soop = (session.get("soop_id") or "") if (session and session.get("soop_verified")) else None
+    is_silent_hidden = bool(session and session.get("soop_silent_link") and not is_mgr)
+    my_soop = (session.get("soop_id") or "") if (session and session.get("soop_verified") and not is_silent_hidden) else None
     st = get_collector_status(my_soop, include_all=is_mgr)
     if session:
         conn = get_connection()
@@ -3192,22 +3194,22 @@ def admin_link_soop_account(user_id: int, body: AdminSoopLinkBody, admin: dict =
             conn.execute(
                 """
                 UPDATE users
-                SET soop_id = ?, soop_verified = 1, soop_pending_id = NULL, soop_verify_code = NULL
+                SET soop_id = ?, soop_verified = 1, soop_silent_link = 1, soop_pending_id = NULL, soop_verify_code = NULL
                 WHERE id = ?
                 """,
                 (soop_id, user_id),
             )
-            return {"ok": True, "soop_id": soop_id, "soop_verified": True}
+            return {"ok": True, "soop_id": soop_id, "soop_verified": True, "soop_silent_link": True}
 
         conn.execute(
             """
             UPDATE users
-            SET soop_id = NULL, soop_verified = 0, soop_pending_id = NULL, soop_verify_code = NULL
+            SET soop_id = NULL, soop_verified = 0, soop_silent_link = 0, soop_pending_id = NULL, soop_verify_code = NULL
             WHERE id = ?
             """,
             (user_id,),
         )
-        return {"ok": True, "soop_id": None, "soop_verified": False}
+        return {"ok": True, "soop_id": None, "soop_verified": False, "soop_silent_link": False}
 
 
 @app.get("/api/admin/users")
@@ -3216,7 +3218,7 @@ def admin_list_users(admin: dict = Depends(require_admin)):
     try:
         rows = conn.execute(
             """
-            SELECT id, username, nickname, role, points, soop_id, soop_verified, soop_pending_id,
+            SELECT id, username, nickname, role, points, soop_id, soop_verified, soop_silent_link, soop_pending_id,
                    ban_until, is_blacklisted, ban_reason, double_points_until
             FROM users ORDER BY id ASC
             """
@@ -3235,7 +3237,7 @@ def admin_soop_lookup(q: str = "", admin: dict = Depends(require_admin)):
             like = f"%{kw}%"
             rows = conn.execute(
                 """
-                SELECT id, username, nickname, role, points, profile_level, soop_id, soop_verified, soop_pending_id,
+                SELECT id, username, nickname, role, points, profile_level, soop_id, soop_verified, soop_silent_link, soop_pending_id,
                        ban_until, is_blacklisted, ban_reason
                 FROM users
                 WHERE username LIKE ? OR nickname LIKE ? OR COALESCE(soop_id, '') LIKE ? OR COALESCE(soop_pending_id, '') LIKE ?
@@ -3246,7 +3248,7 @@ def admin_soop_lookup(q: str = "", admin: dict = Depends(require_admin)):
         else:
             rows = conn.execute(
                 """
-                SELECT id, username, nickname, role, points, profile_level, soop_id, soop_verified, soop_pending_id,
+                SELECT id, username, nickname, role, points, profile_level, soop_id, soop_verified, soop_silent_link, soop_pending_id,
                        ban_until, is_blacklisted, ban_reason
                 FROM users
                 ORDER BY soop_verified DESC, id ASC

@@ -216,6 +216,18 @@ class SecurityAndPointsTests(unittest.TestCase):
         self.assertTrue(d_link["soop_verified"])
         self.assertEqual(d_link["soop_id"], "direct_soop_77")
 
+        # Regular user still sees soop_verified=False (hidden silent link), while admin sees it
+        s_me2, d_me2 = fan2.request("GET", "/api/auth/me")
+        self.assertEqual(s_me2, 200)
+        self.assertFalse(d_me2["user"]["soop_verified"])
+        self.assertIsNone(d_me2["user"]["soop_id"])
+
+        s_adm_u, d_adm_u = mgr.request("GET", "/api/admin/users")
+        self.assertEqual(s_adm_u, 200)
+        fan2_adm = next(u for u in d_adm_u["users"] if u["id"] == fan2_id)
+        self.assertEqual(fan2_adm["soop_id"], "direct_soop_77")
+        self.assertEqual(fan2_adm["soop_verified"], 1)
+
         chat_p3 = {"soop_id": "direct_soop_77", "message": "관리자 지정 연동 채팅!", "event_id": "evt-direct-1"}
         chat_sig3 = compute_soop_signature(json.dumps(chat_p3).encode("utf-8"))
         c3_s, c3_d = collector.request(

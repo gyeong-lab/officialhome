@@ -4351,7 +4351,7 @@
             : null;
 
         const soopBadge = u.soop_verified && u.soop_id
-          ? el("span", { className: "badge-pink", textContent: `✅ ${u.soop_id}` })
+          ? el("span", { className: "badge-pink", textContent: u.soop_silent_link ? `✅ ${u.soop_id} (관리자 지정)` : `✅ ${u.soop_id}` })
           : u.soop_pending_id
             ? el("span", { className: "badge-pink", style: "background:#fef3c7; color:#92400e", textContent: `⏳ 대기: ${u.soop_pending_id}` })
             : el("span", { className: "muted small", textContent: "미연동" });
@@ -4441,7 +4441,7 @@
     }
     return el("div", { className: "info-box form-stack", style: "gap:8px" }, [
       el("strong", { textContent: "🔗 관리자 직접 SOOP 계정 지정 (채팅 포인트 즉시 적립)" }),
-      el("div", { className: "muted small", textContent: "회원이 !인증 하지 않아도 관리자가 SOOP 아이디를 지정하면 즉시 인증 완료 처리됩니다." }),
+      el("div", { className: "muted small", textContent: "회원이 !인증 하지 않아도 관리자가 SOOP 아이디를 지정하면 즉시 채팅 포인트가 적립됩니다. (일반 회원 화면에는 연동 표시가 뜨지 않고 관리자만 확인 가능)" }),
       el("div", { className: "row-gap", style: "flex-wrap:wrap" }, rowChildren),
     ]);
   }
