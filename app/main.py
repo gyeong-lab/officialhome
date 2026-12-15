@@ -5903,7 +5903,7 @@ def admin_get_roulette(
         task_totals_map: dict[str, dict] = {}
         for r in rows:
             res_txt = r["result_text"]
-            if res_txt == "룰렛 결과 대기중":
+            if res_txt in ("룰렛 결과 대기중", "일반 후원"):
                 continue
             t_name, t_qty, t_unit = _extract_task_unit(res_txt)
             t_key = f"{t_name}::{t_unit}"
