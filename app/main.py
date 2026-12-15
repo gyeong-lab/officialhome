@@ -864,7 +864,7 @@ def _process_soop_chat_event(soop_id_raw: str, message_raw: str, event_id: str |
         applied, new_balance = apply_point_delta(
             conn,
             user["id"],
-            actual_award,
+            CHAT_POINTS_PER_MSG,
             f"SOOP 채팅 참여 적립 ({soop_id})",
             "soop_chat",
             idempotency_key=idem_key,
