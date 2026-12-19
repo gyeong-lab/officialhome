@@ -4586,22 +4586,44 @@
       });
       wheelForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const savedCnt = String(Number(document.getElementById("adm-rl-wheel-count").value));
-        try {
-          await api("/api/admin/roulette/wheels", {
-            method: "PUT",
-            body: {
-              balloon_count: Number(savedCnt),
-              wheel_name: document.getElementById("adm-rl-wheel-name").value,
-              raw_items: document.getElementById("adm-rl-wheel-items").value,
-            },
+        const cntRaw = (document.getElementById("adm-rl-wheel-count")?.value || "").trim();
+        const nameRaw = (document.getElementById("adm-rl-wheel-name")?.value || "").trim();
+        const rawItems = document.getElementById("adm-rl-wheel-items")?.value || "";
+        const hasBulkHeaders = rawItems
+          .split(/\r?\n/)
+          .some((ln) => {
+            const s = ln.trim();
+            return s && !s.endsWith("%") && !s.startsWith("총 확률") && /^\d[\d,]*\s*개?\s*[:\-]?\s+\S+/.test(s);
           });
-          wheelForm.classList.add("hidden");
-          showToast("🎡 룰렛 판이 저장되었습니다!");
+        try {
+          let selectTarget = "";
+          if (!cntRaw || hasBulkHeaders) {
+            const res = await api("/api/admin/roulette/wheels/bulk", {
+              method: "POST",
+              body: { raw_text: rawItems },
+            });
+            wheelForm.classList.add("hidden");
+            showToast(`🎡 ${res.saved_count}개 룰렛 판이 자동 정리되어 저장되었습니다!`);
+            selectTarget = (res.saved_counts && res.saved_counts[0]) || "";
+          } else {
+            const savedCnt = String(Number(cntRaw));
+            if (!savedCnt || Number(savedCnt) < 1) return showToast("별풍선 개수를 입력해 주세요.");
+            await api("/api/admin/roulette/wheels", {
+              method: "PUT",
+              body: {
+                balloon_count: Number(savedCnt),
+                wheel_name: nameRaw,
+                raw_items: rawItems,
+              },
+            });
+            wheelForm.classList.add("hidden");
+            showToast("🎡 룰렛 판이 저장되었습니다!");
+            selectTarget = savedCnt;
+          }
           await loadAdminBroadcastTab();
           const wheelSel = document.getElementById("adm-rl-wheel-select");
-          if (wheelSel && wheelSel.querySelector(`option[value="${savedCnt}"]`)) {
-            wheelSel.value = savedCnt;
+          if (wheelSel && selectTarget && wheelSel.querySelector(`option[value="${selectTarget}"]`)) {
+            wheelSel.value = selectTarget;
             wheelSel.dispatchEvent(new Event("change"));
           }
         } catch (err) {

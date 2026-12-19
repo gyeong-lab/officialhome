@@ -824,6 +824,30 @@ MK저격러
         self.assertEqual(s_wd, 200)
         self.assertNotIn("50", d_wd["wheels"])
 
+        # Verify bulk multi-wheel text import
+        bulk_wheels_txt = """222 역팬 룰렛
+
+사랑해~ 30%
+역팬 1개 40%
+역팬 10개 20%
+역팬 20개 10%
+
+1222 냠냠룰렛
+
++1만원 50%
++2만원 40%
++3만원 10%
+"""
+        s_wb, d_wb = mgr.request("POST", "/api/admin/roulette/wheels/bulk", {"raw_text": bulk_wheels_txt})
+        self.assertEqual(s_wb, 200)
+        self.assertEqual(d_wb["saved_count"], 2)
+        self.assertIn("222", d_wb["wheels"])
+        self.assertEqual(d_wb["wheels"]["222"]["name"], "역팬 룰렛")
+        self.assertEqual(len(d_wb["wheels"]["222"]["items"]), 4)
+        self.assertIn("1222", d_wb["wheels"])
+        self.assertEqual(d_wb["wheels"]["1222"]["name"], "냠냠룰렛")
+        self.assertEqual(len(d_wb["wheels"]["1222"]["items"]), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

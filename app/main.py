@@ -6022,13 +6022,11 @@ def admin_update_roulette_settings(body: RouletteSettingsBody, admin: dict = Dep
     return {"ok": True, "target_counts": targets, "active_session": active_session}
 
 
-@app.put("/api/admin/roulette/wheels")
-def admin_save_roulette_wheel(body: RouletteWheelSaveBody, admin: dict = Depends(require_admin)):
-    wheel_name = clean_text(body.wheel_name, 40) or f"{body.balloon_count}개 룰렛"
+def _parse_roulette_wheel_items(lines: list[str], wheel_name: str = "") -> list[dict]:
     items: list[dict] = []
-    for raw_line in body.raw_items.splitlines():
+    for raw_line in lines:
         s = raw_line.strip()
-        if not s or s.startswith("총 확률") or s == wheel_name:
+        if not s or s.startswith("총 확률") or (wheel_name and s == wheel_name):
             continue
         m = re.match(r"^(.+?)\s+(\d+(?:\.\d+)?)\s*%?$", s)
         if m:
@@ -6039,6 +6037,17 @@ def admin_save_roulette_wheel(body: RouletteWheelSaveBody, admin: dict = Depends
             prob = 0.0
         if label:
             items.append({"label": label, "prob": prob})
+    return items
+
+
+class RouletteWheelsBulkBody(BaseModel):
+    raw_text: str = Field(min_length=1, max_length=20000)
+
+
+@app.put("/api/admin/roulette/wheels")
+def admin_save_roulette_wheel(body: RouletteWheelSaveBody, admin: dict = Depends(require_admin)):
+    wheel_name = clean_text(body.wheel_name, 40) or f"{body.balloon_count}개 룰렛"
+    items = _parse_roulette_wheel_items(body.raw_items.splitlines(), wheel_name=wheel_name)
     if not items:
         raise HTTPException(status_code=400, detail="최소 1개 이상의 룰렛 항목을 입력해 주세요.")
     now = utc_now_iso()
@@ -6054,6 +6063,65 @@ def admin_save_roulette_wheel(body: RouletteWheelSaveBody, admin: dict = Depends
             (json.dumps(wheels, ensure_ascii=False), now),
         )
     return {"ok": True, "wheels": wheels}
+
+
+@app.post("/api/admin/roulette/wheels/bulk")
+def admin_bulk_save_roulette_wheels(body: RouletteWheelsBulkBody, admin: dict = Depends(require_admin)):
+    parsed_wheels: dict[str, dict] = {}
+    cur_cnt: str | None = None
+    cur_name = ""
+    cur_lines: list[str] = []
+
+    def _flush() -> None:
+        if not cur_cnt:
+            return
+        items = _parse_roulette_wheel_items(cur_lines, wheel_name=cur_name)
+        if items:
+            parsed_wheels[cur_cnt] = {"name": cur_name or f"{cur_cnt}개 룰렛", "items": items}
+
+    for raw_line in body.raw_text.splitlines():
+        s = raw_line.strip()
+        if not s or s.startswith("총 확률"):
+            continue
+        # Header line: e.g. "222 역팬 룰렛", "1222개 냠냠룰렛" (must not end with %)
+        hm = re.match(r"^(\d[\d,]*)\s*개?\s*[:\-]?\s+(.+)$", s) if not s.endswith("%") else None
+        if hm:
+            cnt_val = int(hm.group(1).replace(",", ""))
+            name_val = clean_text(hm.group(2), 40)
+            if cnt_val >= 1 and name_val:
+                _flush()
+                cur_cnt = str(cnt_val)
+                cur_name = name_val
+                cur_lines = []
+                continue
+        if cur_cnt is not None:
+            cur_lines.append(s)
+    _flush()
+
+    if not parsed_wheels:
+        raise HTTPException(
+            status_code=400,
+            detail="인식된 룰렛이 없습니다. '222 역팬 룰렛' 아래에 '항목 확률%' 형식으로 입력해 주세요.",
+        )
+
+    now = utc_now_iso()
+    with transaction() as conn:
+        wheels = _get_roulette_wheels(conn)
+        wheels.update(parsed_wheels)
+        conn.execute(
+            """
+            INSERT INTO site_settings (key, value, updated_at)
+            VALUES ('roulette_wheels', ?, ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+            """,
+            (json.dumps(wheels, ensure_ascii=False), now),
+        )
+    return {
+        "ok": True,
+        "saved_count": len(parsed_wheels),
+        "saved_counts": sorted(parsed_wheels.keys(), key=lambda x: int(x)),
+        "wheels": wheels,
+    }
 
 
 @app.delete("/api/admin/roulette/wheels/{balloon_count}")

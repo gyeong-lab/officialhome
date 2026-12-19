@@ -1426,15 +1426,15 @@
           <div id="adm-rl-wheel-result-msg" class="muted small mt-12" style="font-weight:600; color:var(--pink)"></div>
           <form id="adm-rl-wheel-form" class="form-stack mt-12 hidden" style="padding-top:12px; border-top:1px solid var(--border)">
             <div class="grid-2">
-              <label>별풍선 개수
-                <input type="number" id="adm-rl-wheel-count" min="1" value="100" required />
+              <label>별풍선 개수 <span class="muted small">(여러 개 붙여넣기 시 비워두세요)</span>
+                <input type="number" id="adm-rl-wheel-count" min="1" value="100" />
               </label>
-              <label>룰렛 이름
-                <input type="text" id="adm-rl-wheel-name" placeholder="예: 운동룰렛" maxlength="40" required />
+              <label>룰렛 이름 <span class="muted small">(여러 개 붙여넣기 시 비워두세요)</span>
+                <input type="text" id="adm-rl-wheel-name" placeholder="예: 운동룰렛" maxlength="40" />
               </label>
             </div>
-            <label>항목 및 확률 (한 줄에 하나씩)
-              <textarea id="adm-rl-wheel-items" rows="5" placeholder="쪽 20%&#10;스쿼트 3회 15%"></textarea>
+            <label>항목 및 확률 (텍스트 여러 룰렛 한꺼번에 붙여넣기 가능)
+              <textarea id="adm-rl-wheel-items" rows="7" placeholder="단일 룰렛:&#10;쪽 20%&#10;스쿼트 3회 15%&#10;&#10;또는 여러 룰렛 한번에 붙여넣기:&#10;222 역팬 룰렛&#10;사랑해~ 30%&#10;역팬 1개 40%&#10;&#10;1222 냠냠룰렛&#10;+1만원 50%"></textarea>
             </label>
             <div class="row-gap" style="justify-content:flex-end">
               <button type="submit" class="btn btn-pink btn-sm">💾 룰렛 판 저장</button>
@@ -1700,6 +1700,6 @@
   <script src="/static/streamer.js?v=20261213m" defer></script>
   <script src="/static/duckrace.js?v=20261213g" defer></script>
   <script src="/static/playlist.js?v=20261213m" defer></script>
-  <script src="/static/app.js?v=20261216n" defer></script>
+  <script src="/static/app.js?v=20261219a" defer></script>
 </body>
 </html>
