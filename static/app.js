@@ -5543,6 +5543,7 @@
 
   // Admin forms
     document.querySelectorAll("#admin-tabs .pill").forEach((pill) => {
+      if (!pill.dataset.atab) return;
       pill.addEventListener("click", () => switchAdminTab(pill.dataset.atab));
     });
     document.getElementById("adm-balance-search").addEventListener("input", () => {
