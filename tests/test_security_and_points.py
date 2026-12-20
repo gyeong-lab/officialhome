@@ -902,6 +902,9 @@ MK저격러
         )
         self.assertEqual(s_ed, 200)
         self.assertTrue(d_ed["ok"])
+        s_ed_g, d_ed_g = mgr.request("GET", "/api/admin/roulette?only_targets=false")
+        self.assertEqual(s_ed_g, 200)
+        self.assertTrue(any(t["task_name"] == "수정된결과999" and t["remaining_spins"] == 1 for t in d_ed_g["pending_totals"]))
         req_ed = urllib.request.Request(f"{self.base_url}/api/admin/roulette/export.xlsx", method="GET")
         with mgr.opener.open(req_ed) as resp_ed:
             xlsx_ed = resp_ed.read()

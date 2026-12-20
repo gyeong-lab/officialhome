@@ -4324,7 +4324,7 @@
                             });
                             closeModal();
                             showToast("✏️ 룰렛 결과가 수정되었습니다.");
-                            loadAdminBroadcastTab();
+                            await loadAdminBroadcastTab();
                           } catch (err) {
                             showToast(err.message || "수정에 실패했습니다.");
                           }
