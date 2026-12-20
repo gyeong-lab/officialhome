@@ -799,7 +799,10 @@ MK저격러
         self.assertEqual(squat["remaining_amount"], pre_squat + 13)
         self.assertEqual(squat["unit"], "회")
 
-        # Verify spacing variants ("팔벌려뛰기 3회" + 10x "팔 벌려뛰기 3회" -> 33회)
+        # Verify spacing variants ("팔벌려뛰기 3회" + 10x "팔 벌려뛰기 3회" -> +33회)
+        s_pre_jj, d_pre_jj = mgr.request("GET", "/api/admin/roulette?only_targets=true")
+        self.assertEqual(s_pre_jj, 200)
+        pre_jj = next((t["remaining_amount"] for t in d_pre_jj["pending_totals"] if "팔" in t["task_name"]), 0)
         self.assertEqual(
             mgr.request("POST", "/api/admin/roulette/logs", {"donor_nick": "팬1", "balloon_count": 100, "result_text": "팔벌려뛰기 3회"})[0],
             200,
@@ -811,7 +814,7 @@ MK저격러
         s_jj, d_jj = mgr.request("GET", "/api/admin/roulette?only_targets=true")
         self.assertEqual(s_jj, 200)
         jj = next(t for t in d_jj["pending_totals"] if "팔" in t["task_name"])
-        self.assertEqual(jj["remaining_amount"], 33)
+        self.assertEqual(jj["remaining_amount"], pre_jj + 33)
         self.assertEqual(jj["unit"], "회")
 
         # Verify wheel add & delete
@@ -850,6 +853,22 @@ MK저격러
         self.assertIn("1222", d_wb["wheels"])
         self.assertEqual(d_wb["wheels"]["1222"]["name"], "냠냠룰렛")
         self.assertEqual(len(d_wb["wheels"]["1222"]["items"]), 3)
+
+        # Verify Excel (.xlsx) export endpoint returns valid ZIP/XLSX
+        import io
+        import urllib.request
+        import zipfile
+
+        req = urllib.request.Request(f"{self.base_url}/api/admin/roulette/export.xlsx", method="GET")
+        with mgr.opener.open(req) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertIn("spreadsheetml.sheet", resp.headers.get("Content-Type", ""))
+            xlsx_data = resp.read()
+        self.assertTrue(xlsx_data.startswith(b"PK"))
+        with zipfile.ZipFile(io.BytesIO(xlsx_data)) as zf:
+            names = set(zf.namelist())
+            self.assertIn("xl/worksheets/sheet1.xml", names)
+            self.assertIn("xl/worksheets/sheet2.xml", names)
 
 
 if __name__ == "__main__":

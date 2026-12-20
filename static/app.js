@@ -4450,23 +4450,30 @@
 
     const csvBtn = document.getElementById("adm-rl-export-csv");
     if (csvBtn) {
-      csvBtn.addEventListener("click", () => {
+      csvBtn.addEventListener("click", async () => {
         const logs = (admLastRouletteData && admLastRouletteData.logs) || [];
         if (!logs.length) return showToast("내보낼 기록이 없습니다.");
-        const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-        const lines = [
-          ["회차", "닉네임", "별풍선개수", "당첨항목", "메모", "완료여부", "기록시각"].map(esc).join(","),
-          ...logs.map((r) =>
-            [r.session_name, r.donor_nick, r.balloon_count, r.result_text, r.memo || "", r.is_done ? "완료" : "대기", r.created_at]
-              .map(esc)
-              .join(",")
-          ),
-        ];
-        const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `roulette_logs_${new Date().toISOString().slice(0, 10)}.csv`;
-        a.click();
+        const sessSel = document.getElementById("adm-rl-session-filter");
+        const onlyTargetsEl = document.getElementById("adm-rl-only-targets");
+        const onlyPendingEl = document.getElementById("adm-rl-only-pending");
+        const qs = new URLSearchParams();
+        if (sessSel && sessSel.value) qs.set("session_name", sessSel.value);
+        if (onlyTargetsEl && onlyTargetsEl.checked) qs.set("only_targets", "true");
+        if (onlyPendingEl && onlyPendingEl.checked) qs.set("only_pending", "true");
+        try {
+          const res = await fetch(`/api/admin/roulette/export.xlsx?${qs.toString()}`, {
+            credentials: "same-origin",
+          });
+          if (!res.ok) throw new Error("엑셀 파일 생성에 실패했습니다.");
+          const blob = await res.blob();
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `roulette_logs_${new Date().toISOString().slice(0, 10)}.xlsx`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        } catch (err) {
+          showToast(err.message || "엑셀 다운로드에 실패했습니다.");
+        }
       });
     }
 

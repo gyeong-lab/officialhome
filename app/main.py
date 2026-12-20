@@ -5999,6 +5999,146 @@ def admin_get_roulette(
         conn.close()
 
 
+def _xlsx_col_name(idx: int) -> str:
+    name = ""
+    n = idx + 1
+    while n > 0:
+        n, rem = divmod(n - 1, 26)
+        name = chr(65 + rem) + name
+    return name
+
+
+def _build_xlsx_bytes(sheets: list[tuple[str, list[list[Any]]]]) -> bytes:
+    import io
+    import zipfile
+    from xml.sax.saxutils import escape as xml_esc
+
+    def _clean_xml(val: Any) -> str:
+        s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", str(val if val is not None else ""))
+        return xml_esc(s)
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        ct_overrides = "\n".join(
+            f'  <Override PartName="/xl/worksheets/sheet{i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+            for i in range(len(sheets))
+        )
+        zf.writestr(
+            "[Content_Types].xml",
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n'
+            '  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\n'
+            '  <Default Extension="xml" ContentType="application/xml"/>\n'
+            '  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>\n'
+            f"{ct_overrides}\n"
+            "</Types>",
+        )
+        zf.writestr(
+            "_rels/.rels",
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n'
+            '  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>\n'
+            "</Relationships>",
+        )
+        sheet_defs = "\n".join(
+            f'    <sheet name="{_clean_xml(name[:31])}" sheetId="{i + 1}" r:id="rId{i + 1}"/>'
+            for i, (name, _) in enumerate(sheets)
+        )
+        zf.writestr(
+            "xl/workbook.xml",
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">\n'
+            "  <sheets>\n"
+            f"{sheet_defs}\n"
+            "  </sheets>\n"
+            "</workbook>",
+        )
+        rel_defs = "\n".join(
+            f'  <Relationship Id="rId{i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet{i + 1}.xml"/>'
+            for i in range(len(sheets))
+        )
+        zf.writestr(
+            "xl/_rels/workbook.xml.rels",
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n'
+            f"{rel_defs}\n"
+            "</Relationships>",
+        )
+        for i, (_, rows_data) in enumerate(sheets):
+            row_xmls: list[str] = []
+            for r_idx, row_vals in enumerate(rows_data, start=1):
+                cells: list[str] = []
+                for c_idx, val in enumerate(row_vals):
+                    ref = f"{_xlsx_col_name(c_idx)}{r_idx}"
+                    if isinstance(val, (int, float)) and not isinstance(val, bool):
+                        cells.append(f'<c r="{ref}"><v>{val}</v></c>')
+                    else:
+                        cells.append(f'<c r="{ref}" t="inlineStr"><is><t>{_clean_xml(val)}</t></is></c>')
+                row_xmls.append(f'<row r="{r_idx}">{"".join(cells)}</row>')
+            zf.writestr(
+                f"xl/worksheets/sheet{i + 1}.xml",
+                '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+                '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">\n'
+                "  <sheetData>\n"
+                + "\n".join(row_xmls)
+                + "\n  </sheetData>\n"
+                "</worksheet>",
+            )
+    return buf.getvalue()
+
+
+@app.get("/api/admin/roulette/export.xlsx")
+def admin_export_roulette_xlsx(
+    session_name: str = "",
+    only_targets: bool = False,
+    only_pending: bool = False,
+    admin: dict = Depends(require_admin),
+):
+    data = admin_get_roulette(
+        session_name=session_name,
+        only_targets=only_targets,
+        only_pending=only_pending,
+        admin=admin,
+    )
+    logs_rows: list[list[Any]] = [["회차", "닉네임", "별풍선개수", "당첨항목", "메모", "완료여부", "기록시각"]]
+    for r in data["logs"]:
+        logs_rows.append(
+            [
+                r.get("session_name") or "",
+                r.get("donor_nick") or "",
+                int(r.get("balloon_count") or 0),
+                r.get("result_text") or "",
+                r.get("memo") or "",
+                "완료" if r.get("is_done") else "대기",
+                r.get("created_at") or "",
+            ]
+        )
+    totals_rows: list[list[Any]] = [["항목", "남은 수량", "단위", "남은 건수", "완료 건수", "후원자"]]
+    for t in data["pending_totals"]:
+        donors_txt = ", ".join(
+            f"{d['donor_nick']}{'×' + str(d['spins']) if d['spins'] > 1 else ''}"
+            for d in (t.get("donors_list") or [])
+        )
+        totals_rows.append(
+            [
+                t.get("task_name") or "",
+                int(t.get("remaining_amount") or 0),
+                t.get("unit") or "번",
+                int(t.get("remaining_spins") or 0),
+                int(t.get("done_spins") or 0),
+                donors_txt,
+            ]
+        )
+    xlsx_bytes = _build_xlsx_bytes([("당첨 기록표", logs_rows), ("총 정리 합계", totals_rows)])
+    fname = f"roulette_logs_{datetime.now(timezone(timedelta(hours=9))).strftime('%Y-%m-%d')}.xlsx"
+    return Response(
+        content=xlsx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+    )
+
+
 @app.put("/api/admin/roulette/settings")
 def admin_update_roulette_settings(body: RouletteSettingsBody, admin: dict = Depends(require_admin)):
     targets = sorted({int(x) for x in body.target_counts if int(x) >= 1})[:30]
