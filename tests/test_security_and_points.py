@@ -894,6 +894,21 @@ MK저격러
         det_row = next(r for r in d_det_g["logs"] if r["donor_nick"] == "확정팬")
         self.assertEqual(det_row["result_text"], "런지 3회")
 
+        # Verify editing roulette result reflects in Excel export
+        s_ed, d_ed = mgr.request(
+            "PATCH",
+            f"/api/admin/roulette/logs/{det_row['id']}",
+            {"result_text": "수정된결과999", "memo": "직접수정"},
+        )
+        self.assertEqual(s_ed, 200)
+        self.assertTrue(d_ed["ok"])
+        req_ed = urllib.request.Request(f"{self.base_url}/api/admin/roulette/export.xlsx", method="GET")
+        with mgr.opener.open(req_ed) as resp_ed:
+            xlsx_ed = resp_ed.read()
+        with zipfile.ZipFile(io.BytesIO(xlsx_ed)) as zf_ed:
+            s1_xml = zf_ed.read("xl/worksheets/sheet1.xml").decode("utf-8")
+            self.assertIn("수정된결과999", s1_xml)
+
 
 if __name__ == "__main__":
     unittest.main()

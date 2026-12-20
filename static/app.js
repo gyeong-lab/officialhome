@@ -4287,6 +4287,53 @@
                     }),
                     el("button", {
                       type: "button",
+                      className: "btn btn-outline btn-xs",
+                      textContent: "수정",
+                      onClick: () => {
+                        const resIn = el("input", {
+                          type: "text",
+                          value: item.result_text || "",
+                          maxLength: "80",
+                          required: true,
+                          placeholder: "예: 스쿼트 3회",
+                        });
+                        const memoIn = el("input", {
+                          type: "text",
+                          value: item.memo || "",
+                          maxLength: "160",
+                          placeholder: "메모 (선택)",
+                        });
+                        const form = el("form", { className: "form-stack" }, [
+                          el("label", {}, ["룰렛 결과", resIn]),
+                          el("label", {}, ["메모", memoIn]),
+                          el("div", { className: "row-gap", style: "justify-content:flex-end" }, [
+                            el("button", { type: "submit", className: "btn btn-pink btn-sm", textContent: "💾 저장" }),
+                          ]),
+                        ]);
+                        form.addEventListener("submit", async (e) => {
+                          e.preventDefault();
+                          const nextRes = resIn.value.trim();
+                          if (!nextRes) return showToast("룰렛 결과를 입력해 주세요.");
+                          try {
+                            await api(`/api/admin/roulette/logs/${item.id}`, {
+                              method: "PATCH",
+                              body: {
+                                result_text: nextRes,
+                                memo: memoIn.value.trim(),
+                              },
+                            });
+                            closeModal();
+                            showToast("✏️ 룰렛 결과가 수정되었습니다.");
+                            loadAdminBroadcastTab();
+                          } catch (err) {
+                            showToast(err.message || "수정에 실패했습니다.");
+                          }
+                        });
+                        openModal(`룰렛 결과 수정 (${item.donor_nick} · ${Number(item.balloon_count).toLocaleString()}개)`, form);
+                      },
+                    }),
+                    el("button", {
+                      type: "button",
                       className: "btn btn-danger btn-xs",
                       textContent: "삭제",
                       onClick: async () => {
