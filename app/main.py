@@ -5475,6 +5475,43 @@ def admin_send_bulk_gift(body: AdminBulkGiftBody, staff: dict = Depends(require_
 DEFAULT_ROULETTE_TARGETS = [33, 55, 100, 300, 500, 1000]
 
 
+def _get_deterministic_wheel_result(wheels: dict[str, dict], balloon_count: int) -> tuple[str, str] | None:
+    """Return (result_text, memo) if the wheel for balloon_count (or its divisor) has a 100% guaranteed item."""
+
+    def _pick_100(w_obj: dict | None) -> str | None:
+        if not w_obj:
+            return None
+        items = w_obj.get("items") or []
+        if len(items) == 1 and str(items[0].get("label") or "").strip():
+            return str(items[0]["label"]).strip()
+        nonzero = [it for it in items if float(it.get("prob") or 0) > 0]
+        if len(nonzero) == 1 and float(nonzero[0].get("prob") or 0) >= 100.0:
+            lbl = str(nonzero[0].get("label") or "").strip()
+            if lbl:
+                return lbl
+        return None
+
+    cnt = int(balloon_count)
+    w_exact = wheels.get(str(cnt))
+    lbl = _pick_100(w_exact)
+    if lbl:
+        w_name = (w_exact or {}).get("name") or f"{cnt}개 룰렛"
+        return lbl, f"{w_name} 100% 확정"
+
+    div_keys = sorted(
+        [int(k) for k in wheels.keys() if k.isdigit() and int(k) >= 1 and cnt > int(k) and cnt % int(k) == 0 and (cnt // int(k)) <= 100],
+        reverse=True,
+    )
+    for wk in div_keys:
+        sub_w = wheels.get(str(wk))
+        sub_lbl = _pick_100(sub_w)
+        if sub_lbl:
+            repeat = cnt // wk
+            w_name = (sub_w or {}).get("name") or f"{wk}개 룰렛"
+            return f"{sub_lbl} X {repeat}", f"{w_name} 100% 확정 ({wk}개×{repeat}회)"
+    return None
+
+
 def _process_soop_balloon_event(donor_id: str, donor_nick: str, balloon_count: int) -> None:
     now = utc_now_iso()
     nick = clean_text(donor_nick or donor_id, 40) or donor_id
@@ -5482,13 +5519,21 @@ def _process_soop_balloon_event(donor_id: str, donor_nick: str, balloon_count: i
         targets, active_session = _get_roulette_settings(conn)
         if int(balloon_count) not in set(targets):
             return
+        wheels = _get_roulette_wheels(conn)
+        det = _get_deterministic_wheel_result(wheels, int(balloon_count))
+        if det:
+            res_txt, det_memo = det
+            memo = clean_text(f"{det_memo} ({donor_id})", 160)
+        else:
+            res_txt = "룰렛 결과 대기중"
+            memo = f"자동수집 ({donor_id})"
         conn.execute(
             """
             INSERT INTO broadcast_roulette_logs
             (session_name, donor_nick, balloon_count, result_text, memo, is_done, created_by, created_at)
             VALUES (?, ?, ?, ?, ?, 0, NULL, ?)
             """,
-            (active_session, nick, int(balloon_count), "룰렛 결과 대기중", f"자동수집 ({donor_id})", now),
+            (active_session, nick, int(balloon_count), res_txt, memo, now),
         )
 
 
@@ -6446,11 +6491,17 @@ def admin_bulk_create_roulette_logs(body: RouletteBulkCreateBody, admin: dict = 
     with transaction() as conn:
         targets, active_session = _get_roulette_settings(conn)
         target_set = set(targets)
+        wheels = _get_roulette_wheels(conn)
         sess = clean_text(body.session_name, 40) or active_session
         for nick, cnt, res, memo, ts_str in entries:
             if body.filter_to_targets and target_set and cnt not in target_set:
                 skipped_non_target += 1
                 continue
+            if res == "일반 후원":
+                det = _get_deterministic_wheel_result(wheels, cnt)
+                if det:
+                    res, det_memo = det
+                    memo = clean_text(f"{memo} · {det_memo}" if memo else det_memo, 160)
             row_ts = now
             if ts_str and re.match(r"^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}$", ts_str):
                 row_ts = ts_str.replace(" ", "T") + "+09:00"

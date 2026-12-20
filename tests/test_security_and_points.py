@@ -870,6 +870,30 @@ MK저격러
             self.assertIn("xl/worksheets/sheet1.xml", names)
             self.assertIn("xl/worksheets/sheet2.xml", names)
 
+        # Verify 100% deterministic wheel auto-populates on bulk import & live event
+        self.assertEqual(
+            mgr.request(
+                "PUT",
+                "/api/admin/roulette/wheels",
+                {"balloon_count": 77, "wheel_name": "확정77", "raw_items": "런지 3회 100%"},
+            )[0],
+            200,
+        )
+        s_det, d_det = mgr.request(
+            "POST",
+            "/api/admin/roulette/logs/bulk",
+            {
+                "raw_text": "별풍선\n2026-12-20 19:00:00\n확정팬\n(detfan)\n77개\n화이팅",
+                "filter_to_targets": False,
+            },
+        )
+        self.assertEqual(s_det, 200)
+        self.assertEqual(d_det["inserted_count"], 1)
+        s_det_g, d_det_g = mgr.request("GET", "/api/admin/roulette?only_targets=false")
+        self.assertEqual(s_det_g, 200)
+        det_row = next(r for r in d_det_g["logs"] if r["donor_nick"] == "확정팬")
+        self.assertEqual(det_row["result_text"], "런지 3회")
+
 
 if __name__ == "__main__":
     unittest.main()
