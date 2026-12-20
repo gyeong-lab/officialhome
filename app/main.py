@@ -801,7 +801,7 @@ def _process_soop_chat_event(soop_id_raw: str, message_raw: str, event_id: str |
     today = today_kst_str()
 
     with transaction() as conn:
-        if ("룰렛" in msg or "당첨" in msg) and re.search(r"\d+", msg):
+        if any(k in msg for k in ("룰렛", "당첨", "결과", "🎰", "🎲")) and (re.search(r"\d+", msg) or "→" in msg or "->" in msg):
             _try_match_roulette_bot_chat(conn, msg)
 
         verify_match = re.match(r"^!인증\s+(PINK-\d{4})$", msg.strip(), re.IGNORECASE)
@@ -5542,37 +5542,70 @@ def _try_match_roulette_bot_chat(conn: Any, msg: str) -> None:
     target_set = set(targets)
     if not target_set:
         return
+
+    nick_hint = ""
+    cnt: int | None = None
+    res_txt = ""
+
+    # Pattern A: "닉네임님(이/가) 2,222개 ... 당첨/결과[: - ->] 결과"
     m = (
         re.search(r"([^\s\[\]()]+?)님[이가]?\s*(\d[\d,]*)\s*개.*?(?:당첨|결과)\s*[:\-→>\[]?\s*([^\[\]\n]+)", msg)
-        or re.search(r"\[룰렛\]\s*([^\s(]+)\s*\(?(\d[\d,]*)\s*개?\)?\s*[:\-→>]+\s*(.+)", msg)
+        or re.search(r"(?:\[룰렛\]|🎰|🎲)\s*([^\s(]+)\s*\(?(\d[\d,]*)\s*개?\)?\s*[:\-→>]+\s*(.+)", msg)
+        or re.search(r"([^\s\[\]()]+?)님[이가]?\s*(\d[\d,]*)\s*개[^\n]*?(?:→|->|:)\s*([^\n]+)", msg)
+        or re.search(r"([^\s\[\]()]+?)님[이가]?\s*(\d[\d,]*)\s*개[^\n]*?\[([^\]]+)\]\s*(?:당첨|결과)?", msg)
     )
-    if not m:
+    if m:
+        nick_hint = clean_text(m.group(1), 40)
+        cnt = int(m.group(2).replace(",", ""))
+        res_txt = clean_text(re.sub(r"\(\s*[\d.]+\s*%\s*\)\s*$", "", m.group(3)).strip("[] "), 80)
+    else:
+        # Pattern B (no balloon count in chat): "[룰렛] 닉네임 -> 결과" or "닉네임님 룰렛 결과 당첨"
+        m2 = (
+            re.search(r"([^\s\[\]()]+?)님[이가]?\s*(?:\[?룰렛\]?)?\s*[:\-→>\[]?\s*(.+?)\s*(?:당첨|결과)[^\n]*$", msg)
+            or re.search(r"(?:\[룰렛\]|🎰|🎲)\s*([^\s(]+)\s*[:\-→>]+\s*(.+)", msg)
+        )
+        if m2:
+            nick_hint = clean_text(m2.group(1), 40)
+            res_txt = clean_text(re.sub(r"\(\s*[\d.]+\s*%\s*\)\s*$", "", m2.group(2)).strip("[] "), 80)
+
+    if not res_txt:
         return
-    nick_hint = clean_text(m.group(1), 40)
-    cnt = int(m.group(2).replace(",", ""))
-    res_txt = clean_text(m.group(3).strip("[] "), 80)
-    if cnt not in target_set or not res_txt:
+    if cnt is not None and cnt not in target_set:
         return
-    pending = conn.execute(
-        """
-        SELECT id FROM broadcast_roulette_logs
-        WHERE balloon_count = ? AND result_text = '룰렛 결과 대기중' AND donor_nick = ?
-        ORDER BY id DESC LIMIT 1
-        """,
-        (cnt, nick_hint),
-    ).fetchone()
-    if not pending:
+
+    pending = None
+    if cnt is not None:
+        if nick_hint:
+            pending = conn.execute(
+                """
+                SELECT id FROM broadcast_roulette_logs
+                WHERE balloon_count = ? AND result_text = '룰렛 결과 대기중' AND donor_nick = ?
+                ORDER BY id DESC LIMIT 1
+                """,
+                (cnt, nick_hint),
+            ).fetchone()
+        if not pending:
+            pending = conn.execute(
+                """
+                SELECT id FROM broadcast_roulette_logs
+                WHERE balloon_count = ? AND result_text = '룰렛 결과 대기중'
+                ORDER BY id DESC LIMIT 1
+                """,
+                (cnt,),
+            ).fetchone()
+    elif nick_hint:
         pending = conn.execute(
             """
             SELECT id FROM broadcast_roulette_logs
-            WHERE balloon_count = ? AND result_text = '룰렛 결과 대기중'
+            WHERE result_text = '룰렛 결과 대기중' AND donor_nick = ?
             ORDER BY id DESC LIMIT 1
             """,
-            (cnt,),
+            (nick_hint,),
         ).fetchone()
+
     if pending:
         conn.execute("UPDATE broadcast_roulette_logs SET result_text = ? WHERE id = ?", (res_txt, pending["id"]))
-    elif nick_hint:
+    elif nick_hint and cnt is not None:
         conn.execute(
             """
             INSERT INTO broadcast_roulette_logs

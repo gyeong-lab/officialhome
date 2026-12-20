@@ -912,6 +912,16 @@ MK저격러
             s1_xml = zf_ed.read("xl/worksheets/sheet1.xml").decode("utf-8")
             self.assertIn("수정된결과999", s1_xml)
 
+        # Verify chat bot roulette matching updates pending "룰렛 결과 대기중"
+        from app.main import _process_soop_balloon_event, _process_soop_chat_event
+        self.assertEqual(mgr.request("PUT", "/api/admin/roulette/settings", {"target_counts": [33, 100, 2222], "active_session": "오늘 방송"})[0], 200)
+        _process_soop_balloon_event("fan2222", "대기팬", 2222)
+        _process_soop_chat_event("weflab_bot", "대기팬님 2,222개 룰렛 → 2870 (0.6%)")
+        s_bot, d_bot = mgr.request("GET", "/api/admin/roulette?only_targets=true")
+        self.assertEqual(s_bot, 200)
+        bot_row = next(r for r in d_bot["logs"] if r["donor_nick"] == "대기팬")
+        self.assertEqual(bot_row["result_text"], "2870")
+
 
 if __name__ == "__main__":
     unittest.main()
