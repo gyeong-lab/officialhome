@@ -542,6 +542,7 @@
         <button type="button" class="pill" data-gtab="memory">🃏 카드 짝맞추기</button>
         <button type="button" class="pill" data-gtab="streamer">🎤 여캠 키우기</button>
         <button type="button" class="pill" data-gtab="duckrace">🦆 오리배 달리기</button>
+        <button type="button" class="pill" data-gtab="rps">✌️ 가위바위보</button>
       </div>
 
       <div id="game-panel-suika">
@@ -948,6 +949,52 @@
             <div class="mt-16" style="display:flex; justify-content:flex-end; gap:8px">
               <button type="button" class="btn btn-primary" id="duck-apply-settings-btn">설정 완료</button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="game-panel-rps" class="hidden">
+        <div class="rps-shell">
+          <div class="rps-topbar">
+            <div class="rps-title-wrap">
+              <h2 class="rps-title">✌️ 가위바위보</h2>
+              <div class="row-gap" style="flex-wrap:wrap; gap:6px">
+                <span class="rps-best-pill" id="rps-best-val">최고 0연승</span>
+                <span class="muted small" id="rps-record-sub">전적 0전 0승 (승률 0%)</span>
+              </div>
+            </div>
+            <div class="rps-streak-box">
+              <span class="rps-streak-label">현재 연승</span>
+              <span class="rps-streak-val" id="rps-streak-val">0승</span>
+            </div>
+          </div>
+
+          <div class="rps-stage">
+            <div class="rps-banner">★ 안 내면 진 거! 가위 바위 보! ★</div>
+            <div class="rps-ring" id="rps-ring">
+              <div class="rps-ring-inner">
+                <span class="rps-ai-emoji" id="rps-ai-emoji">🤖</span>
+                <span class="rps-ai-label" id="rps-ai-label">AI 대기 중</span>
+              </div>
+            </div>
+            <div class="rps-my-pick" id="rps-my-pick">아래에서 가위 · 바위 · 보를 선택하세요!</div>
+            <div class="rps-result-bar" id="rps-result-bar">AI와 승부해서 연승을 이어가 보세요!</div>
+            <div class="rps-choice-grid">
+              <button type="button" class="rps-choice-btn rps-btn-scissors" data-rps="scissors">
+                <span>✌️</span><span>가위</span>
+              </button>
+              <button type="button" class="rps-choice-btn rps-btn-rock" data-rps="rock">
+                <span>✊</span><span>바위</span>
+              </button>
+              <button type="button" class="rps-choice-btn rps-btn-paper" data-rps="paper">
+                <span>🖐️</span><span>보</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="rps-footer-row">
+            <button type="button" class="btn btn-outline btn-xs" id="rps-sound-btn">🔊 효과음 ON</button>
+            <button type="button" class="btn btn-outline btn-xs" id="rps-reset-btn">🔄 연승 초기화</button>
           </div>
         </div>
       </div>
@@ -1670,6 +1717,9 @@
           <button type="button" class="md-link-item" data-menu-page="game" data-menu-gtab="duckrace">
             <span class="md-item-ico">🦆</span><span>오리배 달리기</span>
           </button>
+          <button type="button" class="md-link-item" data-menu-page="game" data-menu-gtab="rps">
+            <span class="md-item-ico">✌️</span><span>가위바위보</span>
+          </button>
         </div>
       </div>
 
@@ -1700,7 +1750,8 @@
   <script src="/static/memory.js?v=20261127a" defer></script>
   <script src="/static/streamer.js?v=20261213m" defer></script>
   <script src="/static/duckrace.js?v=20261213g" defer></script>
+  <script src="/static/rps.js?v=20261224a" defer></script>
   <script src="/static/playlist.js?v=20261213m" defer></script>
-  <script src="/static/app.js?v=20261220c" defer></script>
+  <script src="/static/app.js?v=20261224a" defer></script>
 </body>
 </html>
