@@ -922,6 +922,39 @@ MK저격러
         bot_row = next(r for r in d_bot["logs"] if r["donor_nick"] == "대기팬")
         self.assertEqual(bot_row["result_text"], "2870")
 
+        # Verify SOOP 0018 frame parsing with bj_id prefix, spin-pending, and duplicate-safe bulk re-import
+        from app.soop_collector import _parse_balloon_frame, SOOP_ESC, SOOP_F
+        raw_frame = f"{SOOP_ESC}001800000000{SOOP_F}chaeon99{SOOP_F}fanid123{SOOP_F}팬닉네임{SOOP_F}100{SOOP_F}1"
+        self.assertEqual(_parse_balloon_frame(raw_frame, "chaeon99"), ("fanid123", "팬닉네임", 100))
+
+        _process_soop_balloon_event("fanid123", "팬닉네임", 100)
+        s_sp, d_sp = mgr.request("POST", "/api/admin/roulette/spin-pending")
+        self.assertEqual(s_sp, 200)
+        self.assertGreaterEqual(d_sp["spun_count"], 1)
+
+        # Re-importing the exact same Weflab block skips duplicates instead of double-counting
+        s_dup, d_dup = mgr.request(
+            "POST",
+            "/api/admin/roulette/logs/bulk",
+            {
+                "raw_text": "별풍선\n2026-12-20 19:00:00\n확정팬\n(detfan)\n77개\n화이팅",
+                "filter_to_targets": False,
+            },
+        )
+        self.assertEqual(s_dup, 200)
+        self.assertEqual(d_dup["inserted_count"], 1)
+        s_dup2, d_dup2 = mgr.request(
+            "POST",
+            "/api/admin/roulette/logs/bulk",
+            {
+                "raw_text": "별풍선\n2026-12-20 19:00:00\n확정팬\n(detfan)\n77개\n화이팅",
+                "filter_to_targets": False,
+            },
+        )
+        self.assertEqual(s_dup2, 200)
+        self.assertEqual(d_dup2["inserted_count"], 0)
+        self.assertEqual(d_dup2["skipped_duplicate"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -103,7 +103,7 @@ def _parse_chat_frame(raw: bytes | str) -> tuple[str, str] | None:
     return sender_id, message
 
 
-def _parse_balloon_frame(raw: bytes | str) -> tuple[str, str, int] | None:
+def _parse_balloon_frame(raw: bytes | str, channel_id: str = "") -> tuple[str, str, int] | None:
     text = raw.decode("utf-8", errors="ignore") if isinstance(raw, bytes) else raw
     if not text.startswith(SOOP_ESC):
         return None
@@ -114,11 +114,15 @@ def _parse_balloon_frame(raw: bytes | str) -> tuple[str, str, int] | None:
     parts = payload.split(SOOP_F)
     if len(parts) < 4:
         return None
-    sender_raw = parts[1].strip()
+    # SOOP 0018 format: \x0c<bj_id>\x0c<sender_id>\x0c<sender_nick>\x0c<count>...
+    offset = 1
+    if channel_id and len(parts) >= 5 and parts[1].strip().lower() == channel_id.strip().lower():
+        offset = 2
+    sender_raw = parts[offset].strip()
     sender_id = re.sub(r"\(\d+\)$", "", sender_raw).lower()
-    sender_nick = parts[2].strip() or sender_id
+    sender_nick = (parts[offset + 1].strip() if len(parts) > offset + 1 else "") or sender_id
     count = 0
-    for candidate in parts[3:6]:
+    for candidate in parts[offset + 2 : offset + 5]:
         c_str = candidate.strip().replace(",", "")
         if c_str.isdigit():
             val = int(c_str)
@@ -214,7 +218,7 @@ async def _run_collector_loop(
                     except asyncio.TimeoutError:
                         continue
 
-                    balloon = _parse_balloon_frame(frame)
+                    balloon = _parse_balloon_frame(frame, channel_id)
                     if balloon:
                         b_id, b_nick, b_cnt = balloon
                         if on_balloon_donation:

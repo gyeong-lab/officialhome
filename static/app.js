@@ -4010,8 +4010,17 @@
 
       const targetsIn = document.getElementById("adm-roulette-targets");
       const sessionIn = document.getElementById("adm-roulette-session");
+      const autoSpinIn = document.getElementById("adm-roulette-auto-spin");
       if (targetsIn) targetsIn.value = (data.target_counts || []).join(", ");
       if (sessionIn) sessionIn.value = data.active_session || "오늘 방송";
+      if (autoSpinIn) autoSpinIn.checked = Boolean(data.auto_spin_on_live);
+
+      const spinPendingBtn = document.getElementById("adm-rl-spin-pending-btn");
+      if (spinPendingBtn) {
+        const waitCnt = (data.logs || []).filter((l) => l.result_text === "룰렛 결과 대기중").length;
+        spinPendingBtn.classList.toggle("hidden", waitCnt === 0);
+        spinPendingBtn.textContent = `🎲 대기중 ${waitCnt}건 추첨`;
+      }
 
       const chipsWrap = document.getElementById("adm-roulette-target-chips");
       if (chipsWrap) {
@@ -4419,15 +4428,36 @@
           .filter((n) => Number.isFinite(n) && n >= 1);
         if (!nums.length) return showToast("1 이상의 별풍선 개수를 쉼표로 입력해 주세요.");
         const sess = (document.getElementById("adm-roulette-session")?.value || "").trim() || "오늘 방송";
+        const autoSpin = Boolean(document.getElementById("adm-roulette-auto-spin")?.checked);
         try {
           await api("/api/admin/roulette/settings", {
             method: "PUT",
-            body: { target_counts: nums, active_session: sess },
+            body: { target_counts: nums, active_session: sess, auto_spin_on_live: autoSpin },
           });
           showToast("🎯 특정 개수 룰렛 설정이 저장되었습니다.");
           loadAdminBroadcastTab();
         } catch (err) {
           showToast(err.message);
+        }
+      });
+    }
+
+    const spinPendingBtn = document.getElementById("adm-rl-spin-pending-btn");
+    if (spinPendingBtn) {
+      spinPendingBtn.addEventListener("click", async () => {
+        const sess = document.getElementById("adm-rl-session-filter")?.value || "";
+        try {
+          const res = await api(`/api/admin/roulette/spin-pending${sess ? `?session_name=${encodeURIComponent(sess)}` : ""}`, {
+            method: "POST",
+          });
+          showToast(
+            res.spun_count > 0
+              ? `🎲 대기중 ${res.spun_count}건 자동 추첨 완료! (남은 대기 ${res.remaining_pending}건)`
+              : "추첨할 수 있는 룰렛 판이 없거나 대기 항목이 없습니다."
+          );
+          await loadAdminBroadcastTab();
+        } catch (err) {
+          showToast(err.message || "대기중 추첨에 실패했습니다.");
         }
       });
     }
@@ -4471,7 +4501,7 @@
           });
           document.getElementById("adm-rl-bulk-text").value = "";
           showToast(
-            `✅ ${res.inserted_count}건 등록 완료! (비대상 개수 제외 ${res.skipped_non_target}건 · 미인식 ${res.unparsed_count}건)`
+            `✅ 신규 ${res.inserted_count}건 · 대기갱신 ${res.updated_pending || 0}건 (중복제외 ${res.skipped_duplicate || 0}건 · 비대상 ${res.skipped_non_target}건 · 미인식 ${res.unparsed_count}건)`
           );
           loadAdminBroadcastTab();
         } catch (err) {

@@ -1344,6 +1344,7 @@
           </div>
           <div class="row-gap" style="flex-wrap:wrap">
             <button type="button" class="btn btn-pink btn-sm" id="adm-rl-settings-toggle">🎯 기록 · 설정 열기</button>
+            <button type="button" class="btn btn-outline btn-sm hidden" id="adm-rl-spin-pending-btn">🎲 대기중 자동 추첨</button>
             <button type="button" class="btn btn-outline btn-sm" id="adm-rl-refresh-btn">🔄 새로고침</button>
             <button type="button" class="btn btn-outline btn-sm" id="adm-rl-export-csv">📥 엑셀</button>
             <button type="button" class="btn btn-danger btn-sm" id="adm-rl-clear-btn">🗑️ 초기화</button>
@@ -1368,6 +1369,10 @@
                 <input type="text" id="adm-roulette-session" value="오늘 방송" maxlength="40" required />
               </label>
               <div id="adm-roulette-target-chips" class="row-gap" style="flex-wrap:wrap"></div>
+              <label class="checkbox-row" style="font-size:0.84rem">
+                <input type="checkbox" id="adm-roulette-auto-spin" />
+                <span>🎰 생방송 후원 시 등록된 룰렛 판으로 자동 추첨 (대기중 방지)</span>
+              </label>
               <button type="submit" class="btn btn-pink btn-sm">💾 설정 저장</button>
             </form>
 
@@ -1752,6 +1757,6 @@
   <script src="/static/duckrace.js?v=20261213g" defer></script>
   <script src="/static/rps.js?v=20261224a" defer></script>
   <script src="/static/playlist.js?v=20261213m" defer></script>
-  <script src="/static/app.js?v=20261224a" defer></script>
+  <script src="/static/app.js?v=20261224b" defer></script>
 </body>
 </html>

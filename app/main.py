@@ -5512,6 +5512,42 @@ def _get_deterministic_wheel_result(wheels: dict[str, dict], balloon_count: int)
     return None
 
 
+def _get_roulette_auto_spin(conn: Any) -> bool:
+    row = conn.execute("SELECT value FROM site_settings WHERE key = 'roulette_auto_spin'").fetchone()
+    return bool(row and str(row["value"]).strip().lower() in ("1", "true", "yes", "on"))
+
+
+def _spin_wheel_for_count(wheels: dict[str, dict], balloon_count: int) -> list[tuple[str, str]] | None:
+    import random
+
+    cnt = int(balloon_count)
+    w_exact = wheels.get(str(cnt))
+    if w_exact and w_exact.get("items"):
+        items = w_exact["items"]
+        weights = [max(0.0, float(it.get("prob") or 0)) for it in items]
+        picked = random.choices(items, weights=weights if sum(weights) > 0 else None, k=1)[0]
+        lbl = str(picked.get("label") or "당첨")
+        return [(lbl, f"{w_exact.get('name', '룰렛')} 자동추첨")]
+
+    div_keys = sorted(
+        [int(k) for k in wheels.keys() if k.isdigit() and int(k) >= 1 and cnt > int(k) and cnt % int(k) == 0 and (cnt // int(k)) <= 100],
+        reverse=True,
+    )
+    for wk in div_keys:
+        sub_w = wheels.get(str(wk))
+        if not sub_w or not sub_w.get("items"):
+            continue
+        repeat = cnt // wk
+        items = sub_w["items"]
+        weights = [max(0.0, float(it.get("prob") or 0)) for it in items]
+        picked_list = random.choices(items, weights=weights if sum(weights) > 0 else None, k=repeat)
+        return [
+            (str(p.get("label") or "당첨"), f"{sub_w.get('name', '룰렛')} 자동추첨 ({wk}개×{repeat}회)")
+            for p in picked_list
+        ]
+    return None
+
+
 def _process_soop_balloon_event(donor_id: str, donor_nick: str, balloon_count: int) -> None:
     now = utc_now_iso()
     nick = clean_text(donor_nick or donor_id, 40) or donor_id
@@ -5524,16 +5560,35 @@ def _process_soop_balloon_event(donor_id: str, donor_nick: str, balloon_count: i
         if det:
             res_txt, det_memo = det
             memo = clean_text(f"{det_memo} ({donor_id})", 160)
-        else:
-            res_txt = "룰렛 결과 대기중"
-            memo = f"자동수집 ({donor_id})"
+            conn.execute(
+                """
+                INSERT INTO broadcast_roulette_logs
+                (session_name, donor_nick, balloon_count, result_text, memo, is_done, created_by, created_at)
+                VALUES (?, ?, ?, ?, ?, 0, NULL, ?)
+                """,
+                (active_session, nick, int(balloon_count), res_txt, memo, now),
+            )
+            return
+        if _get_roulette_auto_spin(conn):
+            spun = _spin_wheel_for_count(wheels, int(balloon_count))
+            if spun:
+                for res_txt, spin_memo in spun:
+                    conn.execute(
+                        """
+                        INSERT INTO broadcast_roulette_logs
+                        (session_name, donor_nick, balloon_count, result_text, memo, is_done, created_by, created_at)
+                        VALUES (?, ?, ?, ?, ?, 0, NULL, ?)
+                        """,
+                        (active_session, nick, int(balloon_count), res_txt, clean_text(f"{spin_memo} ({donor_id})", 160), now),
+                    )
+                return
         conn.execute(
             """
             INSERT INTO broadcast_roulette_logs
             (session_name, donor_nick, balloon_count, result_text, memo, is_done, created_by, created_at)
             VALUES (?, ?, ?, ?, ?, 0, NULL, ?)
             """,
-            (active_session, nick, int(balloon_count), res_txt, memo, now),
+            (active_session, nick, int(balloon_count), "룰렛 결과 대기중", f"자동수집 ({donor_id})", now),
         )
 
 
@@ -5636,6 +5691,7 @@ def _get_roulette_settings(conn: Any) -> tuple[list[int], str]:
 class RouletteSettingsBody(BaseModel):
     target_counts: list[int] = Field(min_length=1, max_length=30)
     active_session: str = Field(default="오늘 방송", min_length=1, max_length=40)
+    auto_spin_on_live: bool = False
 
 
 class RouletteLogCreateBody(BaseModel):
@@ -6060,9 +6116,11 @@ def admin_get_roulette(
             sessions.insert(0, active_session)
 
         st_col = get_collector_status(None, include_all=False)
+        auto_spin_live = _get_roulette_auto_spin(conn)
         return {
             "target_counts": targets,
             "active_session": active_session,
+            "auto_spin_on_live": auto_spin_live,
             "sessions": sessions,
             "logs": rows,
             "by_count": by_count,
@@ -6228,6 +6286,7 @@ def admin_update_roulette_settings(body: RouletteSettingsBody, admin: dict = Dep
         for k, v in (
             ("roulette_target_counts", json.dumps(targets)),
             ("roulette_active_session", active_session),
+            ("roulette_auto_spin", "1" if body.auto_spin_on_live else "0"),
         ):
             conn.execute(
                 """
@@ -6237,7 +6296,7 @@ def admin_update_roulette_settings(body: RouletteSettingsBody, admin: dict = Dep
                 """,
                 (k, v, now),
             )
-    return {"ok": True, "target_counts": targets, "active_session": active_session}
+    return {"ok": True, "target_counts": targets, "active_session": active_session, "auto_spin_on_live": body.auto_spin_on_live}
 
 
 def _parse_roulette_wheel_items(lines: list[str], wheel_name: str = "") -> list[dict]:
@@ -6519,7 +6578,9 @@ def admin_create_roulette_log(body: RouletteLogCreateBody, admin: dict = Depends
 def admin_bulk_create_roulette_logs(body: RouletteBulkCreateBody, admin: dict = Depends(require_admin)):
     now = utc_now_iso()
     inserted = 0
+    updated_pending = 0
     skipped_non_target = 0
+    skipped_duplicate = 0
     entries, unparsed = _parse_roulette_bulk(body.raw_text)
     with transaction() as conn:
         targets, active_session = _get_roulette_settings(conn)
@@ -6538,6 +6599,38 @@ def admin_bulk_create_roulette_logs(body: RouletteBulkCreateBody, admin: dict = 
             row_ts = now
             if ts_str and re.match(r"^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}$", ts_str):
                 row_ts = ts_str.replace(" ", "T") + "+09:00"
+
+            # If a pending live-collected row exists for this donor & count, update it instead of duplicating
+            if res not in ("룰렛 결과 대기중", "일반 후원"):
+                pending_row = conn.execute(
+                    """
+                    SELECT id FROM broadcast_roulette_logs
+                    WHERE session_name = ? AND donor_nick = ? AND balloon_count = ? AND result_text = '룰렛 결과 대기중'
+                    ORDER BY id DESC LIMIT 1
+                    """,
+                    (sess, nick, cnt),
+                ).fetchone()
+                if pending_row:
+                    conn.execute(
+                        "UPDATE broadcast_roulette_logs SET result_text = ?, memo = ? WHERE id = ?",
+                        (res, memo, pending_row["id"]),
+                    )
+                    updated_pending += 1
+                    continue
+
+            # Skip exact duplicate imports (e.g. re-pasting updated Weflab history)
+            dup = conn.execute(
+                """
+                SELECT id FROM broadcast_roulette_logs
+                WHERE session_name = ? AND donor_nick = ? AND balloon_count = ? AND result_text = ? AND created_at = ?
+                LIMIT 1
+                """,
+                (sess, nick, cnt, res, row_ts),
+            ).fetchone()
+            if dup:
+                skipped_duplicate += 1
+                continue
+
             conn.execute(
                 """
                 INSERT INTO broadcast_roulette_logs
@@ -6550,9 +6643,63 @@ def admin_bulk_create_roulette_logs(body: RouletteBulkCreateBody, admin: dict = 
     return {
         "ok": True,
         "inserted_count": inserted,
+        "updated_pending": updated_pending,
+        "skipped_duplicate": skipped_duplicate,
         "skipped_non_target": skipped_non_target,
         "unparsed_count": unparsed,
     }
+
+
+@app.post("/api/admin/roulette/spin-pending")
+def admin_spin_pending_roulette_logs(session_name: str = "", admin: dict = Depends(require_admin)):
+    spun = 0
+    with transaction() as conn:
+        wheels = _get_roulette_wheels(conn)
+        if session_name.strip():
+            pending_rows = conn.execute(
+                "SELECT * FROM broadcast_roulette_logs WHERE result_text = '룰렛 결과 대기중' AND session_name = ? ORDER BY id ASC",
+                (session_name.strip(),),
+            ).fetchall()
+        else:
+            pending_rows = conn.execute(
+                "SELECT * FROM broadcast_roulette_logs WHERE result_text = '룰렛 결과 대기중' ORDER BY id ASC"
+            ).fetchall()
+
+        for row in pending_rows:
+            cnt = int(row["balloon_count"])
+            det = _get_deterministic_wheel_result(wheels, cnt)
+            if det:
+                res_txt, det_memo = det
+                conn.execute(
+                    "UPDATE broadcast_roulette_logs SET result_text = ?, memo = ? WHERE id = ?",
+                    (res_txt, clean_text(det_memo, 160), row["id"]),
+                )
+                spun += 1
+                continue
+            results = _spin_wheel_for_count(wheels, cnt)
+            if not results:
+                continue
+            first_res, first_memo = results[0]
+            conn.execute(
+                "UPDATE broadcast_roulette_logs SET result_text = ?, memo = ? WHERE id = ?",
+                (first_res, clean_text(first_memo, 160), row["id"]),
+            )
+            for extra_res, extra_memo in results[1:]:
+                conn.execute(
+                    """
+                    INSERT INTO broadcast_roulette_logs
+                    (session_name, donor_nick, balloon_count, result_text, memo, is_done, created_by, created_at)
+                    VALUES (?, ?, ?, ?, ?, 0, ?, ?)
+                    """,
+                    (row["session_name"], row["donor_nick"], cnt, extra_res, clean_text(extra_memo, 160), admin["id"], row["created_at"]),
+                )
+            spun += 1
+
+        rem_row = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM broadcast_roulette_logs WHERE result_text = '룰렛 결과 대기중'"
+        ).fetchone()
+        remaining = int(rem_row["cnt"]) if rem_row else 0
+    return {"ok": True, "spun_count": spun, "remaining_pending": remaining}
 
 
 @app.patch("/api/admin/roulette/logs/{log_id}")
