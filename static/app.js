@@ -4069,7 +4069,9 @@
         } else {
           totals.forEach((t) => {
             const isAllDone = t.remaining_spins === 0;
-            const donorTxt = (t.donors_list || []).map((d) => `${d.donor_nick}${d.spins > 1 ? `×${d.spins}` : ""}`).join(", ");
+            const donorTxt = (t.donors_list || [])
+              .map((d) => `${d.donor_nick}${d.donor_id ? `(${d.donor_id})` : ""}${d.spins > 1 ? `×${d.spins}` : ""}`)
+              .join(", ");
             const hasAmount = Boolean(t.unit) || Number(t.remaining_amount) > 1;
             const titleTxt = isAllDone
               ? `${t.task_name} (완료!)`
@@ -4234,6 +4236,7 @@
                 el("div", {}, [
                   el("div", { className: "row-gap" }, [
                     el("strong", { textContent: row.donor_nick }),
+                    row.donor_id ? el("span", { className: "muted small", textContent: `(${row.donor_id})` }) : null,
                     el("span", { className: "badge-pink", textContent: `${row.total_spins}회 (${Number(row.total_balloons).toLocaleString()}개)` }),
                     row.pending_count ? el("span", { className: "muted small", textContent: `미완료 ${row.pending_count}` }) : null,
                   ]),
@@ -4250,7 +4253,7 @@
       const searchKw = (document.getElementById("adm-rl-search")?.value || "").trim().toLowerCase();
       const logs = searchKw
         ? rawLogs.filter((l) =>
-            `${l.donor_nick} ${l.balloon_count} ${l.result_text} ${l.memo || ""}`.toLowerCase().includes(searchKw)
+            `${l.donor_nick} ${l.donor_id || ""} ${l.balloon_count} ${l.result_text} ${l.memo || ""}`.toLowerCase().includes(searchKw)
           )
         : rawLogs;
       if (summaryEl) {
@@ -4278,7 +4281,10 @@
             logsWrap.appendChild(
               el("tr", { className: item.is_done ? "rl-log-done" : "" }, [
                 el("td", { className: "muted small", style: "white-space:nowrap", textContent: dtTxt }),
-                el("td", {}, [el("strong", { textContent: item.donor_nick })]),
+                el("td", {}, [
+                  el("strong", { textContent: item.donor_nick }),
+                  item.donor_id ? el("span", { className: "muted small", textContent: ` (${item.donor_id})` }) : null,
+                ]),
                 el("td", { style: "white-space:nowrap" }, [
                   el("span", { className: "badge-pink", textContent: `${Number(item.balloon_count).toLocaleString()}개` }),
                 ]),

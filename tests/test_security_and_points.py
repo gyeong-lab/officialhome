@@ -911,6 +911,9 @@ MK저격러
         with zipfile.ZipFile(io.BytesIO(xlsx_ed)) as zf_ed:
             s1_xml = zf_ed.read("xl/worksheets/sheet1.xml").decode("utf-8")
             self.assertIn("수정된결과999", s1_xml)
+            self.assertIn("닉네임", s1_xml)
+            self.assertIn("아이디", s1_xml)
+            self.assertIn("carotti", s1_xml)
 
         # Verify chat bot roulette matching updates pending "룰렛 결과 대기중"
         from app.main import _process_soop_balloon_event, _process_soop_chat_event

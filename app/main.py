@@ -5989,6 +5989,19 @@ def _parse_roulette_bulk(raw_text: str) -> tuple[list[tuple[str, int, str, str, 
     return entries, unparsed
 
 
+def _extract_donor_id_from_memo(memo: str) -> str:
+    s = (memo or "").strip()
+    if not s:
+        return ""
+    m = re.search(r"@([A-Za-z0-9_\-]+)", s)
+    if m:
+        return m.group(1)
+    m2 = re.search(r"\(([A-Za-z0-9_\-]+)\)", s)
+    if m2:
+        return m2.group(1)
+    return ""
+
+
 @app.get("/api/admin/roulette")
 def admin_get_roulette(
     session_name: str = "",
@@ -6019,6 +6032,8 @@ def admin_get_roulette(
         for r in rows:
             cnt = int(r["balloon_count"])
             nick = r["donor_nick"]
+            did = _extract_donor_id_from_memo(r.get("memo") or "")
+            r["donor_id"] = did
             res = r["result_text"]
             done = bool(r["is_done"])
 
@@ -6028,7 +6043,9 @@ def admin_get_roulette(
                 bc["pending_count"] += 1
             bc["results"][res] = bc["results"].get(res, 0) + 1
 
-            bd = by_donor_map.setdefault(nick, {"donor_nick": nick, "total_spins": 0, "total_balloons": 0, "pending_count": 0, "results": {}})
+            bd = by_donor_map.setdefault(nick, {"donor_nick": nick, "donor_id": did, "total_spins": 0, "total_balloons": 0, "pending_count": 0, "results": {}})
+            if did and not bd.get("donor_id"):
+                bd["donor_id"] = did
             bd["total_spins"] += 1
             bd["total_balloons"] += cnt
             if not done:
@@ -6092,6 +6109,8 @@ def admin_get_roulette(
                 entry["remaining_amount"] += t_qty
                 entry["remaining_spins"] += 1
                 entry["donors"][r["donor_nick"]] = entry["donors"].get(r["donor_nick"], 0) + 1
+                if r.get("donor_id"):
+                    entry.setdefault("donor_ids", {})[r["donor_nick"]] = r["donor_id"]
 
         pending_totals = []
         for entry in sorted(
@@ -6100,8 +6119,9 @@ def admin_get_roulette(
         ):
             if not entry["unit"] and entry["remaining_amount"] > 1:
                 entry["unit"] = "번"
+            d_ids = entry.pop("donor_ids", {})
             entry["donors_list"] = [
-                {"donor_nick": dn, "spins": sp}
+                {"donor_nick": dn, "donor_id": d_ids.get(dn, ""), "spins": sp}
                 for dn, sp in sorted(entry["donors"].items(), key=lambda kv: (-kv[1], kv[0]))
             ]
             del entry["donors"]
@@ -6237,12 +6257,13 @@ def admin_export_roulette_xlsx(
         only_pending=only_pending,
         admin=admin,
     )
-    logs_rows: list[list[Any]] = [["회차", "닉네임", "별풍선개수", "당첨항목", "메모", "완료여부", "기록시각"]]
+    logs_rows: list[list[Any]] = [["회차", "닉네임", "아이디", "별풍선개수", "당첨항목", "메모", "완료여부", "기록시각"]]
     for r in data["logs"]:
         logs_rows.append(
             [
                 r.get("session_name") or "",
                 r.get("donor_nick") or "",
+                r.get("donor_id") or "",
                 int(r.get("balloon_count") or 0),
                 r.get("result_text") or "",
                 r.get("memo") or "",
@@ -6250,10 +6271,10 @@ def admin_export_roulette_xlsx(
                 r.get("created_at") or "",
             ]
         )
-    totals_rows: list[list[Any]] = [["항목", "남은 수량", "단위", "남은 건수", "완료 건수", "후원자"]]
+    totals_rows: list[list[Any]] = [["항목", "남은 수량", "단위", "남은 건수", "완료 건수", "후원자 (닉네임/아이디)"]]
     for t in data["pending_totals"]:
         donors_txt = ", ".join(
-            f"{d['donor_nick']}{'×' + str(d['spins']) if d['spins'] > 1 else ''}"
+            f"{d['donor_nick']}{'(' + d['donor_id'] + ')' if d.get('donor_id') else ''}{'×' + str(d['spins']) if d['spins'] > 1 else ''}"
             for d in (t.get("donors_list") or [])
         )
         totals_rows.append(
