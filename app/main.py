@@ -801,7 +801,7 @@ def _process_soop_chat_event(soop_id_raw: str, message_raw: str, event_id: str |
     today = today_kst_str()
 
     with transaction() as conn:
-        if any(k in msg for k in ("룰렛", "당첨", "결과", "🎰", "🎲")) and (re.search(r"\d+", msg) or "→" in msg or "->" in msg):
+        if any(k in msg for k in ("룰렛", "당첨", "🎰", "🎲")) and (re.search(r"\d+", msg) or any(sep in msg for sep in (":", "→", "->"))):
             _try_match_roulette_bot_chat(conn, msg)
 
         verify_match = re.match(r"^!인증\s+(PINK-\d{4})$", msg.strip(), re.IGNORECASE)
@@ -5622,6 +5622,11 @@ def _try_match_roulette_bot_chat(conn: Any, msg: str) -> None:
         if m2:
             nick_hint = clean_text(m2.group(1), 40)
             res_txt = clean_text(re.sub(r"\(\s*[\d.]+\s*%\s*\)\s*$", "", m2.group(2)).strip("[] "), 80)
+        else:
+            # Pattern C (no nick, no balloon count): "룰렛 결과 : 쪽셀", "룰렛결과: 쪽셀", "[룰렛] 쪽셀"
+            m3 = re.match(r"^(?:\[?룰렛\]?\s*(?:결과|당첨)?|당첨\s*(?:결과)?)\s*[:\-→>]+\s*(.+)$", msg.strip())
+            if m3:
+                res_txt = clean_text(re.sub(r"\(\s*[\d.]+\s*%\s*\)\s*$", "", m3.group(1)).strip("[] "), 80)
 
     if not res_txt:
         return
@@ -5635,7 +5640,7 @@ def _try_match_roulette_bot_chat(conn: Any, msg: str) -> None:
                 """
                 SELECT id FROM broadcast_roulette_logs
                 WHERE balloon_count = ? AND result_text = '룰렛 결과 대기중' AND donor_nick = ?
-                ORDER BY id DESC LIMIT 1
+                ORDER BY id ASC LIMIT 1
                 """,
                 (cnt, nick_hint),
             ).fetchone()
@@ -5644,7 +5649,7 @@ def _try_match_roulette_bot_chat(conn: Any, msg: str) -> None:
                 """
                 SELECT id FROM broadcast_roulette_logs
                 WHERE balloon_count = ? AND result_text = '룰렛 결과 대기중'
-                ORDER BY id DESC LIMIT 1
+                ORDER BY id ASC LIMIT 1
                 """,
                 (cnt,),
             ).fetchone()
@@ -5653,9 +5658,17 @@ def _try_match_roulette_bot_chat(conn: Any, msg: str) -> None:
             """
             SELECT id FROM broadcast_roulette_logs
             WHERE result_text = '룰렛 결과 대기중' AND donor_nick = ?
-            ORDER BY id DESC LIMIT 1
+            ORDER BY id ASC LIMIT 1
             """,
             (nick_hint,),
+        ).fetchone()
+    else:
+        pending = conn.execute(
+            """
+            SELECT id FROM broadcast_roulette_logs
+            WHERE result_text = '룰렛 결과 대기중'
+            ORDER BY id ASC LIMIT 1
+            """
         ).fetchone()
 
     if pending:

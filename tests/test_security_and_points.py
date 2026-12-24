@@ -925,6 +925,14 @@ MK저격러
         bot_row = next(r for r in d_bot["logs"] if r["donor_nick"] == "대기팬")
         self.assertEqual(bot_row["result_text"], "2870")
 
+        # Verify simple bot chat "룰렛 결과 : 쪽셀" (without nick/count) updates pending row
+        _process_soop_balloon_event("fan_jjok", "쪽셀팬", 2222)
+        _process_soop_chat_event("chaeon_bot", "룰렛 결과 : 쪽셀")
+        s_bot2, d_bot2 = mgr.request("GET", "/api/admin/roulette?only_targets=true")
+        self.assertEqual(s_bot2, 200)
+        bot_row2 = next(r for r in d_bot2["logs"] if r["donor_nick"] == "쪽셀팬")
+        self.assertEqual(bot_row2["result_text"], "쪽셀")
+
         # Verify SOOP 0018 frame parsing with bj_id prefix, spin-pending, and duplicate-safe bulk re-import
         from app.soop_collector import _parse_balloon_frame, SOOP_ESC, SOOP_F
         raw_frame = f"{SOOP_ESC}001800000000{SOOP_F}chaeon99{SOOP_F}fanid123{SOOP_F}팬닉네임{SOOP_F}100{SOOP_F}1"
