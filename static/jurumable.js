@@ -67,8 +67,8 @@
       lastDice: [1, 1],
       lastLapNotice: "",
       players: [
-        { id: 1, name: "체온", icon: "🩷", color: "#ec4899", pos: 0, laps: 0, pendingBack: false },
-        { id: 2, name: "참가자2", icon: "💚", color: "#22c55e", pos: 0, laps: 0, pendingBack: false },
+        { id: 1, name: "체온", icon: "🩷", color: "#ec4899", pos: 0, laps: 0, pendingBack: false, keepAlcohol: 0, shields: 0 },
+        { id: 2, name: "참가자2", icon: "💚", color: "#22c55e", pos: 0, laps: 0, pendingBack: false, keepAlcohol: 0, shields: 0 },
       ],
     };
   }
@@ -96,6 +96,8 @@
               pos: ((Number(p.pos) || 0) % TILES.length + TILES.length) % TILES.length,
               laps: Math.max(0, Number(p.laps) || 0),
               pendingBack: Boolean(p.pendingBack),
+              keepAlcohol: Math.max(0, Number(p.keepAlcohol) || 0),
+              shields: Math.max(0, Number(p.shields) || 0),
             })),
           };
         }
@@ -262,6 +264,68 @@
     });
   }
 
+  function renderInventoryBar() {
+    const host = document.getElementById("jm-inventory-bar");
+    if (!host) return;
+    host.innerHTML = "";
+    st.players.forEach((p) => {
+      const card = document.createElement("div");
+      card.className = "jm-inv-card";
+      card.style.borderColor = p.color;
+
+      const head = document.createElement("div");
+      head.className = "jm-inv-head";
+      head.innerHTML = `<span>${p.icon}</span><strong>${p.name} 보유 현황</strong>`;
+      card.appendChild(head);
+
+      const makeRow = (emoji, label, key) => {
+        const row = document.createElement("div");
+        row.className = "jm-inv-row";
+        const count = Number(p[key] || 0);
+        const left = document.createElement("span");
+        left.innerHTML = `${emoji} ${label}: <strong>${count}개</strong>`;
+
+        const btns = document.createElement("div");
+        btns.className = "row-gap";
+        btns.style.gap = "4px";
+
+        const addBtn = document.createElement("button");
+        addBtn.type = "button";
+        addBtn.className = "btn btn-outline btn-xs";
+        addBtn.textContent = "+";
+        addBtn.title = "1개 추가";
+        addBtn.addEventListener("click", () => {
+          p[key] = Number(p[key] || 0) + 1;
+          saveState();
+          renderInventoryBar();
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-danger btn-xs";
+        delBtn.textContent = "삭제";
+        delBtn.disabled = count <= 0;
+        delBtn.title = "1개 사용/삭제";
+        delBtn.addEventListener("click", () => {
+          if ((p[key] || 0) <= 0) return;
+          p[key] = Number(p[key] || 0) - 1;
+          saveState();
+          renderInventoryBar();
+        });
+
+        btns.appendChild(addBtn);
+        btns.appendChild(delBtn);
+        row.appendChild(left);
+        row.appendChild(btns);
+        return row;
+      };
+
+      card.appendChild(makeRow("🍾", "킵된 술", "keepAlcohol"));
+      card.appendChild(makeRow("🛡️", "1회 방어권", "shields"));
+      host.appendChild(card);
+    });
+  }
+
   function renderTileInfo(pos, prefix = "") {
     const tile = TILES[pos] || TILES[0];
     const titleEl = document.getElementById("jm-tile-title");
@@ -381,6 +445,7 @@
   function renderAll() {
     renderTopBadges();
     renderPlayersBar();
+    renderInventoryBar();
     renderPawnsOnBoard();
     renderDiceDisplay(st.lastDice);
     renderCamZone();
@@ -420,6 +485,11 @@
     playTone(783.99, 0.08, "triangle", 0.08, 0.07);
     playTone(1046.5, 0.16, "triangle", 0.09, 0.14);
 
+    if (curP && card.title.includes("면제권")) {
+      curP.shields = Number(curP.shields || 0) + 1;
+      saveState();
+      renderInventoryBar();
+    }
     if (curP && card.move) {
       const prev = curP.pos;
       const nextPos = ((prev + card.move) % TILES.length + TILES.length) % TILES.length;
@@ -583,6 +653,11 @@
     await stepPawn(p, isBack ? -steps : steps);
 
     const landedTile = TILES[p.pos];
+    if (landedTile.idx === 8) {
+      p.keepAlcohol = Number(p.keepAlcohol || 0) + 1;
+    } else if (landedTile.idx === 11) {
+      p.shields = Number(p.shields || 0) + 1;
+    }
     if (landedTile.idx === 22 && !isBack) {
       // "뒤로 N칸 (다음 숫자만큼)": keep turn & roll once more to go backward
       p.pendingBack = true;
@@ -679,6 +754,9 @@
           color: PAWN_COLORS[n % PAWN_COLORS.length],
           pos: 0,
           laps: 0,
+          pendingBack: false,
+          keepAlcohol: 0,
+          shields: 0,
         });
         saveState();
         renderAll();
@@ -695,6 +773,8 @@
           p.pos = 0;
           p.laps = 0;
           p.pendingBack = false;
+          p.keepAlcohol = 0;
+          p.shields = 0;
         });
         st.activePlayerIdx = 0;
         st.lastLapNotice = "";

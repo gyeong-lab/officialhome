@@ -5368,6 +5368,35 @@ body.dark-mode .jm-shell > .card {
   background: #fdf2f8;
   box-shadow: 0 2px 8px rgba(236, 72, 153, 0.25);
 }
+.jm-inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.jm-inv-card {
+  background: var(--card, #ffffff);
+  border: 1.5px solid var(--border, #fbcfe8);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.jm-inv-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+.jm-inv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.82rem;
+}
 .jm-tile-banner {
   margin-top: 10px;
   padding: 10px 14px;
