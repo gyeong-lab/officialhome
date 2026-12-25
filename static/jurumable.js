@@ -13,7 +13,7 @@
     { idx: 6, col: 3, row: 6, icon: "🎤", theme: "pink", title: "노래 1절", desc: "노래 1절 부르기! 🎤" },
     { idx: 7, col: 2, row: 6, icon: "🌟", theme: "peach", title: "역팬 20개", desc: "역팬 20개 선물하기! ✨" },
     { idx: 8, col: 1, row: 6, icon: "🍾", theme: "mint", title: "술 한잔 KEEP", desc: "술 한 잔 적립(KEEP)! 🍾" },
-    { idx: 9, col: 0, row: 6, icon: "🙇", theme: "peach", title: "90도 인사", desc: "정중하게 90도 인사하기! 🙇" },
+    { idx: 9, col: 0, row: 6, icon: "🎶", theme: "peach", title: "랜덤시그", desc: "시그니처 중 랜덤 1곡 댄스 타임! 🎶" },
     { idx: 10, col: 0, row: 5, icon: "💬", theme: "pink", title: "체온칭찬 1가지", desc: "체온 칭찬 1가지 진심으로 하기 💬" },
     { idx: 11, col: 0, row: 4, icon: "🛡️", theme: "sky", title: "1회 방어권", desc: "원할 때 쓸 수 있는 1회 방어권 획득! 🛡️" },
     { idx: 12, col: 0, row: 3, icon: "🍶", theme: "mint", title: "소주 반잔", desc: "가볍게 소주 반 잔! 🍶" },
@@ -674,6 +674,25 @@
     } else if (landedTile.idx === 2) {
       renderTileInfo(p.pos, `🎲 ${p.name} 보너스! 한 번 더! → `);
       showCenterResult(p, landedTile, `${steps}칸 이동 · 한 번 더!`);
+    } else if (landedTile.idx === 9) {
+      let sigTile = landedTile;
+      try {
+        const res = await fetch("/api/signatures");
+        if (res.ok) {
+          const data = await res.json();
+          const list = Array.isArray(data.signatures) ? data.signatures : [];
+          if (list.length) {
+            const pick = list[Math.floor(Math.random() * list.length)];
+            const sigLabel = pick.sig_number ? `${pick.sig_number} ${pick.title || ""}`.trim() : (pick.title || "랜덤 시그");
+            sigTile = { ...landedTile, desc: `오늘의 랜덤시그 당첨: 🎵 ${sigLabel}` };
+          }
+        }
+      } catch (_) {}
+      renderTileInfo(p.pos, `🎶 ${p.name} (${steps}칸 이동) → `);
+      showCenterResult(p, sigTile, `${steps}칸 이동`);
+      if (st.players.length > 1) {
+        st.activePlayerIdx = (st.activePlayerIdx + 1) % st.players.length;
+      }
     } else if (landedTile.idx === 25) {
       renderTileInfo(p.pos, `🔑 ${p.name} (${steps}칸 이동) → 황금키 당첨! · `);
       showCenterResult(p, landedTile, `${steps}칸 이동`);
