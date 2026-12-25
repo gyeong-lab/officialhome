@@ -40,6 +40,19 @@
   const PAWN_COLORS = ["#ec4899", "#22c55e", "#eab308", "#3b82f6", "#a855f7", "#f97316"];
   const DICE_FACES = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
+  const GOLDEN_KEYS = [
+    { title: "🛡️ 벌칙 면제권 (1회)", desc: "원할 때 사용할 수 있는 벌칙/술 면제권 1회 획득!", move: 0 },
+    { title: "🚀 앞으로 3칸 이동", desc: "황금키 부스트! 앞으로 3칸 즉시 이동합니다!", move: 3 },
+    { title: "⬅️ 뒤로 2칸 이동", desc: "앗! 아쉽게도 뒤로 2칸 물러납니다!", move: -2 },
+    { title: "🎲 주사위 한 번 더!", desc: "보너스 턴! 주사위를 한 번 더 굴리세요!", move: 0, extraTurn: true },
+    { title: "✈️ 원하는 곳으로 이동", desc: "보드판에서 원하는 칸을 클릭해 바로 이동하세요!", move: 0 },
+    { title: "🍶 물 1잔으로 대체권", desc: "이번 술 벌칙은 시원한 물 1잔으로 대체 가능!", move: 0 },
+    { title: "💋 심쿵 애교 한 방", desc: "카메라 보고 시청자 심쿵 애교 1회 발사!", move: 0 },
+    { title: "🎁 역팬 10개 쏘기", desc: "추첨 또는 지정 시청자에게 역팬 10개 선물!", move: 0 },
+    { title: "⚡ 다음 칸 효과 2배", desc: "다음에 걸리는 칸의 벌칙/보상이 2배가 됩니다!", move: 0 },
+    { title: "🌟 체온 칭찬 타임 30초", desc: "30초 동안 진심 어린 칭찬 타임!", move: 0 },
+  ];
+
   let bound = false;
   let rolling = false;
   let soundOn = true;
@@ -48,6 +61,7 @@
   function defaultState() {
     return {
       diceCount: 2,
+      camMode: "dark",
       activePlayerIdx: 0,
       lastDice: [1, 1],
       lastLapNotice: "",
@@ -68,6 +82,7 @@
         if (parsed && Array.isArray(parsed.players) && parsed.players.length >= 1) {
           return {
             diceCount: Math.min(3, Math.max(1, Number(parsed.diceCount) || 2)),
+            camMode: ["dark", "chroma", "off"].includes(parsed.camMode) ? parsed.camMode : "dark",
             activePlayerIdx: Math.min(parsed.players.length - 1, Math.max(0, Number(parsed.activePlayerIdx) || 0)),
             lastDice: Array.isArray(parsed.lastDice) ? parsed.lastDice : [1, 1],
             lastLapNotice: String(parsed.lastLapNotice || ""),
@@ -307,16 +322,56 @@
     });
   }
 
+  function renderCamZone() {
+    const zone = document.getElementById("jm-center-cam-zone");
+    if (zone) {
+      zone.classList.remove("chroma", "off");
+      if (st.camMode === "chroma") zone.classList.add("chroma");
+      else if (st.camMode === "off") zone.classList.add("off");
+    }
+    document.querySelectorAll("[data-jm-cam]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.jmCam === st.camMode);
+    });
+  }
+
   function renderAll() {
     renderTopBadges();
     renderPlayersBar();
     renderPawnsOnBoard();
     renderDiceDisplay(st.lastDice);
+    renderCamZone();
     const curP = st.players[st.activePlayerIdx] || st.players[0];
     if (curP) renderTileInfo(curP.pos, `현재 위치 (${curP.name}): `);
     document.querySelectorAll("[data-jm-dice]").forEach((b) => {
       b.classList.toggle("active", Number(b.dataset.jmDice) === st.diceCount);
     });
+  }
+
+  function drawGoldenKey() {
+    if (rolling) return;
+    const card = GOLDEN_KEYS[Math.floor(Math.random() * GOLDEN_KEYS.length)];
+    const curP = st.players[st.activePlayerIdx];
+    const overlay = document.getElementById("jm-golden-overlay");
+    const titleEl = document.getElementById("jm-golden-title");
+    const descEl = document.getElementById("jm-golden-desc");
+    if (titleEl) titleEl.textContent = card.title;
+    if (descEl) descEl.textContent = curP ? `[${curP.name}] ${card.desc}` : card.desc;
+    if (overlay) overlay.classList.remove("hidden");
+    playTone(587.33, 0.08, "triangle", 0.08, 0);
+    playTone(783.99, 0.08, "triangle", 0.08, 0.07);
+    playTone(1046.5, 0.16, "triangle", 0.09, 0.14);
+
+    if (curP && card.move) {
+      const prev = curP.pos;
+      const nextPos = ((prev + card.move) % TILES.length + TILES.length) % TILES.length;
+      if (card.move > 0 && (nextPos < prev || nextPos === 0)) {
+        curP.laps += 1;
+        st.lastLapNotice = `🎉 ${curP.name} ${curP.laps}바퀴 돌았습니다!`;
+      }
+      curP.pos = nextPos;
+      saveState();
+      renderAll();
+    }
   }
 
   async function rollDice() {
@@ -377,6 +432,26 @@
 
     const rollBtn = document.getElementById("jm-roll-btn");
     if (rollBtn) rollBtn.addEventListener("click", rollDice);
+
+    const gkBtn = document.getElementById("jm-golden-key-btn");
+    if (gkBtn) gkBtn.addEventListener("click", drawGoldenKey);
+
+    const gkClose = document.getElementById("jm-golden-close-btn");
+    const gkOverlay = document.getElementById("jm-golden-overlay");
+    if (gkClose && gkOverlay) {
+      gkClose.addEventListener("click", () => gkOverlay.classList.add("hidden"));
+      gkOverlay.addEventListener("click", (e) => {
+        if (e.target === gkOverlay) gkOverlay.classList.add("hidden");
+      });
+    }
+
+    document.querySelectorAll("[data-jm-cam]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        st.camMode = btn.dataset.jmCam || "dark";
+        saveState();
+        renderCamZone();
+      });
+    });
 
     document.querySelectorAll("[data-jm-dice]").forEach((btn) => {
       btn.addEventListener("click", () => {

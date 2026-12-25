@@ -1016,24 +1016,43 @@
 
             <div class="jm-board-wrap">
               <img src="/static/jurumable-board.jpg" alt="체온 주루마블 보드판" class="jm-board-img" />
+              <div class="jm-center-cam-zone" id="jm-center-cam-zone">
+                <span class="jm-cam-hint">🎥 캠 배치 영역</span>
+              </div>
               <div class="jm-tiles-hitbox" id="jm-tiles-hitbox"></div>
               <div class="jm-pawns-layer" id="jm-pawns-layer"></div>
+              <div class="jm-golden-overlay hidden" id="jm-golden-overlay">
+                <div class="jm-golden-card">
+                  <div style="font-size:2.4rem; line-height:1">🔑</div>
+                  <div class="small" style="font-weight:800; letter-spacing:0.06em; opacity:0.8">GOLDEN KEY · 황금열쇠</div>
+                  <h3 id="jm-golden-title">황금열쇠</h3>
+                  <p id="jm-golden-desc">카드를 뽑았습니다!</p>
+                  <button type="button" class="btn btn-dark btn-sm" id="jm-golden-close-btn" style="background:#451a03; color:#fef9c3; border:none">확인</button>
+                </div>
+              </div>
             </div>
 
             <div class="jm-controls-card">
               <div class="jm-controls-grid">
                 <div class="jm-dice-box">
                   <button type="button" class="btn btn-pink" id="jm-roll-btn">🎲 주사위 굴리기</button>
+                  <button type="button" class="btn btn-outline" id="jm-golden-key-btn" style="border-color:#f59e0b; color:#b45309; background:#fffbeb; font-weight:800">🔑 황금키 뽑기</button>
                   <div class="jm-dice-display" id="jm-dice-display"></div>
                   <strong id="jm-dice-sum" class="badge-pink">합계 2</strong>
                 </div>
 
                 <div class="row-gap" style="flex-wrap:wrap">
-                  <span class="muted small">주사위 개수:</span>
+                  <span class="muted small">주사위:</span>
                   <div class="tab-pills" style="margin:0">
                     <button type="button" class="pill" data-jm-dice="1">1개</button>
                     <button type="button" class="pill active" data-jm-dice="2">2개</button>
                     <button type="button" class="pill" data-jm-dice="3">3개</button>
+                  </div>
+                  <span class="muted small">중앙 캠:</span>
+                  <div class="tab-pills" style="margin:0">
+                    <button type="button" class="pill active" data-jm-cam="dark">비움</button>
+                    <button type="button" class="pill" data-jm-cam="chroma">크로마키</button>
+                    <button type="button" class="pill" data-jm-cam="off">원본</button>
                   </div>
                   <button type="button" class="btn btn-outline btn-sm" id="jm-pawn-setup-toggle">♟️ 말 설정</button>
                   <button type="button" class="btn btn-outline btn-sm" id="jm-sound-btn">🔊 효과음 ON</button>
@@ -1820,7 +1839,7 @@
   <script src="/static/streamer.js?v=20261213m" defer></script>
   <script src="/static/duckrace.js?v=20261213g" defer></script>
   <script src="/static/rps.js?v=20261224a" defer></script>
-  <script src="/static/jurumable.js?v=20261225a" defer></script>
+  <script src="/static/jurumable.js?v=20261225b" defer></script>
   <script src="/static/playlist.js?v=20261213m" defer></script>
   <script src="/static/app.js?v=20261225a" defer></script>
 </body>
