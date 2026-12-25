@@ -3788,7 +3788,7 @@
     };
 
     const showGameTab = (tabName) => {
-      activeGameTab = ["omok", "memory", "streamer", "duckrace", "rps"].includes(tabName) ? tabName : "suika";
+      activeGameTab = ["omok", "memory", "streamer", "duckrace", "rps", "jurumable"].includes(tabName) ? tabName : "suika";
       document.querySelectorAll("#game-tabs .pill").forEach((b) => {
         b.classList.toggle("active", b.dataset.gtab === activeGameTab);
       });
@@ -3798,12 +3798,14 @@
       const streamerPanel = document.getElementById("game-panel-streamer");
       const duckracePanel = document.getElementById("game-panel-duckrace");
       const rpsPanel = document.getElementById("game-panel-rps");
+      const jurumablePanel = document.getElementById("game-panel-jurumable");
       if (suikaPanel) suikaPanel.classList.toggle("hidden", activeGameTab !== "suika");
       if (omokPanel) omokPanel.classList.toggle("hidden", activeGameTab !== "omok");
       if (memoryPanel) memoryPanel.classList.toggle("hidden", activeGameTab !== "memory");
       if (streamerPanel) streamerPanel.classList.toggle("hidden", activeGameTab !== "streamer");
       if (duckracePanel) duckracePanel.classList.toggle("hidden", activeGameTab !== "duckrace");
       if (rpsPanel) rpsPanel.classList.toggle("hidden", activeGameTab !== "rps");
+      if (jurumablePanel) jurumablePanel.classList.toggle("hidden", activeGameTab !== "jurumable");
 
       if (activeGameTab === "suika" && window.ChaeonSuika) {
         window.ChaeonSuika.initPage(gameCtx);
@@ -3817,6 +3819,8 @@
         window.ChaeonDuckRace.initPage(gameCtx);
       } else if (activeGameTab === "rps" && window.ChaeonRps) {
         window.ChaeonRps.initPage(gameCtx);
+      } else if (activeGameTab === "jurumable" && window.ChaeonJurumable) {
+        window.ChaeonJurumable.initPage(gameCtx);
       }
     };
 

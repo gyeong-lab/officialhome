@@ -1,0 +1,450 @@
+(function () {
+  const STORAGE_KEY = "chaeon_jurumable_v1";
+
+  // 30-tile perimeter matching static/jurumable-board.jpg (10 cols x 7 rows)
+  // Tile 0 is bottom-right START, moving clockwise around the outer track.
+  const TILES = [
+    { idx: 0, col: 9, row: 6, title: "START 도착시 한잔", desc: "출발점! 한 바퀴 완주 시 소주 한 잔 🍶" },
+    { idx: 1, col: 8, row: 6, title: "소주 한잔", desc: "시원하게 소주 한 잔!" },
+    { idx: 2, col: 7, row: 6, title: "주사위 한번 더", desc: "보너스! 주사위를 한 번 더 굴립니다 🎲" },
+    { idx: 3, col: 6, row: 6, title: "벌금 50개", desc: "벌금 별풍선 50개!" },
+    { idx: 4, col: 5, row: 6, title: "꽝", desc: "무사 통과! 아무 일도 일어나지 않습니다 💣" },
+    { idx: 5, col: 4, row: 6, title: "방셀 사다리", desc: "방셀 사다리 타기 당첨! 🪜" },
+    { idx: 6, col: 3, row: 6, title: "노래 1절", desc: "노래 1절 부르기! 🎤" },
+    { idx: 7, col: 2, row: 6, title: "역팬 20개", desc: "역팬 20개 선물하기! ✨" },
+    { idx: 8, col: 1, row: 6, title: "술 한잔 KEEP", desc: "술 한 잔 적립(KEEP)! 🍾" },
+    { idx: 9, col: 0, row: 6, title: "90도 인사", desc: "정중하게 90도 인사하기! 🙇" },
+    { idx: 10, col: 0, row: 5, title: "체온칭찬 1가지", desc: "체온 칭찬 1가지 진심으로 하기 💬" },
+    { idx: 11, col: 0, row: 4, title: "1회 방어권", desc: "원할 때 쓸 수 있는 1회 방어권 획득! 🛡️" },
+    { idx: 12, col: 0, row: 3, title: "소주 반잔", desc: "가볍게 소주 반 잔! 🍶" },
+    { idx: 13, col: 0, row: 2, title: "방제 변경권 (10분)", desc: "10분 동안 방송 제목 변경권! 👆" },
+    { idx: 14, col: 0, row: 1, title: "캠 리액션", desc: "카메라 보고 리액션 발사! 📸" },
+    { idx: 15, col: 0, row: 0, title: "원하는 곳으로 이동", desc: "보드판에서 원하는 칸을 클릭해 바로 이동하세요! ☁️" },
+    { idx: 16, col: 1, row: 0, title: "진실게임 질문은 시청자가", desc: "시청자가 고른 진실게임 질문에 답하기! 🎙️" },
+    { idx: 17, col: 2, row: 0, title: "벌금내노슈 100개", desc: "벌금 별풍선 100개! 💵" },
+    { idx: 18, col: 3, row: 0, title: "애교 한방", desc: "심쿵 애교 한 방 발사! ✨" },
+    { idx: 19, col: 4, row: 0, title: "훈민정음 5분", desc: "5분 동안 외래어 금지! 훈민정음 챌린지 🎮" },
+    { idx: 20, col: 5, row: 0, title: "소주뚜껑에 한모금", desc: "소주 뚜껑에 딱 한 모금! 🟢" },
+    { idx: 21, col: 6, row: 0, title: "쪽지셀카", desc: "정성 담긴 쪽지셀카 보내기! 💌" },
+    { idx: 22, col: 7, row: 0, title: "뒤로 N칸 (다음 숫자만큼)", desc: "다음 주사위 숫자만큼 뒤로 이동! ⬅️" },
+    { idx: 23, col: 8, row: 0, title: "적립된 술 모조리 다 마시기", desc: "지금까지 적립(KEEP)된 술 전부 마시기! 🥃" },
+    { idx: 24, col: 9, row: 0, title: "리액션", desc: "화려한 리액션 타임! 🪩" },
+    { idx: 25, col: 9, row: 1, title: "방송연장(30분) 사다리 누적 3개 사용 가능", desc: "방송연장 30분 / 사다리 누적 3개 사용 가능! 🪜" },
+    { idx: 26, col: 9, row: 2, title: "아봉 1분", desc: "1분 동안 아봉(음소거)! 💋" },
+    { idx: 27, col: 9, row: 3, title: "진실게임 질문은 방장이", desc: "방장이 직접 진실게임 질문하기! 🎤" },
+    { idx: 28, col: 9, row: 4, title: "스쿼트 5개", desc: "자리에서 일어나 스쿼트 5개! 🏋️" },
+    { idx: 29, col: 9, row: 5, title: "안주금지 (한바퀴 동안)", desc: "한 바퀴 돌 때까지 안주 금지! 🚫" },
+  ];
+
+  const PAWN_ICONS = ["🩷", "💚", "💛", "💙", "🐰", "🦆", "🐻", "👑", "🍓", "🔥"];
+  const PAWN_COLORS = ["#ec4899", "#22c55e", "#eab308", "#3b82f6", "#a855f7", "#f97316"];
+  const DICE_FACES = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+
+  let bound = false;
+  let rolling = false;
+  let soundOn = true;
+  let audioCtx = null;
+
+  function defaultState() {
+    return {
+      diceCount: 2,
+      activePlayerIdx: 0,
+      lastDice: [1, 1],
+      lastLapNotice: "",
+      players: [
+        { id: 1, name: "체온", icon: "🩷", color: "#ec4899", pos: 0, laps: 0 },
+        { id: 2, name: "참가자2", icon: "💚", color: "#22c55e", pos: 0, laps: 0 },
+      ],
+    };
+  }
+
+  let st = loadState();
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.players) && parsed.players.length >= 1) {
+          return {
+            diceCount: Math.min(3, Math.max(1, Number(parsed.diceCount) || 2)),
+            activePlayerIdx: Math.min(parsed.players.length - 1, Math.max(0, Number(parsed.activePlayerIdx) || 0)),
+            lastDice: Array.isArray(parsed.lastDice) ? parsed.lastDice : [1, 1],
+            lastLapNotice: String(parsed.lastLapNotice || ""),
+            players: parsed.players.slice(0, 4).map((p, i) => ({
+              id: p.id || i + 1,
+              name: String(p.name || `말 ${i + 1}`).slice(0, 14),
+              icon: String(p.icon || PAWN_ICONS[i % PAWN_ICONS.length]),
+              color: String(p.color || PAWN_COLORS[i % PAWN_COLORS.length]),
+              pos: ((Number(p.pos) || 0) % TILES.length + TILES.length) % TILES.length,
+              laps: Math.max(0, Number(p.laps) || 0),
+            })),
+          };
+        }
+      }
+    } catch (_) {}
+    return defaultState();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+    } catch (_) {}
+  }
+
+  function playTone(freq, dur, type = "triangle", gainVal = 0.07, delay = 0) {
+    if (!soundOn) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    } catch (_) {}
+  }
+
+  function renderTopBadges() {
+    const lapEl = document.getElementById("jm-lap-badge");
+    const curP = st.players[st.activePlayerIdx] || st.players[0];
+    if (lapEl && curP) {
+      if (curP.laps > 0) {
+        lapEl.textContent = `🏁 ${curP.name} · ${curP.laps}바퀴 완주!`;
+        lapEl.classList.add("has-lap");
+      } else {
+        lapEl.textContent = `🏁 ${curP.name} · 0바퀴`;
+        lapEl.classList.remove("has-lap");
+      }
+    }
+    const noticeEl = document.getElementById("jm-lap-notice");
+    if (noticeEl) {
+      noticeEl.textContent = st.lastLapNotice || "";
+      noticeEl.classList.toggle("hidden", !st.lastLapNotice);
+    }
+  }
+
+  function renderDiceDisplay(values) {
+    const box = document.getElementById("jm-dice-display");
+    if (!box) return;
+    box.innerHTML = "";
+    values.forEach((v) => {
+      const span = document.createElement("span");
+      span.className = "jm-die-face";
+      span.textContent = DICE_FACES[v] || String(v);
+      box.appendChild(span);
+    });
+    const sum = values.reduce((a, b) => a + b, 0);
+    const sumEl = document.getElementById("jm-dice-sum");
+    if (sumEl) sumEl.textContent = `합계 ${sum}`;
+  }
+
+  function renderPawnsOnBoard() {
+    const layer = document.getElementById("jm-pawns-layer");
+    if (!layer) return;
+    layer.innerHTML = "";
+
+    // Group players on the same tile so overlapping pawns offset nicely
+    const byPos = new Map();
+    st.players.forEach((p, idx) => {
+      if (!byPos.has(p.pos)) byPos.set(p.pos, []);
+      byPos.get(p.pos).push({ p, idx });
+    });
+
+    byPos.forEach((group, pos) => {
+      const tile = TILES[pos] || TILES[0];
+      const baseLeft = ((tile.col + 0.5) / 10) * 100;
+      const baseTop = ((tile.row + 0.5) / 7) * 100;
+      group.forEach(({ p, idx }, gIdx) => {
+        const offsets =
+          group.length === 1
+            ? [[0, 0]]
+            : [
+                [-1.4, -1.4],
+                [1.4, -1.4],
+                [-1.4, 1.4],
+                [1.4, 1.4],
+              ];
+        const [ox, oy] = offsets[gIdx % offsets.length];
+        const token = document.createElement("div");
+        token.className = `jm-pawn${idx === st.activePlayerIdx ? " active" : ""}`;
+        token.style.left = `${baseLeft + ox}%`;
+        token.style.top = `${baseTop + oy}%`;
+        token.style.borderColor = p.color;
+        token.title = `${p.name} (${p.laps}바퀴 · ${tile.title})`;
+        token.innerHTML = `<span class="jm-pawn-ico">${p.icon}</span><span class="jm-pawn-tag" style="background:${p.color}">${p.name}</span>`;
+        layer.appendChild(token);
+      });
+    });
+  }
+
+  function renderPlayersBar() {
+    const wrap = document.getElementById("jm-players-bar");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    st.players.forEach((p, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `jm-player-chip${idx === st.activePlayerIdx ? " active" : ""}`;
+      btn.style.borderColor = p.color;
+      btn.innerHTML = `<span>${p.icon}</span><strong>${p.name}</strong><span class="muted small">${p.laps}바퀴</span>`;
+      btn.addEventListener("click", () => {
+        if (rolling) return;
+        st.activePlayerIdx = idx;
+        saveState();
+        renderAll();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function renderTileInfo(pos, prefix = "") {
+    const tile = TILES[pos] || TILES[0];
+    const titleEl = document.getElementById("jm-tile-title");
+    const descEl = document.getElementById("jm-tile-desc");
+    if (titleEl) titleEl.textContent = `${prefix}${tile.title}`;
+    if (descEl) descEl.textContent = tile.desc;
+  }
+
+  function renderTilesHitbox() {
+    const layer = document.getElementById("jm-tiles-hitbox");
+    if (!layer || layer.dataset.built === "1") return;
+    layer.dataset.built = "1";
+    TILES.forEach((t) => {
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "jm-tile-hitbox";
+      cell.style.left = `${(t.col / 10) * 100}%`;
+      cell.style.top = `${(t.row / 7) * 100}%`;
+      cell.title = `${t.title} — 클릭 시 현재 말 이동`;
+      cell.addEventListener("click", () => {
+        if (rolling) return;
+        const p = st.players[st.activePlayerIdx];
+        if (!p) return;
+        p.pos = t.idx;
+        saveState();
+        renderAll();
+        renderTileInfo(t.idx, `📍 ${p.name} 이동 → `);
+      });
+      layer.appendChild(cell);
+    });
+  }
+
+  function renderPawnSettings() {
+    const host = document.getElementById("jm-pawn-settings-list");
+    if (!host) return;
+    host.innerHTML = "";
+    st.players.forEach((p, idx) => {
+      const row = document.createElement("div");
+      row.className = "jm-pawn-edit-row";
+
+      const nameIn = document.createElement("input");
+      nameIn.type = "text";
+      nameIn.maxLength = 14;
+      nameIn.value = p.name;
+      nameIn.placeholder = `말 ${idx + 1} 이름`;
+      nameIn.addEventListener("input", () => {
+        p.name = nameIn.value.trim() || `말 ${idx + 1}`;
+        saveState();
+        renderPlayersBar();
+        renderPawnsOnBoard();
+        renderTopBadges();
+      });
+
+      const icoSel = document.createElement("select");
+      PAWN_ICONS.forEach((ic) => {
+        const opt = document.createElement("option");
+        opt.value = ic;
+        opt.textContent = ic;
+        if (ic === p.icon) opt.selected = true;
+        icoSel.appendChild(opt);
+      });
+      icoSel.addEventListener("change", () => {
+        p.icon = icoSel.value;
+        saveState();
+        renderPlayersBar();
+        renderPawnsOnBoard();
+      });
+
+      const colIn = document.createElement("input");
+      colIn.type = "color";
+      colIn.value = p.color;
+      colIn.title = "말 색상";
+      colIn.addEventListener("input", () => {
+        p.color = colIn.value;
+        saveState();
+        renderPlayersBar();
+        renderPawnsOnBoard();
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "btn btn-danger btn-xs";
+      delBtn.textContent = "삭제";
+      delBtn.disabled = st.players.length <= 1;
+      delBtn.addEventListener("click", () => {
+        if (st.players.length <= 1) return;
+        st.players.splice(idx, 1);
+        if (st.activePlayerIdx >= st.players.length) st.activePlayerIdx = 0;
+        saveState();
+        renderAll();
+        renderPawnSettings();
+      });
+
+      row.appendChild(icoSel);
+      row.appendChild(nameIn);
+      row.appendChild(colIn);
+      row.appendChild(delBtn);
+      host.appendChild(row);
+    });
+  }
+
+  function renderAll() {
+    renderTopBadges();
+    renderPlayersBar();
+    renderPawnsOnBoard();
+    renderDiceDisplay(st.lastDice);
+    const curP = st.players[st.activePlayerIdx] || st.players[0];
+    if (curP) renderTileInfo(curP.pos, `현재 위치 (${curP.name}): `);
+    document.querySelectorAll("[data-jm-dice]").forEach((b) => {
+      b.classList.toggle("active", Number(b.dataset.jmDice) === st.diceCount);
+    });
+  }
+
+  async function rollDice() {
+    if (rolling) return;
+    const p = st.players[st.activePlayerIdx];
+    if (!p) return;
+
+    rolling = true;
+    const rollBtn = document.getElementById("jm-roll-btn");
+    if (rollBtn) rollBtn.disabled = true;
+
+    const count = st.diceCount;
+    for (let i = 0; i < 8; i++) {
+      const fake = Array.from({ length: count }, () => Math.floor(Math.random() * 6) + 1);
+      renderDiceDisplay(fake);
+      playTone(360 + i * 35, 0.045, "square", 0.04);
+      await new Promise((r) => setTimeout(r, 55));
+    }
+
+    const finalDice = Array.from({ length: count }, () => Math.floor(Math.random() * 6) + 1);
+    st.lastDice = finalDice;
+    const steps = finalDice.reduce((a, b) => a + b, 0);
+    renderDiceDisplay(finalDice);
+
+    for (let s = 0; s < steps; s++) {
+      const prev = p.pos;
+      p.pos = (p.pos + 1) % TILES.length;
+      if (prev > p.pos || p.pos === 0) {
+        p.laps += 1;
+        st.lastLapNotice = `🎉 ${p.name} ${p.laps}바퀴 돌았습니다!`;
+        playTone(587.33, 0.1, "triangle", 0.09, 0);
+        playTone(783.99, 0.16, "triangle", 0.1, 0.09);
+      } else {
+        playTone(520, 0.04, "sine", 0.05);
+      }
+      renderPawnsOnBoard();
+      renderTopBadges();
+      await new Promise((r) => setTimeout(r, 140));
+    }
+
+    const landedTile = TILES[p.pos];
+    renderTileInfo(p.pos, `🎲 ${p.name} (${steps}칸 이동) → `);
+    if (landedTile.idx !== 2 && st.players.length > 1) {
+      // Advance turn unless landed on "주사위 한번 더" (idx 2)
+      st.activePlayerIdx = (st.activePlayerIdx + 1) % st.players.length;
+    }
+    saveState();
+    renderPlayersBar();
+    renderTopBadges();
+
+    rolling = false;
+    if (rollBtn) rollBtn.disabled = false;
+  }
+
+  function bindEvents() {
+    if (bound) return;
+    bound = true;
+
+    const rollBtn = document.getElementById("jm-roll-btn");
+    if (rollBtn) rollBtn.addEventListener("click", rollDice);
+
+    document.querySelectorAll("[data-jm-dice]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (rolling) return;
+        st.diceCount = Number(btn.dataset.jmDice) || 2;
+        st.lastDice = Array.from({ length: st.diceCount }, () => 1);
+        saveState();
+        renderAll();
+      });
+    });
+
+    const toggleSetupBtn = document.getElementById("jm-pawn-setup-toggle");
+    const setupDrawer = document.getElementById("jm-pawn-setup-drawer");
+    if (toggleSetupBtn && setupDrawer) {
+      toggleSetupBtn.addEventListener("click", () => {
+        setupDrawer.classList.toggle("hidden");
+        if (!setupDrawer.classList.contains("hidden")) renderPawnSettings();
+      });
+    }
+
+    const addPawnBtn = document.getElementById("jm-add-pawn-btn");
+    if (addPawnBtn) {
+      addPawnBtn.addEventListener("click", () => {
+        if (st.players.length >= 4) return;
+        const n = st.players.length;
+        st.players.push({
+          id: Date.now(),
+          name: `참가자${n + 1}`,
+          icon: PAWN_ICONS[n % PAWN_ICONS.length],
+          color: PAWN_COLORS[n % PAWN_COLORS.length],
+          pos: 0,
+          laps: 0,
+        });
+        saveState();
+        renderAll();
+        renderPawnSettings();
+      });
+    }
+
+    const resetBtn = document.getElementById("jm-reset-btn");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        if (rolling) return;
+        st.players.forEach((p) => {
+          p.pos = 0;
+          p.laps = 0;
+        });
+        st.activePlayerIdx = 0;
+        st.lastLapNotice = "";
+        saveState();
+        renderAll();
+      });
+    }
+
+    const soundBtn = document.getElementById("jm-sound-btn");
+    if (soundBtn) {
+      soundBtn.addEventListener("click", () => {
+        soundOn = !soundOn;
+        soundBtn.textContent = soundOn ? "🔊 효과음 ON" : "🔇 효과음 OFF";
+      });
+    }
+  }
+
+  window.ChaeonJurumable = {
+    initPage() {
+      bindEvents();
+      renderTilesHitbox();
+      renderAll();
+    },
+  };
+})();

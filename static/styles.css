@@ -5128,3 +5128,210 @@ body.dark-mode .rps-title {
   color: #f472b6;
 }
 
+/* Jurumable (주루마블) */
+.jm-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+.jm-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.jm-lap-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.jm-lap-badge {
+  background: #fffbeb;
+  color: #1f2937;
+  border: 2px solid #f59e0b;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-weight: 900;
+  font-size: 0.92rem;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.22);
+}
+.jm-lap-badge.has-lap {
+  background: #fdf2f8;
+  color: #be185d;
+  border-color: #ec4899;
+}
+.jm-lap-notice {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1.5px solid #10b981;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+.jm-board-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 3px solid #1f2937;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+  background: #0f172a;
+}
+.jm-board-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+}
+.jm-tiles-hitbox,
+.jm-pawns-layer {
+  position: absolute;
+  inset: 0;
+}
+.jm-tile-hitbox {
+  position: absolute;
+  width: 10%;
+  height: 14.2857%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.jm-tile-hitbox:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.jm-pawns-layer {
+  pointer-events: none;
+}
+.jm-pawn {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  transition: left 0.13s ease, top 0.13s ease, transform 0.13s ease;
+  z-index: 5;
+}
+.jm-pawn.active {
+  z-index: 10;
+  transform: translate(-50%, -58%) scale(1.14);
+}
+.jm-pawn-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #ec4899;
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.42);
+}
+.jm-pawn.active .jm-pawn-ico {
+  box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.35), 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+.jm-pawn-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #ffffff;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.jm-controls-card {
+  margin-top: 12px;
+}
+.jm-controls-grid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.jm-dice-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.jm-dice-display {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.jm-die-face {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 2px solid #1f2937;
+  font-size: 2rem;
+  line-height: 1;
+  color: #111827;
+  box-shadow: 0 2px 0 #1f2937;
+}
+.jm-players-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.jm-player-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--card, #ffffff);
+  border: 2px solid #e5e7eb;
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+.jm-player-chip.active {
+  background: #fdf2f8;
+  box-shadow: 0 2px 8px rgba(236, 72, 153, 0.25);
+}
+.jm-tile-banner {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--bg-soft, #fdf2f8);
+  border: 1.5px solid var(--border, #fbcfe8);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.jm-pawn-edit-row {
+  display: grid;
+  grid-template-columns: 64px 1fr 48px auto;
+  gap: 8px;
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .jm-pawn-ico {
+    width: 24px;
+    height: 24px;
+    font-size: 0.9rem;
+    border-width: 2px;
+  }
+  .jm-pawn-tag {
+    font-size: 0.56rem;
+    padding: 0 4px;
+  }
+}
+
+

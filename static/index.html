@@ -543,6 +543,7 @@
         <button type="button" class="pill" data-gtab="streamer">🎤 여캠 키우기</button>
         <button type="button" class="pill" data-gtab="duckrace">🦆 오리배 달리기</button>
         <button type="button" class="pill" data-gtab="rps">✌️ 가위바위보</button>
+        <button type="button" class="pill" data-gtab="jurumable">🎲 주루마블</button>
       </div>
 
       <div id="game-panel-suika">
@@ -995,6 +996,66 @@
           <div class="rps-footer-row">
             <button type="button" class="btn btn-outline btn-xs" id="rps-sound-btn">🔊 효과음 ON</button>
             <button type="button" class="btn btn-outline btn-xs" id="rps-reset-btn">🔄 연승 초기화</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="game-panel-jurumable" class="hidden">
+        <div class="jm-shell">
+          <div class="card" style="padding:14px">
+            <div class="jm-topbar">
+              <div>
+                <h2 style="margin:0">🎲 체온 주루마블</h2>
+                <span class="muted small">주사위를 굴려 말을 이동하거나, 보드판 칸을 눌러 직접 이동할 수 있습니다.</span>
+              </div>
+              <div class="jm-lap-wrap">
+                <span class="jm-lap-notice hidden" id="jm-lap-notice"></span>
+                <span class="jm-lap-badge" id="jm-lap-badge">🏁 체온 · 0바퀴</span>
+              </div>
+            </div>
+
+            <div class="jm-board-wrap">
+              <img src="/static/jurumable-board.jpg" alt="체온 주루마블 보드판" class="jm-board-img" />
+              <div class="jm-tiles-hitbox" id="jm-tiles-hitbox"></div>
+              <div class="jm-pawns-layer" id="jm-pawns-layer"></div>
+            </div>
+
+            <div class="jm-controls-card">
+              <div class="jm-controls-grid">
+                <div class="jm-dice-box">
+                  <button type="button" class="btn btn-pink" id="jm-roll-btn">🎲 주사위 굴리기</button>
+                  <div class="jm-dice-display" id="jm-dice-display"></div>
+                  <strong id="jm-dice-sum" class="badge-pink">합계 2</strong>
+                </div>
+
+                <div class="row-gap" style="flex-wrap:wrap">
+                  <span class="muted small">주사위 개수:</span>
+                  <div class="tab-pills" style="margin:0">
+                    <button type="button" class="pill" data-jm-dice="1">1개</button>
+                    <button type="button" class="pill active" data-jm-dice="2">2개</button>
+                    <button type="button" class="pill" data-jm-dice="3">3개</button>
+                  </div>
+                  <button type="button" class="btn btn-outline btn-sm" id="jm-pawn-setup-toggle">♟️ 말 설정</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="jm-sound-btn">🔊 효과음 ON</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="jm-reset-btn">🔄 초기화</button>
+                </div>
+              </div>
+
+              <div class="jm-players-bar" id="jm-players-bar"></div>
+
+              <div class="jm-tile-banner">
+                <strong id="jm-tile-title">START 도착시 한잔</strong>
+                <span class="muted small" id="jm-tile-desc">출발점! 한 바퀴 완주 시 소주 한 잔 🍶</span>
+              </div>
+
+              <div id="jm-pawn-setup-drawer" class="card mt-12 hidden" style="padding:12px">
+                <div class="row-between mb-12" style="margin-bottom:10px">
+                  <strong>♟️ 말(플레이어) 설정 (최대 4명)</strong>
+                  <button type="button" class="btn btn-pink btn-xs" id="jm-add-pawn-btn">+ 말 추가</button>
+                </div>
+                <div id="jm-pawn-settings-list" class="form-stack"></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -1725,6 +1786,9 @@
           <button type="button" class="md-link-item" data-menu-page="game" data-menu-gtab="rps">
             <span class="md-item-ico">✌️</span><span>가위바위보</span>
           </button>
+          <button type="button" class="md-link-item" data-menu-page="game" data-menu-gtab="jurumable">
+            <span class="md-item-ico">🎲</span><span>주루마블</span>
+          </button>
         </div>
       </div>
 
@@ -1756,7 +1820,8 @@
   <script src="/static/streamer.js?v=20261213m" defer></script>
   <script src="/static/duckrace.js?v=20261213g" defer></script>
   <script src="/static/rps.js?v=20261224a" defer></script>
+  <script src="/static/jurumable.js?v=20261225a" defer></script>
   <script src="/static/playlist.js?v=20261213m" defer></script>
-  <script src="/static/app.js?v=20261224c" defer></script>
+  <script src="/static/app.js?v=20261225a" defer></script>
 </body>
 </html>
