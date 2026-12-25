@@ -443,6 +443,29 @@
 
   let centerDiceHideTimer = null;
 
+  function hideCenterResult() {
+    const card = document.getElementById("jm-center-result-card");
+    if (card) card.classList.add("hidden");
+  }
+
+  function showCenterResult(p, tile, note = "") {
+    const stage = document.getElementById("jm-center-dice-stage");
+    if (stage) stage.classList.add("hidden");
+    const card = document.getElementById("jm-center-result-card");
+    const pawnEl = document.getElementById("jm-cr-pawn");
+    const icoEl = document.getElementById("jm-cr-ico");
+    const titleEl = document.getElementById("jm-cr-title");
+    const descEl = document.getElementById("jm-cr-desc");
+    if (pawnEl) {
+      pawnEl.textContent = `${p.icon} ${p.name}${note ? ` · ${note}` : ""}`;
+      pawnEl.style.borderColor = p.color;
+    }
+    if (icoEl) icoEl.textContent = tile.icon || "🎲";
+    if (titleEl) titleEl.textContent = tile.title;
+    if (descEl) descEl.textContent = tile.desc;
+    if (card) card.classList.remove("hidden");
+  }
+
   function renderCenter3DDice(values, throwing = false) {
     const stage = document.getElementById("jm-center-dice-stage");
     if (!stage) return;
@@ -467,11 +490,6 @@
       }
       stage.appendChild(die);
     });
-    if (!throwing) {
-      centerDiceHideTimer = setTimeout(() => {
-        stage.classList.add("hidden");
-      }, 2400);
-    }
   }
 
   async function stepPawn(p, delta) {
@@ -500,6 +518,7 @@
     if (!p) return;
 
     rolling = true;
+    hideCenterResult();
     const rollBtn = document.getElementById("jm-roll-btn");
     if (rollBtn) rollBtn.disabled = true;
 
@@ -527,10 +546,13 @@
       // "뒤로 N칸 (다음 숫자만큼)": keep turn & roll once more to go backward
       st.pendingBackRoll = true;
       renderTileInfo(p.pos, `⬅️ ${p.name} (${steps}칸 이동) → 주사위 1번 더 굴려 뒤로 이동! · `);
+      showCenterResult(p, landedTile, `${steps}칸 이동 · 뒤로 갈 주사위 굴리기!`);
     } else if (landedTile.idx === 2) {
       renderTileInfo(p.pos, `🎲 ${p.name} 보너스! 한 번 더! → `);
+      showCenterResult(p, landedTile, `${steps}칸 이동 · 한 번 더!`);
     } else if (landedTile.idx === 25) {
       renderTileInfo(p.pos, `🔑 ${p.name} (${steps}칸 이동) → 황금키 당첨! · `);
+      showCenterResult(p, landedTile, `${steps}칸 이동`);
       if (st.players.length > 1) {
         st.activePlayerIdx = (st.activePlayerIdx + 1) % st.players.length;
       }
@@ -541,7 +563,9 @@
       drawGoldenKey();
       return;
     } else {
-      renderTileInfo(p.pos, `🎲 ${p.name} (${isBack ? `뒤로 ${steps}칸` : `${steps}칸 이동`}) → `);
+      const moveNote = isBack ? `뒤로 ${steps}칸` : `${steps}칸 이동`;
+      renderTileInfo(p.pos, `🎲 ${p.name} (${moveNote}) → `);
+      showCenterResult(p, landedTile, moveNote);
       if (st.players.length > 1) {
         st.activePlayerIdx = (st.activePlayerIdx + 1) % st.players.length;
       }
@@ -559,6 +583,9 @@
 
     const rollBtn = document.getElementById("jm-roll-btn");
     if (rollBtn) rollBtn.addEventListener("click", rollDice);
+
+    const crCard = document.getElementById("jm-center-result-card");
+    if (crCard) crCard.addEventListener("click", hideCenterResult);
 
     const gkBtn = document.getElementById("jm-golden-key-btn");
     if (gkBtn) gkBtn.addEventListener("click", drawGoldenKey);
@@ -622,6 +649,7 @@
     if (resetBtn) {
       resetBtn.addEventListener("click", () => {
         if (rolling) return;
+        hideCenterResult();
         st.players.forEach((p) => {
           p.pos = 0;
           p.laps = 0;

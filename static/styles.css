@@ -5507,6 +5507,48 @@ body.dark-mode .jm-shell > .card {
 .jm-pip.red {
   background: #e11d48;
 }
+.jm-center-result-card {
+  width: min(86%, 340px);
+  background: linear-gradient(180deg, #ffffff 0%, #fdf2f8 100%);
+  border: 3px solid #ec4899;
+  border-radius: 20px;
+  padding: 16px 18px;
+  text-align: center;
+  color: #111827;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+  animation: jm-pop 0.22s ease-out;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.jm-cr-pawn {
+  display: inline-block;
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: #be185d;
+  background: #fce7f3;
+  border: 1.5px solid #f9a8d4;
+  border-radius: 999px;
+  padding: 3px 12px;
+  margin-bottom: 8px;
+}
+.jm-cr-ico {
+  font-size: 2.5rem;
+  line-height: 1.05;
+  margin-bottom: 4px;
+}
+.jm-cr-title {
+  font-family: 'Jua', 'Noto Sans KR', sans-serif;
+  font-size: 1.3rem;
+  color: #111827;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+.jm-cr-desc {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #4b5563;
+  line-height: 1.3;
+}
 @media (max-width: 640px) {
   .jm-pawn-ico {
     width: 24px;
