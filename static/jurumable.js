@@ -1,40 +1,92 @@
 (function () {
   const STORAGE_KEY = "chaeon_jurumable_v1";
 
-  // 30-tile perimeter matching static/jurumable-board.jpg (10 cols x 7 rows)
-  // Tile 0 is bottom-right START, moving clockwise around the outer track.
-  const TILES = [
-    { idx: 0, col: 9, row: 6, icon: "🏁", theme: "mint", title: "START 도착시 한잔", desc: "출발점! 한 바퀴 완주 시 소주 한 잔 🍶" },
-    { idx: 1, col: 8, row: 6, icon: "🍶", theme: "mint", title: "소주 한잔", desc: "시원하게 소주 한 잔!" },
-    { idx: 2, col: 7, row: 6, icon: "🎲", theme: "lavender", title: "주사위 한번 더", desc: "보너스! 주사위를 한 번 더 굴립니다 🎲" },
-    { idx: 3, col: 6, row: 6, icon: "💰", theme: "yellow", title: "벌금 50개", desc: "벌금 별풍선 50개!" },
-    { idx: 4, col: 5, row: 6, icon: "💣", theme: "lavender", title: "꽝", desc: "무사 통과! 아무 일도 일어나지 않습니다 💣" },
-    { idx: 5, col: 4, row: 6, icon: "🪜", theme: "sky", title: "방셀 사다리", desc: "방셀 사다리 타기 당첨! 🪜" },
-    { idx: 6, col: 3, row: 6, icon: "🎤", theme: "pink", title: "노래 1절", desc: "노래 1절 부르기! 🎤" },
-    { idx: 7, col: 2, row: 6, icon: "🌟", theme: "peach", title: "역팬 20개", desc: "역팬 20개 선물하기! ✨" },
-    { idx: 8, col: 1, row: 6, icon: "🍾", theme: "mint", title: "술 한잔 KEEP", desc: "술 한 잔 적립(KEEP)! 🍾" },
-    { idx: 9, col: 0, row: 6, icon: "🎶", theme: "peach", title: "랜덤시그", desc: "시그니처 중 랜덤 1곡 댄스 타임! 🎶" },
-    { idx: 10, col: 0, row: 5, icon: "💬", theme: "pink", title: "체온칭찬 1가지", desc: "체온 칭찬 1가지 진심으로 하기 💬" },
-    { idx: 11, col: 0, row: 4, icon: "🛡️", theme: "sky", title: "1회 방어권", desc: "원할 때 쓸 수 있는 1회 방어권 획득! 🛡️" },
-    { idx: 12, col: 0, row: 3, icon: "🍶", theme: "mint", title: "소주 반잔", desc: "가볍게 소주 반 잔! 🍶" },
-    { idx: 13, col: 0, row: 2, icon: "👆", theme: "yellow", title: "방제 변경권 (10분)", desc: "10분 동안 방송 제목 변경권! 👆" },
-    { idx: 14, col: 0, row: 1, icon: "📸", theme: "pink", title: "캠 리액션", desc: "카메라 보고 리액션 발사! 📸" },
-    { idx: 15, col: 0, row: 0, icon: "☁️", theme: "sky", title: "원하는 곳으로 이동", desc: "보드판에서 원하는 칸을 클릭해 바로 이동하세요! ☁️" },
-    { idx: 16, col: 1, row: 0, icon: "🎙️", theme: "yellow", title: "진실게임 질문은 시청자가", desc: "시청자가 고른 진실게임 질문에 답하기! 🎙️" },
-    { idx: 17, col: 2, row: 0, icon: "💵", theme: "mint", title: "벌금내노슈 100개", desc: "벌금 별풍선 100개! 💵" },
-    { idx: 18, col: 3, row: 0, icon: "✨", theme: "yellow", title: "애교 한방", desc: "심쿵 애교 한 방 발사! ✨" },
-    { idx: 19, col: 4, row: 0, icon: "🎮", theme: "lavender", title: "훈민정음 5분", desc: "5분 동안 외래어 금지! 훈민정음 챌린지 🎮" },
-    { idx: 20, col: 5, row: 0, icon: "🟢", theme: "mint", title: "소주뚜껑에 한모금", desc: "소주 뚜껑에 딱 한 모금! 🟢" },
-    { idx: 21, col: 6, row: 0, icon: "💌", theme: "pink", title: "쪽지셀카", desc: "정성 담긴 쪽지셀카 보내기! 💌" },
-    { idx: 22, col: 7, row: 0, icon: "⬅️", theme: "lavender", title: "뒤로 N칸 (다음 숫자만큼)", desc: "다음 주사위 숫자만큼 뒤로 이동! ⬅️" },
-    { idx: 23, col: 8, row: 0, icon: "🥃", theme: "mint", title: "적립된 술 모조리 다 마시기", desc: "지금까지 적립(KEEP)된 술 전부 마시기! 🥃" },
-    { idx: 24, col: 9, row: 0, icon: "🪩", theme: "pink", title: "리액션", desc: "화려한 리액션 타임! 🪩" },
-    { idx: 25, col: 9, row: 1, icon: "🔑", theme: "yellow", title: "황금키", desc: "황금열쇠 카드를 뽑습니다! 🔑" },
-    { idx: 26, col: 9, row: 2, icon: "💋", theme: "pink", title: "아봉 1분", desc: "1분 동안 아봉(음소거)! 💋" },
-    { idx: 27, col: 9, row: 3, icon: "🎤", theme: "sky", title: "진실게임 질문은 방장이", desc: "방장이 직접 진실게임 질문하기! 🎤" },
-    { idx: 28, col: 9, row: 4, icon: "🏋️", theme: "peach", title: "스쿼트 5개", desc: "자리에서 일어나 스쿼트 5개! 🏋️" },
-    { idx: 29, col: 9, row: 5, icon: "🚫", theme: "yellow", title: "안주금지 (한바퀴 동안)", desc: "한 바퀴 돌 때까지 안주 금지! 🚫" },
+  const SLOT_COORDS = [
+    { col: 9, row: 6 },
+    { col: 8, row: 6 },
+    { col: 7, row: 6 },
+    { col: 6, row: 6 },
+    { col: 5, row: 6 },
+    { col: 4, row: 6 },
+    { col: 3, row: 6 },
+    { col: 2, row: 6 },
+    { col: 1, row: 6 },
+    { col: 0, row: 6 },
+    { col: 0, row: 5 },
+    { col: 0, row: 4 },
+    { col: 0, row: 3 },
+    { col: 0, row: 2 },
+    { col: 0, row: 1 },
+    { col: 0, row: 0 },
+    { col: 1, row: 0 },
+    { col: 2, row: 0 },
+    { col: 3, row: 0 },
+    { col: 4, row: 0 },
+    { col: 5, row: 0 },
+    { col: 6, row: 0 },
+    { col: 7, row: 0 },
+    { col: 8, row: 0 },
+    { col: 9, row: 0 },
+    { col: 9, row: 1 },
+    { col: 9, row: 2 },
+    { col: 9, row: 3 },
+    { col: 9, row: 4 },
+    { col: 9, row: 5 },
   ];
+
+  // Tile 0 is fixed START; tiles 1..29 are shuffled randomly while keeping exact same contents
+  const BASE_TILES = [
+    { id: 0, kind: "start", icon: "🏁", theme: "mint", title: "START 도착시 한잔", desc: "출발점! 한 바퀴 완주 시 소주 한 잔 🍶" },
+    { id: 1, kind: "", icon: "🍶", theme: "mint", title: "소주 한잔", desc: "시원하게 소주 한 잔!" },
+    { id: 2, kind: "bonus", icon: "🎲", theme: "lavender", title: "주사위 한번 더", desc: "보너스! 주사위를 한 번 더 굴립니다 🎲" },
+    { id: 3, kind: "", icon: "💰", theme: "yellow", title: "벌금 50개", desc: "벌금 별풍선 50개!" },
+    { id: 4, kind: "", icon: "💣", theme: "lavender", title: "꽝", desc: "무사 통과! 아무 일도 일어나지 않습니다 💣" },
+    { id: 5, kind: "", icon: "🪜", theme: "sky", title: "방셀 사다리", desc: "방셀 사다리 타기 당첨! 🪜" },
+    { id: 6, kind: "", icon: "🎤", theme: "pink", title: "노래 1절", desc: "노래 1절 부르기! 🎤" },
+    { id: 7, kind: "", icon: "🌟", theme: "peach", title: "역팬 20개", desc: "역팬 20개 선물하기! ✨" },
+    { id: 8, kind: "keep", icon: "🍾", theme: "mint", title: "술 한잔 KEEP", desc: "술 한 잔 적립(KEEP)! 🍾" },
+    { id: 9, kind: "", icon: "🎶", theme: "peach", title: "랜덤시그", desc: "시그니처 중 랜덤 1곡 댄스 타임! 🎶" },
+    { id: 10, kind: "", icon: "💬", theme: "pink", title: "체온칭찬 1가지", desc: "체온 칭찬 1가지 진심으로 하기 💬" },
+    { id: 11, kind: "shield", icon: "🛡️", theme: "sky", title: "1회 방어권", desc: "원할 때 쓸 수 있는 1회 방어권 획득! 🛡️" },
+    { id: 12, kind: "", icon: "🍶", theme: "mint", title: "소주 반잔", desc: "가볍게 소주 반 잔! 🍶" },
+    { id: 13, kind: "", icon: "👆", theme: "yellow", title: "방제 변경권 (10분)", desc: "10분 동안 방송 제목 변경권! 👆" },
+    { id: 14, kind: "", icon: "📸", theme: "pink", title: "캠 리액션", desc: "카메라 보고 리액션 발사! 📸" },
+    { id: 15, kind: "", icon: "☁️", theme: "sky", title: "원하는 곳으로 이동", desc: "보드판에서 원하는 칸을 클릭해 바로 이동하세요! ☁️" },
+    { id: 16, kind: "", icon: "🎙️", theme: "yellow", title: "진실게임 질문은 시청자가", desc: "시청자가 고른 진실게임 질문에 답하기! 🎙️" },
+    { id: 17, kind: "", icon: "💵", theme: "mint", title: "벌금내노슈 100개", desc: "벌금 별풍선 100개! 💵" },
+    { id: 18, kind: "", icon: "✨", theme: "yellow", title: "애교 한방", desc: "심쿵 애교 한 방 발사! ✨" },
+    { id: 19, kind: "", icon: "🎮", theme: "lavender", title: "훈민정음 5분", desc: "5분 동안 외래어 금지! 훈민정음 챌린지 🎮" },
+    { id: 20, kind: "", icon: "🟢", theme: "mint", title: "소주뚜껑에 한모금", desc: "소주 뚜껑에 딱 한 모금! 🟢" },
+    { id: 21, kind: "", icon: "💌", theme: "pink", title: "쪽지셀카", desc: "정성 담긴 쪽지셀카 보내기! 💌" },
+    { id: 22, kind: "back", icon: "⬅️", theme: "lavender", title: "뒤로 N칸 (다음 숫자만큼)", desc: "다음 주사위 숫자만큼 뒤로 이동! ⬅️" },
+    { id: 23, kind: "", icon: "🥃", theme: "mint", title: "적립된 술 모조리 다 마시기", desc: "지금까지 적립(KEEP)된 술 전부 마시기! 🥃" },
+    { id: 24, kind: "", icon: "🪩", theme: "pink", title: "리액션", desc: "화려한 리액션 타임! 🪩" },
+    { id: 25, kind: "golden", icon: "🔑", theme: "yellow", title: "황금키", desc: "황금열쇠 카드를 뽑습니다! 🔑" },
+    { id: 26, kind: "", icon: "💋", theme: "pink", title: "아봉 1분", desc: "1분 동안 아봉(음소거)! 💋" },
+    { id: 27, kind: "", icon: "🎤", theme: "sky", title: "진실게임 질문은 방장이", desc: "방장이 직접 진실게임 질문하기! 🎤" },
+    { id: 28, kind: "", icon: "🏋️", theme: "peach", title: "스쿼트 5개", desc: "자리에서 일어나 스쿼트 5개! 🏋️" },
+    { id: 29, kind: "", icon: "🚫", theme: "yellow", title: "안주금지 (한바퀴 동안)", desc: "한 바퀴 돌 때까지 안주 금지! 🚫" },
+  ];
+
+  function makeRandomTileOrder() {
+    const rest = Array.from({ length: 29 }, (_, i) => i + 1);
+    for (let i = rest.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rest[i], rest[j]] = [rest[j], rest[i]];
+    }
+    return [0, ...rest];
+  }
+
+  let TILES = [];
+  function rebuildTiles(order) {
+    const valid = Array.isArray(order) && order.length === 30 && order[0] === 0 ? order : makeRandomTileOrder();
+    TILES = valid.map((tileId, posIdx) => ({
+      ...BASE_TILES[tileId],
+      idx: posIdx,
+      col: SLOT_COORDS[posIdx].col,
+      row: SLOT_COORDS[posIdx].row,
+    }));
+  }
 
   const PAWN_ICONS = ["🩷", "💚", "💛", "💙", "🐰", "🦆", "🐻", "👑", "🍓", "🔥"];
   const PAWN_COLORS = ["#ec4899", "#22c55e", "#eab308", "#3b82f6", "#a855f7", "#f97316"];
@@ -66,6 +118,7 @@
       pendingBackRoll: false,
       lastDice: [1, 1],
       lastLapNotice: "",
+      tileOrder: makeRandomTileOrder(),
       players: [
         { id: 1, name: "체온", icon: "🩷", color: "#ec4899", pos: 0, laps: 0, pendingBack: false, keepAlcohol: 0, shields: 0 },
         { id: 2, name: "참가자2", icon: "💚", color: "#22c55e", pos: 0, laps: 0, pendingBack: false, keepAlcohol: 0, shields: 0 },
@@ -74,6 +127,7 @@
   }
 
   let st = loadState();
+  rebuildTiles(st.tileOrder);
 
   function loadState() {
     try {
@@ -81,6 +135,9 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.players) && parsed.players.length >= 1) {
+          const order = Array.isArray(parsed.tileOrder) && parsed.tileOrder.length === 30 && parsed.tileOrder[0] === 0
+            ? parsed.tileOrder
+            : makeRandomTileOrder();
           return {
             diceCount: Math.min(3, Math.max(1, Number(parsed.diceCount) || 2)),
             camMode: ["dark", "chroma", "off"].includes(parsed.camMode) ? parsed.camMode : "dark",
@@ -88,12 +145,13 @@
             pendingBackRoll: Boolean(parsed.pendingBackRoll),
             lastDice: Array.isArray(parsed.lastDice) ? parsed.lastDice : [1, 1],
             lastLapNotice: String(parsed.lastLapNotice || ""),
+            tileOrder: order,
             players: parsed.players.slice(0, 4).map((p, i) => ({
               id: p.id || i + 1,
               name: String(p.name || `말 ${i + 1}`).slice(0, 14),
               icon: String(p.icon || PAWN_ICONS[i % PAWN_ICONS.length]),
               color: String(p.color || PAWN_COLORS[i % PAWN_COLORS.length]),
-              pos: ((Number(p.pos) || 0) % TILES.length + TILES.length) % TILES.length,
+              pos: ((Number(p.pos) || 0) % SLOT_COORDS.length + SLOT_COORDS.length) % SLOT_COORDS.length,
               laps: Math.max(0, Number(p.laps) || 0),
               pendingBack: Boolean(p.pendingBack),
               keepAlcohol: Math.max(0, Number(p.keepAlcohol) || 0),
@@ -227,10 +285,10 @@
             const hit = TILES.find((t) => t.col === col && t.row === row);
             if (hit) {
               p.pos = hit.idx;
-              p.pendingBack = hit.idx === 22;
+              p.pendingBack = hit.kind === "back";
               saveState();
               renderAll();
-              renderTileInfo(hit.idx, hit.idx === 22 ? `⬅️ ${p.name} 뒤로 N칸 대기 → ` : `🖐️ ${p.name} 직접 이동 → `);
+              renderTileInfo(hit.idx, hit.kind === "back" ? `⬅️ ${p.name} 뒤로 N칸 대기 → ` : `🖐️ ${p.name} 직접 이동 → `);
             } else {
               renderAll();
             }
@@ -334,10 +392,11 @@
     if (descEl) descEl.textContent = tile.desc;
   }
 
-  function renderTilesHitbox() {
+  function renderTilesHitbox(force = false) {
     const board = document.getElementById("jm-grid-board");
-    if (!board || board.dataset.built === "1") return;
+    if (!board || (!force && board.dataset.built === "1")) return;
     board.dataset.built = "1";
+    board.querySelectorAll(".jm-cell").forEach((c) => c.remove());
     TILES.forEach((t) => {
       const cell = document.createElement("button");
       cell.type = "button";
@@ -352,10 +411,10 @@
         const p = st.players[st.activePlayerIdx];
         if (!p) return;
         p.pos = t.idx;
-        p.pendingBack = t.idx === 22;
+        p.pendingBack = t.kind === "back";
         saveState();
         renderAll();
-        renderTileInfo(t.idx, t.idx === 22 ? `⬅️ ${p.name} 뒤로 N칸 대기 → ` : `📍 ${p.name} 이동 → `);
+        renderTileInfo(t.idx, t.kind === "back" ? `⬅️ ${p.name} 뒤로 N칸 대기 → ` : `📍 ${p.name} 이동 → `);
       });
       board.appendChild(cell);
     });
@@ -661,20 +720,20 @@
     await stepPawn(p, isBack ? -steps : steps);
 
     const landedTile = TILES[p.pos];
-    if (landedTile.idx === 8) {
+    if (landedTile.kind === "keep") {
       p.keepAlcohol = Number(p.keepAlcohol || 0) + 1;
-    } else if (landedTile.idx === 11) {
+    } else if (landedTile.kind === "shield") {
       p.shields = Number(p.shields || 0) + 1;
     }
-    if (landedTile.idx === 22 && !isBack) {
+    if (landedTile.kind === "back" && !isBack) {
       // "뒤로 N칸 (다음 숫자만큼)": keep turn & roll once more to go backward
       p.pendingBack = true;
       renderTileInfo(p.pos, `⬅️ ${p.name} (${steps}칸 이동) → 주사위 1번 더 굴려 뒤로 이동! · `);
       showCenterResult(p, landedTile, `${steps}칸 이동 · 뒤로 갈 주사위 굴리기!`);
-    } else if (landedTile.idx === 2) {
+    } else if (landedTile.kind === "bonus") {
       renderTileInfo(p.pos, `🎲 ${p.name} 보너스! 한 번 더! → `);
       showCenterResult(p, landedTile, `${steps}칸 이동 · 한 번 더!`);
-    } else if (landedTile.idx === 25) {
+    } else if (landedTile.kind === "golden") {
       renderTileInfo(p.pos, `🔑 ${p.name} (${steps}칸 이동) → 황금키 당첨! · `);
       showCenterResult(p, landedTile, `${steps}칸 이동`);
       if (st.players.length > 1) {
@@ -773,6 +832,21 @@
         saveState();
         renderAll();
         renderPawnSettings();
+      });
+    }
+
+    const shuffleBtn = document.getElementById("jm-shuffle-btn");
+    if (shuffleBtn) {
+      shuffleBtn.addEventListener("click", () => {
+        if (rolling) return;
+        st.tileOrder = makeRandomTileOrder();
+        rebuildTiles(st.tileOrder);
+        st.players.forEach((p) => {
+          p.pendingBack = TILES[p.pos]?.kind === "back";
+        });
+        saveState();
+        renderTilesHitbox(true);
+        renderAll();
       });
     }
 
