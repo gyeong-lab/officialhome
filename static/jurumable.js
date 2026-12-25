@@ -790,6 +790,39 @@
         soundBtn.textContent = soundOn ? "🔊 효과음 ON" : "🔇 효과음 OFF";
       });
     }
+
+    const fsBtn = document.getElementById("jm-fullscreen-btn");
+    const shell = document.querySelector(".jm-shell");
+    if (fsBtn && shell) {
+      const syncFsBtn = () => {
+        const isFs = Boolean(document.fullscreenElement === shell || shell.classList.contains("jm-fs"));
+        fsBtn.textContent = isFs ? "✕ 전체화면 종료" : "⛶ 전체화면";
+      };
+      fsBtn.addEventListener("click", async () => {
+        const isNativeFs = document.fullscreenElement === shell;
+        const isCssFs = shell.classList.contains("jm-fs");
+        if (isNativeFs) {
+          try {
+            await document.exitFullscreen();
+          } catch (_) {}
+          shell.classList.remove("jm-fs");
+        } else if (isCssFs) {
+          shell.classList.remove("jm-fs");
+        } else {
+          try {
+            if (shell.requestFullscreen) {
+              await shell.requestFullscreen();
+            } else {
+              shell.classList.add("jm-fs");
+            }
+          } catch (_) {
+            shell.classList.add("jm-fs");
+          }
+        }
+        syncFsBtn();
+      });
+      document.addEventListener("fullscreenchange", syncFsBtn);
+    }
   }
 
   window.ChaeonJurumable = {
