@@ -4,36 +4,36 @@
   // 30-tile perimeter matching static/jurumable-board.jpg (10 cols x 7 rows)
   // Tile 0 is bottom-right START, moving clockwise around the outer track.
   const TILES = [
-    { idx: 0, col: 9, row: 6, title: "START 도착시 한잔", desc: "출발점! 한 바퀴 완주 시 소주 한 잔 🍶" },
-    { idx: 1, col: 8, row: 6, title: "소주 한잔", desc: "시원하게 소주 한 잔!" },
-    { idx: 2, col: 7, row: 6, title: "주사위 한번 더", desc: "보너스! 주사위를 한 번 더 굴립니다 🎲" },
-    { idx: 3, col: 6, row: 6, title: "벌금 50개", desc: "벌금 별풍선 50개!" },
-    { idx: 4, col: 5, row: 6, title: "꽝", desc: "무사 통과! 아무 일도 일어나지 않습니다 💣" },
-    { idx: 5, col: 4, row: 6, title: "방셀 사다리", desc: "방셀 사다리 타기 당첨! 🪜" },
-    { idx: 6, col: 3, row: 6, title: "노래 1절", desc: "노래 1절 부르기! 🎤" },
-    { idx: 7, col: 2, row: 6, title: "역팬 20개", desc: "역팬 20개 선물하기! ✨" },
-    { idx: 8, col: 1, row: 6, title: "술 한잔 KEEP", desc: "술 한 잔 적립(KEEP)! 🍾" },
-    { idx: 9, col: 0, row: 6, title: "90도 인사", desc: "정중하게 90도 인사하기! 🙇" },
-    { idx: 10, col: 0, row: 5, title: "체온칭찬 1가지", desc: "체온 칭찬 1가지 진심으로 하기 💬" },
-    { idx: 11, col: 0, row: 4, title: "1회 방어권", desc: "원할 때 쓸 수 있는 1회 방어권 획득! 🛡️" },
-    { idx: 12, col: 0, row: 3, title: "소주 반잔", desc: "가볍게 소주 반 잔! 🍶" },
-    { idx: 13, col: 0, row: 2, title: "방제 변경권 (10분)", desc: "10분 동안 방송 제목 변경권! 👆" },
-    { idx: 14, col: 0, row: 1, title: "캠 리액션", desc: "카메라 보고 리액션 발사! 📸" },
-    { idx: 15, col: 0, row: 0, title: "원하는 곳으로 이동", desc: "보드판에서 원하는 칸을 클릭해 바로 이동하세요! ☁️" },
-    { idx: 16, col: 1, row: 0, title: "진실게임 질문은 시청자가", desc: "시청자가 고른 진실게임 질문에 답하기! 🎙️" },
-    { idx: 17, col: 2, row: 0, title: "벌금내노슈 100개", desc: "벌금 별풍선 100개! 💵" },
-    { idx: 18, col: 3, row: 0, title: "애교 한방", desc: "심쿵 애교 한 방 발사! ✨" },
-    { idx: 19, col: 4, row: 0, title: "훈민정음 5분", desc: "5분 동안 외래어 금지! 훈민정음 챌린지 🎮" },
-    { idx: 20, col: 5, row: 0, title: "소주뚜껑에 한모금", desc: "소주 뚜껑에 딱 한 모금! 🟢" },
-    { idx: 21, col: 6, row: 0, title: "쪽지셀카", desc: "정성 담긴 쪽지셀카 보내기! 💌" },
-    { idx: 22, col: 7, row: 0, title: "뒤로 N칸 (다음 숫자만큼)", desc: "다음 주사위 숫자만큼 뒤로 이동! ⬅️" },
-    { idx: 23, col: 8, row: 0, title: "적립된 술 모조리 다 마시기", desc: "지금까지 적립(KEEP)된 술 전부 마시기! 🥃" },
-    { idx: 24, col: 9, row: 0, title: "리액션", desc: "화려한 리액션 타임! 🪩" },
-    { idx: 25, col: 9, row: 1, title: "방송연장(30분) 사다리 누적 3개 사용 가능", desc: "방송연장 30분 / 사다리 누적 3개 사용 가능! 🪜" },
-    { idx: 26, col: 9, row: 2, title: "아봉 1분", desc: "1분 동안 아봉(음소거)! 💋" },
-    { idx: 27, col: 9, row: 3, title: "진실게임 질문은 방장이", desc: "방장이 직접 진실게임 질문하기! 🎤" },
-    { idx: 28, col: 9, row: 4, title: "스쿼트 5개", desc: "자리에서 일어나 스쿼트 5개! 🏋️" },
-    { idx: 29, col: 9, row: 5, title: "안주금지 (한바퀴 동안)", desc: "한 바퀴 돌 때까지 안주 금지! 🚫" },
+    { idx: 0, col: 9, row: 6, icon: "🏁", theme: "mint", title: "START 도착시 한잔", desc: "출발점! 한 바퀴 완주 시 소주 한 잔 🍶" },
+    { idx: 1, col: 8, row: 6, icon: "🍶", theme: "mint", title: "소주 한잔", desc: "시원하게 소주 한 잔!" },
+    { idx: 2, col: 7, row: 6, icon: "🎲", theme: "lavender", title: "주사위 한번 더", desc: "보너스! 주사위를 한 번 더 굴립니다 🎲" },
+    { idx: 3, col: 6, row: 6, icon: "💰", theme: "yellow", title: "벌금 50개", desc: "벌금 별풍선 50개!" },
+    { idx: 4, col: 5, row: 6, icon: "💣", theme: "lavender", title: "꽝", desc: "무사 통과! 아무 일도 일어나지 않습니다 💣" },
+    { idx: 5, col: 4, row: 6, icon: "🪜", theme: "sky", title: "방셀 사다리", desc: "방셀 사다리 타기 당첨! 🪜" },
+    { idx: 6, col: 3, row: 6, icon: "🎤", theme: "pink", title: "노래 1절", desc: "노래 1절 부르기! 🎤" },
+    { idx: 7, col: 2, row: 6, icon: "🌟", theme: "peach", title: "역팬 20개", desc: "역팬 20개 선물하기! ✨" },
+    { idx: 8, col: 1, row: 6, icon: "🍾", theme: "mint", title: "술 한잔 KEEP", desc: "술 한 잔 적립(KEEP)! 🍾" },
+    { idx: 9, col: 0, row: 6, icon: "🙇", theme: "peach", title: "90도 인사", desc: "정중하게 90도 인사하기! 🙇" },
+    { idx: 10, col: 0, row: 5, icon: "💬", theme: "pink", title: "체온칭찬 1가지", desc: "체온 칭찬 1가지 진심으로 하기 💬" },
+    { idx: 11, col: 0, row: 4, icon: "🛡️", theme: "sky", title: "1회 방어권", desc: "원할 때 쓸 수 있는 1회 방어권 획득! 🛡️" },
+    { idx: 12, col: 0, row: 3, icon: "🍶", theme: "mint", title: "소주 반잔", desc: "가볍게 소주 반 잔! 🍶" },
+    { idx: 13, col: 0, row: 2, icon: "👆", theme: "yellow", title: "방제 변경권 (10분)", desc: "10분 동안 방송 제목 변경권! 👆" },
+    { idx: 14, col: 0, row: 1, icon: "📸", theme: "pink", title: "캠 리액션", desc: "카메라 보고 리액션 발사! 📸" },
+    { idx: 15, col: 0, row: 0, icon: "☁️", theme: "sky", title: "원하는 곳으로 이동", desc: "보드판에서 원하는 칸을 클릭해 바로 이동하세요! ☁️" },
+    { idx: 16, col: 1, row: 0, icon: "🎙️", theme: "yellow", title: "진실게임 질문은 시청자가", desc: "시청자가 고른 진실게임 질문에 답하기! 🎙️" },
+    { idx: 17, col: 2, row: 0, icon: "💵", theme: "mint", title: "벌금내노슈 100개", desc: "벌금 별풍선 100개! 💵" },
+    { idx: 18, col: 3, row: 0, icon: "✨", theme: "yellow", title: "애교 한방", desc: "심쿵 애교 한 방 발사! ✨" },
+    { idx: 19, col: 4, row: 0, icon: "🎮", theme: "lavender", title: "훈민정음 5분", desc: "5분 동안 외래어 금지! 훈민정음 챌린지 🎮" },
+    { idx: 20, col: 5, row: 0, icon: "🟢", theme: "mint", title: "소주뚜껑에 한모금", desc: "소주 뚜껑에 딱 한 모금! 🟢" },
+    { idx: 21, col: 6, row: 0, icon: "💌", theme: "pink", title: "쪽지셀카", desc: "정성 담긴 쪽지셀카 보내기! 💌" },
+    { idx: 22, col: 7, row: 0, icon: "⬅️", theme: "lavender", title: "뒤로 N칸 (다음 숫자만큼)", desc: "다음 주사위 숫자만큼 뒤로 이동! ⬅️" },
+    { idx: 23, col: 8, row: 0, icon: "🥃", theme: "mint", title: "적립된 술 모조리 다 마시기", desc: "지금까지 적립(KEEP)된 술 전부 마시기! 🥃" },
+    { idx: 24, col: 9, row: 0, icon: "🪩", theme: "pink", title: "리액션", desc: "화려한 리액션 타임! 🪩" },
+    { idx: 25, col: 9, row: 1, icon: "🪜", theme: "sky", title: "방송연장(30분) 사다리 누적 3개 사용 가능", desc: "방송연장 30분 / 사다리 누적 3개 사용 가능! 🪜" },
+    { idx: 26, col: 9, row: 2, icon: "💋", theme: "pink", title: "아봉 1분", desc: "1분 동안 아봉(음소거)! 💋" },
+    { idx: 27, col: 9, row: 3, icon: "🎤", theme: "sky", title: "진실게임 질문은 방장이", desc: "방장이 직접 진실게임 질문하기! 🎤" },
+    { idx: 28, col: 9, row: 4, icon: "🏋️", theme: "peach", title: "스쿼트 5개", desc: "자리에서 일어나 스쿼트 5개! 🏋️" },
+    { idx: 29, col: 9, row: 5, icon: "🚫", theme: "yellow", title: "안주금지 (한바퀴 동안)", desc: "한 바퀴 돌 때까지 안주 금지! 🚫" },
   ];
 
   const PAWN_ICONS = ["🩷", "💚", "💛", "💙", "🐰", "🦆", "🐻", "👑", "🍓", "🔥"];
@@ -270,16 +270,18 @@
   }
 
   function renderTilesHitbox() {
-    const layer = document.getElementById("jm-tiles-hitbox");
-    if (!layer || layer.dataset.built === "1") return;
-    layer.dataset.built = "1";
+    const board = document.getElementById("jm-grid-board");
+    if (!board || board.dataset.built === "1") return;
+    board.dataset.built = "1";
     TILES.forEach((t) => {
       const cell = document.createElement("button");
       cell.type = "button";
-      cell.className = "jm-tile-hitbox";
-      cell.style.left = `${(t.col / 10) * 100}%`;
-      cell.style.top = `${(t.row / 7) * 100}%`;
+      cell.className = `jm-cell jm-t-${t.theme}`;
+      cell.dataset.tileIdx = String(t.idx);
+      cell.style.gridColumn = String(t.col + 1);
+      cell.style.gridRow = String(t.row + 1);
       cell.title = `${t.title} — 클릭 시 현재 말 이동`;
+      cell.innerHTML = `<span class="jm-cell-ico">${t.icon}</span><span class="jm-cell-lbl">${t.title}</span>`;
       cell.addEventListener("click", () => {
         if (rolling) return;
         const p = st.players[st.activePlayerIdx];
@@ -290,7 +292,7 @@
         renderAll();
         renderTileInfo(t.idx, `📍 ${p.name} 이동 → `);
       });
-      layer.appendChild(cell);
+      board.appendChild(cell);
     });
   }
 
@@ -389,6 +391,9 @@
         : "🎲 주사위 굴리기";
     }
     if (curP) {
+      document.querySelectorAll(".jm-cell").forEach((c) => {
+        c.classList.toggle("current", Number(c.dataset.tileIdx) === curP.pos);
+      });
       if (st.pendingBackRoll) {
         renderTileInfo(curP.pos, `⬅️ ${curP.name} 뒤로 N칸 대기: `);
       } else {
