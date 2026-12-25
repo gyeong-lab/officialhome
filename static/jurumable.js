@@ -29,7 +29,7 @@
     { idx: 22, col: 7, row: 0, icon: "⬅️", theme: "lavender", title: "뒤로 N칸 (다음 숫자만큼)", desc: "다음 주사위 숫자만큼 뒤로 이동! ⬅️" },
     { idx: 23, col: 8, row: 0, icon: "🥃", theme: "mint", title: "적립된 술 모조리 다 마시기", desc: "지금까지 적립(KEEP)된 술 전부 마시기! 🥃" },
     { idx: 24, col: 9, row: 0, icon: "🪩", theme: "pink", title: "리액션", desc: "화려한 리액션 타임! 🪩" },
-    { idx: 25, col: 9, row: 1, icon: "🪜", theme: "sky", title: "방송연장(30분) 사다리 누적 3개 사용 가능", desc: "방송연장 30분 / 사다리 누적 3개 사용 가능! 🪜" },
+    { idx: 25, col: 9, row: 1, icon: "🔑", theme: "yellow", title: "황금키", desc: "황금열쇠 카드를 뽑습니다! 🔑" },
     { idx: 26, col: 9, row: 2, icon: "💋", theme: "pink", title: "아봉 1분", desc: "1분 동안 아봉(음소거)! 💋" },
     { idx: 27, col: 9, row: 3, icon: "🎤", theme: "sky", title: "진실게임 질문은 방장이", desc: "방장이 직접 진실게임 질문하기! 🎤" },
     { idx: 28, col: 9, row: 4, icon: "🏋️", theme: "peach", title: "스쿼트 5개", desc: "자리에서 일어나 스쿼트 5개! 🏋️" },
@@ -432,6 +432,48 @@
     }
   }
 
+  const PIP_MAP = {
+    1: [4],
+    2: [0, 8],
+    3: [0, 4, 8],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8],
+  };
+
+  let centerDiceHideTimer = null;
+
+  function renderCenter3DDice(values, throwing = false) {
+    const stage = document.getElementById("jm-center-dice-stage");
+    if (!stage) return;
+    if (centerDiceHideTimer) {
+      clearTimeout(centerDiceHideTimer);
+      centerDiceHideTimer = null;
+    }
+    stage.classList.remove("hidden");
+    stage.innerHTML = "";
+    values.forEach((v) => {
+      const die = document.createElement("div");
+      die.className = `jm-3d-die ${throwing ? "throwing" : "landed"}`;
+      const active = PIP_MAP[v] || [4];
+      for (let i = 0; i < 9; i++) {
+        const pip = document.createElement("span");
+        pip.className = "jm-pip";
+        if (active.includes(i)) {
+          pip.classList.add("on");
+          if (v === 1) pip.classList.add("red");
+        }
+        die.appendChild(pip);
+      }
+      stage.appendChild(die);
+    });
+    if (!throwing) {
+      centerDiceHideTimer = setTimeout(() => {
+        stage.classList.add("hidden");
+      }, 2400);
+    }
+  }
+
   async function stepPawn(p, delta) {
     const dir = delta >= 0 ? 1 : -1;
     const total = Math.abs(delta);
@@ -465,14 +507,16 @@
     for (let i = 0; i < 8; i++) {
       const fake = Array.from({ length: count }, () => Math.floor(Math.random() * 6) + 1);
       renderDiceDisplay(fake);
+      renderCenter3DDice(fake, true);
       playTone(360 + i * 35, 0.045, "square", 0.04);
-      await new Promise((r) => setTimeout(r, 55));
+      await new Promise((r) => setTimeout(r, 65));
     }
 
     const finalDice = Array.from({ length: count }, () => Math.floor(Math.random() * 6) + 1);
     st.lastDice = finalDice;
     const steps = finalDice.reduce((a, b) => a + b, 0);
     renderDiceDisplay(finalDice);
+    renderCenter3DDice(finalDice, false);
 
     const isBack = Boolean(st.pendingBackRoll);
     st.pendingBackRoll = false;
@@ -485,6 +529,17 @@
       renderTileInfo(p.pos, `⬅️ ${p.name} (${steps}칸 이동) → 주사위 1번 더 굴려 뒤로 이동! · `);
     } else if (landedTile.idx === 2) {
       renderTileInfo(p.pos, `🎲 ${p.name} 보너스! 한 번 더! → `);
+    } else if (landedTile.idx === 25) {
+      renderTileInfo(p.pos, `🔑 ${p.name} (${steps}칸 이동) → 황금키 당첨! · `);
+      if (st.players.length > 1) {
+        st.activePlayerIdx = (st.activePlayerIdx + 1) % st.players.length;
+      }
+      saveState();
+      renderAll();
+      rolling = false;
+      if (rollBtn) rollBtn.disabled = false;
+      drawGoldenKey();
+      return;
     } else {
       renderTileInfo(p.pos, `🎲 ${p.name} (${isBack ? `뒤로 ${steps}칸` : `${steps}칸 이동`}) → `);
       if (st.players.length > 1) {
