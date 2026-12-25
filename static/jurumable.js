@@ -674,25 +674,6 @@
     } else if (landedTile.idx === 2) {
       renderTileInfo(p.pos, `🎲 ${p.name} 보너스! 한 번 더! → `);
       showCenterResult(p, landedTile, `${steps}칸 이동 · 한 번 더!`);
-    } else if (landedTile.idx === 9) {
-      let sigTile = landedTile;
-      try {
-        const res = await fetch("/api/signatures");
-        if (res.ok) {
-          const data = await res.json();
-          const list = Array.isArray(data.signatures) ? data.signatures : [];
-          if (list.length) {
-            const pick = list[Math.floor(Math.random() * list.length)];
-            const sigLabel = pick.sig_number ? `${pick.sig_number} ${pick.title || ""}`.trim() : (pick.title || "랜덤 시그");
-            sigTile = { ...landedTile, desc: `오늘의 랜덤시그 당첨: 🎵 ${sigLabel}` };
-          }
-        }
-      } catch (_) {}
-      renderTileInfo(p.pos, `🎶 ${p.name} (${steps}칸 이동) → `);
-      showCenterResult(p, sigTile, `${steps}칸 이동`);
-      if (st.players.length > 1) {
-        st.activePlayerIdx = (st.activePlayerIdx + 1) % st.players.length;
-      }
     } else if (landedTile.idx === 25) {
       renderTileInfo(p.pos, `🔑 ${p.name} (${steps}칸 이동) → 황금키 당첨! · `);
       showCenterResult(p, landedTile, `${steps}칸 이동`);
