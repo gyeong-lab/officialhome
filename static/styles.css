@@ -5219,6 +5219,15 @@ body.dark-mode .rps-title {
   gap: 1px;
   transition: left 0.13s ease, top 0.13s ease, transform 0.13s ease;
   z-index: 5;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+.jm-pawn.dragging {
+  cursor: grabbing;
+  transition: none;
+  z-index: 20;
+  transform: translate(-50%, -62%) scale(1.22);
 }
 .jm-pawn.active {
   z-index: 10;

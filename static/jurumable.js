@@ -63,6 +63,7 @@
       diceCount: 2,
       camMode: "dark",
       activePlayerIdx: 0,
+      pendingBackRoll: false,
       lastDice: [1, 1],
       lastLapNotice: "",
       players: [
@@ -84,6 +85,7 @@
             diceCount: Math.min(3, Math.max(1, Number(parsed.diceCount) || 2)),
             camMode: ["dark", "chroma", "off"].includes(parsed.camMode) ? parsed.camMode : "dark",
             activePlayerIdx: Math.min(parsed.players.length - 1, Math.max(0, Number(parsed.activePlayerIdx) || 0)),
+            pendingBackRoll: Boolean(parsed.pendingBackRoll),
             lastDice: Array.isArray(parsed.lastDice) ? parsed.lastDice : [1, 1],
             lastLapNotice: String(parsed.lastLapNotice || ""),
             players: parsed.players.slice(0, 4).map((p, i) => ({
@@ -194,8 +196,46 @@
         token.style.left = `${baseLeft + ox}%`;
         token.style.top = `${baseTop + oy}%`;
         token.style.borderColor = p.color;
-        token.title = `${p.name} (${p.laps}바퀴 · ${tile.title})`;
+        token.title = `${p.name} (${p.laps}바퀴 · ${tile.title}) — 드래그해서 원하는 칸으로 이동 가능`;
         token.innerHTML = `<span class="jm-pawn-ico">${p.icon}</span><span class="jm-pawn-tag" style="background:${p.color}">${p.name}</span>`;
+
+        token.addEventListener("pointerdown", (ev) => {
+          if (rolling) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          st.activePlayerIdx = idx;
+          st.pendingBackRoll = false;
+          const board = document.querySelector(".jm-board-wrap");
+          if (!board) return;
+          token.classList.add("dragging");
+          const onMove = (mv) => {
+            const rect = board.getBoundingClientRect();
+            const xPct = Math.max(3, Math.min(97, ((mv.clientX - rect.left) / rect.width) * 100));
+            const yPct = Math.max(5, Math.min(95, ((mv.clientY - rect.top) / rect.height) * 100));
+            token.style.left = `${xPct}%`;
+            token.style.top = `${yPct}%`;
+          };
+          const onUp = (up) => {
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            token.classList.remove("dragging");
+            const rect = board.getBoundingClientRect();
+            const col = Math.max(0, Math.min(9, Math.floor(((up.clientX - rect.left) / rect.width) * 10)));
+            const row = Math.max(0, Math.min(6, Math.floor(((up.clientY - rect.top) / rect.height) * 7)));
+            const hit = TILES.find((t) => t.col === col && t.row === row);
+            if (hit) {
+              p.pos = hit.idx;
+              saveState();
+              renderAll();
+              renderTileInfo(hit.idx, `🖐️ ${p.name} 직접 이동 → `);
+            } else {
+              renderAll();
+            }
+          };
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+        });
+
         layer.appendChild(token);
       });
     });
@@ -245,6 +285,7 @@
         const p = st.players[st.activePlayerIdx];
         if (!p) return;
         p.pos = t.idx;
+        st.pendingBackRoll = false;
         saveState();
         renderAll();
         renderTileInfo(t.idx, `📍 ${p.name} 이동 → `);
@@ -340,8 +381,20 @@
     renderPawnsOnBoard();
     renderDiceDisplay(st.lastDice);
     renderCamZone();
+    const rollBtn = document.getElementById("jm-roll-btn");
     const curP = st.players[st.activePlayerIdx] || st.players[0];
-    if (curP) renderTileInfo(curP.pos, `현재 위치 (${curP.name}): `);
+    if (rollBtn) {
+      rollBtn.textContent = st.pendingBackRoll && curP
+        ? `⬅️ ${curP.name} 뒤로 갈 주사위 굴리기!`
+        : "🎲 주사위 굴리기";
+    }
+    if (curP) {
+      if (st.pendingBackRoll) {
+        renderTileInfo(curP.pos, `⬅️ ${curP.name} 뒤로 N칸 대기: `);
+      } else {
+        renderTileInfo(curP.pos, `현재 위치 (${curP.name}): `);
+      }
+    }
     document.querySelectorAll("[data-jm-dice]").forEach((b) => {
       b.classList.toggle("active", Number(b.dataset.jmDice) === st.diceCount);
     });
@@ -374,6 +427,26 @@
     }
   }
 
+  async function stepPawn(p, delta) {
+    const dir = delta >= 0 ? 1 : -1;
+    const total = Math.abs(delta);
+    for (let s = 0; s < total; s++) {
+      const prev = p.pos;
+      p.pos = (p.pos + dir + TILES.length) % TILES.length;
+      if (dir > 0 && (prev > p.pos || p.pos === 0)) {
+        p.laps += 1;
+        st.lastLapNotice = `🎉 ${p.name} ${p.laps}바퀴 돌았습니다!`;
+        playTone(587.33, 0.1, "triangle", 0.09, 0);
+        playTone(783.99, 0.16, "triangle", 0.1, 0.09);
+      } else {
+        playTone(dir > 0 ? 520 : 340, 0.04, "sine", 0.05);
+      }
+      renderPawnsOnBoard();
+      renderTopBadges();
+      await new Promise((r) => setTimeout(r, 140));
+    }
+  }
+
   async function rollDice() {
     if (rolling) return;
     const p = st.players[st.activePlayerIdx];
@@ -396,31 +469,25 @@
     const steps = finalDice.reduce((a, b) => a + b, 0);
     renderDiceDisplay(finalDice);
 
-    for (let s = 0; s < steps; s++) {
-      const prev = p.pos;
-      p.pos = (p.pos + 1) % TILES.length;
-      if (prev > p.pos || p.pos === 0) {
-        p.laps += 1;
-        st.lastLapNotice = `🎉 ${p.name} ${p.laps}바퀴 돌았습니다!`;
-        playTone(587.33, 0.1, "triangle", 0.09, 0);
-        playTone(783.99, 0.16, "triangle", 0.1, 0.09);
-      } else {
-        playTone(520, 0.04, "sine", 0.05);
-      }
-      renderPawnsOnBoard();
-      renderTopBadges();
-      await new Promise((r) => setTimeout(r, 140));
-    }
+    const isBack = Boolean(st.pendingBackRoll);
+    st.pendingBackRoll = false;
+    await stepPawn(p, isBack ? -steps : steps);
 
     const landedTile = TILES[p.pos];
-    renderTileInfo(p.pos, `🎲 ${p.name} (${steps}칸 이동) → `);
-    if (landedTile.idx !== 2 && st.players.length > 1) {
-      // Advance turn unless landed on "주사위 한번 더" (idx 2)
-      st.activePlayerIdx = (st.activePlayerIdx + 1) % st.players.length;
+    if (landedTile.idx === 22 && !isBack) {
+      // "뒤로 N칸 (다음 숫자만큼)": keep turn & roll once more to go backward
+      st.pendingBackRoll = true;
+      renderTileInfo(p.pos, `⬅️ ${p.name} (${steps}칸 이동) → 주사위 1번 더 굴려 뒤로 이동! · `);
+    } else if (landedTile.idx === 2) {
+      renderTileInfo(p.pos, `🎲 ${p.name} 보너스! 한 번 더! → `);
+    } else {
+      renderTileInfo(p.pos, `🎲 ${p.name} (${isBack ? `뒤로 ${steps}칸` : `${steps}칸 이동`}) → `);
+      if (st.players.length > 1) {
+        st.activePlayerIdx = (st.activePlayerIdx + 1) % st.players.length;
+      }
     }
     saveState();
-    renderPlayersBar();
-    renderTopBadges();
+    renderAll();
 
     rolling = false;
     if (rollBtn) rollBtn.disabled = false;
