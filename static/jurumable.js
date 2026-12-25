@@ -67,8 +67,8 @@
       lastDice: [1, 1],
       lastLapNotice: "",
       players: [
-        { id: 1, name: "체온", icon: "🩷", color: "#ec4899", pos: 0, laps: 0 },
-        { id: 2, name: "참가자2", icon: "💚", color: "#22c55e", pos: 0, laps: 0 },
+        { id: 1, name: "체온", icon: "🩷", color: "#ec4899", pos: 0, laps: 0, pendingBack: false },
+        { id: 2, name: "참가자2", icon: "💚", color: "#22c55e", pos: 0, laps: 0, pendingBack: false },
       ],
     };
   }
@@ -95,6 +95,7 @@
               color: String(p.color || PAWN_COLORS[i % PAWN_COLORS.length]),
               pos: ((Number(p.pos) || 0) % TILES.length + TILES.length) % TILES.length,
               laps: Math.max(0, Number(p.laps) || 0),
+              pendingBack: Boolean(p.pendingBack),
             })),
           };
         }
@@ -204,7 +205,6 @@
           ev.preventDefault();
           ev.stopPropagation();
           st.activePlayerIdx = idx;
-          st.pendingBackRoll = false;
           const board = document.querySelector(".jm-board-wrap");
           if (!board) return;
           token.classList.add("dragging");
@@ -225,9 +225,10 @@
             const hit = TILES.find((t) => t.col === col && t.row === row);
             if (hit) {
               p.pos = hit.idx;
+              p.pendingBack = hit.idx === 22;
               saveState();
               renderAll();
-              renderTileInfo(hit.idx, `🖐️ ${p.name} 직접 이동 → `);
+              renderTileInfo(hit.idx, hit.idx === 22 ? `⬅️ ${p.name} 뒤로 N칸 대기 → ` : `🖐️ ${p.name} 직접 이동 → `);
             } else {
               renderAll();
             }
@@ -287,10 +288,10 @@
         const p = st.players[st.activePlayerIdx];
         if (!p) return;
         p.pos = t.idx;
-        st.pendingBackRoll = false;
+        p.pendingBack = t.idx === 22;
         saveState();
         renderAll();
-        renderTileInfo(t.idx, `📍 ${p.name} 이동 → `);
+        renderTileInfo(t.idx, t.idx === 22 ? `⬅️ ${p.name} 뒤로 N칸 대기 → ` : `📍 ${p.name} 이동 → `);
       });
       board.appendChild(cell);
     });
@@ -386,7 +387,7 @@
     const rollBtn = document.getElementById("jm-roll-btn");
     const curP = st.players[st.activePlayerIdx] || st.players[0];
     if (rollBtn) {
-      rollBtn.textContent = st.pendingBackRoll && curP
+      rollBtn.textContent = curP && curP.pendingBack
         ? `⬅️ ${curP.name} 뒤로 갈 주사위 굴리기!`
         : "🎲 주사위 굴리기";
     }
@@ -394,7 +395,7 @@
       document.querySelectorAll(".jm-cell").forEach((c) => {
         c.classList.toggle("current", Number(c.dataset.tileIdx) === curP.pos);
       });
-      if (st.pendingBackRoll) {
+      if (curP.pendingBack) {
         renderTileInfo(curP.pos, `⬅️ ${curP.name} 뒤로 N칸 대기: `);
       } else {
         renderTileInfo(curP.pos, `현재 위치 (${curP.name}): `);
@@ -577,14 +578,14 @@
     await throwCenter3DDice(finalDice);
     renderDiceDisplay(finalDice);
 
-    const isBack = Boolean(st.pendingBackRoll);
-    st.pendingBackRoll = false;
+    const isBack = Boolean(p.pendingBack);
+    p.pendingBack = false;
     await stepPawn(p, isBack ? -steps : steps);
 
     const landedTile = TILES[p.pos];
     if (landedTile.idx === 22 && !isBack) {
       // "뒤로 N칸 (다음 숫자만큼)": keep turn & roll once more to go backward
-      st.pendingBackRoll = true;
+      p.pendingBack = true;
       renderTileInfo(p.pos, `⬅️ ${p.name} (${steps}칸 이동) → 주사위 1번 더 굴려 뒤로 이동! · `);
       showCenterResult(p, landedTile, `${steps}칸 이동 · 뒤로 갈 주사위 굴리기!`);
     } else if (landedTile.idx === 2) {
@@ -693,6 +694,7 @@
         st.players.forEach((p) => {
           p.pos = 0;
           p.laps = 0;
+          p.pendingBack = false;
         });
         st.activePlayerIdx = 0;
         st.lastLapNotice = "";
