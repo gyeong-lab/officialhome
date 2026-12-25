@@ -450,11 +450,17 @@
     renderDiceDisplay(st.lastDice);
     renderCamZone();
     const rollBtn = document.getElementById("jm-roll-btn");
+    const fsRollBtn = document.getElementById("jm-fs-roll-fab");
     const curP = st.players[st.activePlayerIdx] || st.players[0];
     if (rollBtn) {
       rollBtn.textContent = curP && curP.pendingBack
         ? `⬅️ ${curP.name} 뒤로 갈 주사위 굴리기!`
         : "🎲 주사위 굴리기";
+    }
+    if (fsRollBtn) {
+      fsRollBtn.textContent = curP && curP.pendingBack
+        ? `⬅️ ${curP.name} 뒤로 굴리기`
+        : "🎲 주사위";
     }
     if (curP) {
       document.querySelectorAll(".jm-cell").forEach((c) => {
@@ -635,7 +641,9 @@
     rolling = true;
     hideCenterResult();
     const rollBtn = document.getElementById("jm-roll-btn");
+    const fsRollBtn = document.getElementById("jm-fs-roll-fab");
     if (rollBtn) rollBtn.disabled = true;
+    if (fsRollBtn) fsRollBtn.disabled = true;
 
     const count = st.diceCount;
     const finalDice = Array.from({ length: count }, () => Math.floor(Math.random() * 6) + 1);
@@ -676,6 +684,7 @@
       renderAll();
       rolling = false;
       if (rollBtn) rollBtn.disabled = false;
+      if (fsRollBtn) fsRollBtn.disabled = false;
       drawGoldenKey();
       return;
     } else {
@@ -691,6 +700,7 @@
 
     rolling = false;
     if (rollBtn) rollBtn.disabled = false;
+    if (fsRollBtn) fsRollBtn.disabled = false;
   }
 
   function bindEvents() {
@@ -699,6 +709,8 @@
 
     const rollBtn = document.getElementById("jm-roll-btn");
     if (rollBtn) rollBtn.addEventListener("click", rollDice);
+    const fsRollBtn = document.getElementById("jm-fs-roll-fab");
+    if (fsRollBtn) fsRollBtn.addEventListener("click", rollDice);
 
     const crCard = document.getElementById("jm-center-result-card");
     if (crCard) crCard.addEventListener("click", hideCenterResult);
