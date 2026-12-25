@@ -5130,7 +5130,7 @@ body.dark-mode .rps-title {
 
 /* Jurumable (주루마블) */
 .jm-shell {
-  max-width: 1120px;
+  max-width: 960px;
   margin: 0 auto;
 }
 .jm-topbar {
@@ -5138,8 +5138,8 @@ body.dark-mode .rps-title {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 .jm-lap-wrap {
   display: flex;
@@ -5174,10 +5174,10 @@ body.dark-mode .rps-title {
 }
 .jm-board-wrap {
   position: relative;
-  width: 100%;
-  max-width: 1100px;
+  width: min(100%, calc((100dvh - 300px) * 16 / 9), 900px);
+  min-width: 280px;
   margin: 0 auto;
-  border-radius: 18px;
+  border-radius: 16px;
   overflow: hidden;
   border: 3px solid #1f2937;
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
