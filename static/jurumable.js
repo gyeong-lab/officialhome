@@ -466,7 +466,45 @@
     if (card) card.classList.remove("hidden");
   }
 
-  function renderCenter3DDice(values, throwing = false) {
+  const TARGET_ROT = {
+    1: [0, 0],
+    2: [-90, 0],
+    3: [0, -90],
+    4: [0, 90],
+    5: [90, 0],
+    6: [0, 180],
+  };
+
+  function build3DCube(initialRot) {
+    const wrap = document.createElement("div");
+    wrap.className = "jm-die-wrap tossing";
+    const shadow = document.createElement("div");
+    shadow.className = "jm-die-shadow";
+    const cube = document.createElement("div");
+    cube.className = "jm-3d-cube";
+    cube.style.transform = `rotateX(${initialRot[0]}deg) rotateY(${initialRot[1]}deg) rotateZ(${initialRot[2]}deg)`;
+
+    for (let f = 1; f <= 6; f++) {
+      const face = document.createElement("div");
+      face.className = `jm-cube-face jm-face-${f}`;
+      const active = PIP_MAP[f] || [4];
+      for (let i = 0; i < 9; i++) {
+        const pip = document.createElement("span");
+        pip.className = "jm-pip";
+        if (active.includes(i)) {
+          pip.classList.add("on");
+          if (f === 1) pip.classList.add("red");
+        }
+        face.appendChild(pip);
+      }
+      cube.appendChild(face);
+    }
+    wrap.appendChild(shadow);
+    wrap.appendChild(cube);
+    return { wrap, cube };
+  }
+
+  async function throwCenter3DDice(finalValues) {
     const stage = document.getElementById("jm-center-dice-stage");
     if (!stage) return;
     if (centerDiceHideTimer) {
@@ -475,21 +513,27 @@
     }
     stage.classList.remove("hidden");
     stage.innerHTML = "";
-    values.forEach((v) => {
-      const die = document.createElement("div");
-      die.className = `jm-3d-die ${throwing ? "throwing" : "landed"}`;
-      const active = PIP_MAP[v] || [4];
-      for (let i = 0; i < 9; i++) {
-        const pip = document.createElement("span");
-        pip.className = "jm-pip";
-        if (active.includes(i)) {
-          pip.classList.add("on");
-          if (v === 1) pip.classList.add("red");
-        }
-        die.appendChild(pip);
-      }
-      stage.appendChild(die);
+    const cubes = finalValues.map((_, idx) => {
+      const startRot = [
+        -120 + idx * 45,
+        -180 + idx * 60,
+        -35 + idx * 25,
+      ];
+      const built = build3DCube(startRot);
+      stage.appendChild(built.wrap);
+      return built;
     });
+
+    void stage.offsetWidth;
+    cubes.forEach(({ cube }, idx) => {
+      const v = finalValues[idx];
+      const [rx, ry] = TARGET_ROT[v] || [0, 0];
+      const spinX = rx + 720;
+      const spinY = ry + 720 + idx * 360;
+      cube.style.transform = `rotateX(${spinX}deg) rotateY(${spinY}deg) rotateZ(0deg)`;
+    });
+
+    await new Promise((r) => setTimeout(r, 680));
   }
 
   async function stepPawn(p, delta) {
@@ -523,19 +567,15 @@
     if (rollBtn) rollBtn.disabled = true;
 
     const count = st.diceCount;
-    for (let i = 0; i < 8; i++) {
-      const fake = Array.from({ length: count }, () => Math.floor(Math.random() * 6) + 1);
-      renderDiceDisplay(fake);
-      renderCenter3DDice(fake, true);
-      playTone(360 + i * 35, 0.045, "square", 0.04);
-      await new Promise((r) => setTimeout(r, 65));
-    }
-
     const finalDice = Array.from({ length: count }, () => Math.floor(Math.random() * 6) + 1);
     st.lastDice = finalDice;
     const steps = finalDice.reduce((a, b) => a + b, 0);
+
+    playTone(320, 0.05, "triangle", 0.06, 0);
+    playTone(420, 0.05, "triangle", 0.06, 0.08);
+    playTone(520, 0.07, "triangle", 0.07, 0.18);
+    await throwCenter3DDice(finalDice);
     renderDiceDisplay(finalDice);
-    renderCenter3DDice(finalDice, false);
 
     const isBack = Boolean(st.pendingBackRoll);
     st.pendingBackRoll = false;
