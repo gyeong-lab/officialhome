@@ -5130,8 +5130,18 @@ body.dark-mode .rps-title {
 
 /* Jurumable (주루마블) */
 .jm-shell {
-  max-width: 960px;
+  max-width: 1060px;
   margin: 0 auto;
+}
+.jm-shell > .card {
+  background: linear-gradient(180deg, #fffbfe 0%, #fdf2f8 100%);
+  border: 2px solid #fbcfe8;
+  border-radius: 22px;
+  box-shadow: 0 12px 30px rgba(236, 72, 153, 0.12);
+}
+body.dark-mode .jm-shell > .card {
+  background: linear-gradient(180deg, #161b26 0%, #111827 100%);
+  border-color: #334155;
 }
 .jm-topbar {
   display: flex;
@@ -5139,7 +5149,15 @@ body.dark-mode .rps-title {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+}
+.jm-topbar h2 {
+  font-family: 'Jua', 'Noto Sans KR', sans-serif;
+  font-size: 1.45rem;
+  letter-spacing: -0.01em;
+  background: linear-gradient(90deg, #db2777, #f59e0b);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 .jm-lap-wrap {
   display: flex;
@@ -5149,28 +5167,30 @@ body.dark-mode .rps-title {
   margin-left: auto;
 }
 .jm-lap-badge {
-  background: #fffbeb;
-  color: #1f2937;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+  color: #92400e;
   border: 2px solid #f59e0b;
   border-radius: 999px;
-  padding: 6px 14px;
+  padding: 6px 15px;
   font-weight: 900;
   font-size: 0.92rem;
-  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.22);
+  box-shadow: 0 3px 0 #d97706, 0 4px 12px rgba(245, 158, 11, 0.22);
 }
 .jm-lap-badge.has-lap {
-  background: #fdf2f8;
+  background: linear-gradient(180deg, #fdf2f8 0%, #fce7f3 100%);
   color: #be185d;
   border-color: #ec4899;
+  box-shadow: 0 3px 0 #db2777, 0 4px 14px rgba(236, 72, 153, 0.28);
 }
 .jm-lap-notice {
-  background: #ecfdf5;
-  color: #047857;
-  border: 1.5px solid #10b981;
+  background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%);
+  color: #065f46;
+  border: 2px solid #10b981;
   border-radius: 999px;
-  padding: 5px 12px;
+  padding: 5px 13px;
   font-weight: 800;
-  font-size: 0.85rem;
+  font-size: 0.86rem;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
 }
 .jm-board-wrap {
   position: relative;
@@ -5178,10 +5198,10 @@ body.dark-mode .rps-title {
   min-width: 280px;
   aspect-ratio: 16 / 9;
   margin: 0 auto;
-  border-radius: 16px;
+  border-radius: 22px;
   overflow: hidden;
-  border: 3px solid #1f2937;
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+  border: 4px solid #f59e0b;
+  box-shadow: 0 16px 38px rgba(15, 23, 42, 0.3), 0 0 0 2px #1e293b;
   background: #0f172a;
 }
 .jm-grid-board {
@@ -5190,52 +5210,57 @@ body.dark-mode .rps-title {
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
   grid-template-rows: repeat(7, minmax(0, 1fr));
-  gap: 3px;
-  padding: 5px;
+  gap: 5px;
+  padding: 7px;
   box-sizing: border-box;
-  background: #0f172a;
+  background: radial-gradient(circle at center, #134e4a 0%, #0f172a 75%);
 }
 .jm-cell {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding: 3px 2px;
-  border-radius: 8px;
-  border: 1.5px solid rgba(31, 41, 55, 0.35);
+  padding: 4px 3px;
+  border-radius: 11px;
+  border: 2px solid rgba(15, 23, 42, 0.28);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 3px 0 rgba(15, 23, 42, 0.25);
   cursor: pointer;
   overflow: hidden;
   text-align: center;
-  transition: transform 0.1s ease, box-shadow 0.15s ease;
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
 }
 .jm-cell:hover {
-  transform: scale(1.03);
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.95), 0 6px 14px rgba(0, 0, 0, 0.32);
   z-index: 3;
 }
 .jm-cell.current {
   border: 2.5px solid #ec4899;
-  box-shadow: 0 0 0 2px rgba(236, 72, 153, 0.45);
-  z-index: 3;
+  box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.95);
+  z-index: 4;
 }
 .jm-cell-ico {
-  font-size: clamp(0.85rem, 1.75vw, 1.25rem);
+  font-size: clamp(0.92rem, 1.85vw, 1.35rem);
   line-height: 1;
   flex-shrink: 0;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.14));
 }
 .jm-cell-lbl {
-  font-size: clamp(0.5rem, 0.92vw, 0.76rem);
-  font-weight: 800;
-  line-height: 1.12;
-  color: #111827;
+  font-family: 'Jua', 'Noto Sans KR', sans-serif;
+  font-size: clamp(0.52rem, 0.95vw, 0.78rem);
+  font-weight: 400;
+  line-height: 1.14;
+  color: #1f2937;
   word-break: keep-all;
 }
-.jm-t-pink { background: linear-gradient(180deg, #fff1f5 0%, #fbcfe8 100%); }
-.jm-t-mint { background: linear-gradient(180deg, #f0fdf4 0%, #bbf7d0 100%); }
-.jm-t-yellow { background: linear-gradient(180deg, #fefce8 0%, #fde68a 100%); }
+.jm-t-pink { background: linear-gradient(180deg, #fff5f8 0%, #fbcfe8 100%); }
+.jm-t-mint { background: linear-gradient(180deg, #f0fdf4 0%, #a7f3d0 100%); }
+.jm-t-yellow { background: linear-gradient(180deg, #fefce8 0%, #fde047 100%); }
 .jm-t-sky { background: linear-gradient(180deg, #f0f9ff 0%, #bae6fd 100%); }
 .jm-t-lavender { background: linear-gradient(180deg, #faf5ff 0%, #ddd6fe 100%); }
-.jm-t-peach { background: linear-gradient(180deg, #fff7ed 0%, #fed7aa 100%); }
+.jm-t-peach { background: linear-gradient(180deg, #fff7ed 0%, #fdba74 100%); }
 .jm-pawns-layer {
   position: absolute;
   inset: 0;
@@ -5364,9 +5389,10 @@ body.dark-mode .rps-title {
 .jm-center-cam-zone {
   grid-column: 2 / 10;
   grid-row: 2 / 7;
-  border-radius: 12px;
-  background: #0b1120;
-  border: 2px dashed rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  background: radial-gradient(circle at center, #0f172a 0%, #090d16 100%);
+  border: 2px solid rgba(251, 191, 36, 0.45);
+  box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.6);
   display: flex;
   flex-direction: column;
   align-items: center;
