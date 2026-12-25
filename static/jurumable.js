@@ -60,7 +60,7 @@
     { id: 21, kind: "", icon: "💌", theme: "pink", title: "쪽지셀카", desc: "정성 담긴 쪽지셀카 보내기! 💌" },
     { id: 22, kind: "back", icon: "⬅️", theme: "lavender", title: "뒤로 N칸 (다음 숫자만큼)", desc: "다음 주사위 숫자만큼 뒤로 이동! ⬅️" },
     { id: 23, kind: "", icon: "🥃", theme: "mint", title: "적립된 술 모조리 다 마시기", desc: "지금까지 적립(KEEP)된 술 전부 마시기! 🥃" },
-    { id: 24, kind: "", icon: "🪩", theme: "pink", title: "리액션", desc: "화려한 리액션 타임! 🪩" },
+    { id: 24, kind: "island", icon: "🏝️", theme: "sky", title: "무인도", desc: "무인도 표류! 더블이 나오거나 1회 방어권을 써야 탈출! 🏝️" },
     { id: 25, kind: "golden", icon: "🔑", theme: "yellow", title: "황금키", desc: "황금열쇠 카드를 뽑습니다! 🔑" },
     { id: 26, kind: "", icon: "💋", theme: "pink", title: "아봉 1분", desc: "1분 동안 아봉(음소거)! 💋" },
     { id: 27, kind: "", icon: "🎤", theme: "sky", title: "진실게임 질문은 방장이", desc: "방장이 직접 진실게임 질문하기! 🎤" },
@@ -93,16 +93,16 @@
   const DICE_FACES = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
   const GOLDEN_KEYS = [
-    { title: "🛡️ 벌칙 면제권 (1회)", desc: "원할 때 사용할 수 있는 벌칙/술 면제권 1회 획득!", move: 0 },
-    { title: "🚀 앞으로 3칸 이동", desc: "황금키 부스트! 앞으로 3칸 즉시 이동합니다!", move: 3 },
-    { title: "⬅️ 뒤로 2칸 이동", desc: "앗! 아쉽게도 뒤로 2칸 물러납니다!", move: -2 },
-    { title: "🎲 주사위 한 번 더!", desc: "보너스 턴! 주사위를 한 번 더 굴리세요!", move: 0, extraTurn: true },
-    { title: "✈️ 원하는 곳으로 이동", desc: "보드판에서 원하는 칸을 클릭해 바로 이동하세요!", move: 0 },
-    { title: "🍶 물 1잔으로 대체권", desc: "이번 술 벌칙은 시원한 물 1잔으로 대체 가능!", move: 0 },
-    { title: "💋 심쿵 애교 한 방", desc: "카메라 보고 시청자 심쿵 애교 1회 발사!", move: 0 },
-    { title: "🎁 역팬 10개 쏘기", desc: "추첨 또는 지정 시청자에게 역팬 10개 선물!", move: 0 },
-    { title: "⚡ 다음 칸 효과 2배", desc: "다음에 걸리는 칸의 벌칙/보상이 2배가 됩니다!", move: 0 },
-    { title: "🌟 체온 칭찬 타임 30초", desc: "30초 동안 진심 어린 칭찬 타임!", move: 0 },
+    { title: "🍶 내 KEEP 술 전부 초기화", desc: "내가 쌓아둔 킵된 술을 한 번에 0개로 싹 비워주는 대박 찬스!", effect: "clear_keep" },
+    { title: "👉 벌칙 떠넘기기 (지목권)", desc: "이번 턴 벌칙이나 술을 다른 말(참가자) 1명에게 그대로 넘기기!", effect: "" },
+    { title: "🛡️ 황금 방패 (+2개)", desc: "1회 방어권 한 번에 +2개 획득!", effect: "add_shields_2" },
+    { title: "🍤 안주금지 해금", desc: "안주금지 상태 즉시 해제 + 원하는 안주 크게 한 입 먹기!", effect: "" },
+    { title: "✈️ START 직행 워프", desc: "즉시 출발점으로 이동해 +1바퀴 완주 처리! (도착 한 잔 면제)", effect: "warp_start" },
+    { title: "🏝️ 무인도 (1턴 쉬기)", desc: "다음 내 차례 1번 건너뛰기! (원하면 방어권 1개로 즉시 탈출)", effect: "skip_turn" },
+    { title: "📈 KEEP 술 2배 폭탄", desc: "현재 보유 중인 킵된 술 개수가 2배로 증가! (0개면 +1개)", effect: "double_keep" },
+    { title: "💥 방어권 압수", desc: "보유 중인 1회 방어권 1개 소멸! (없으면 소주 반 잔)", effect: "lose_shield" },
+    { title: "🍻 다같이 짠! (전체 원샷)", desc: "나 혼자 마시는 게 아니라 참가자 전원 같이 반 잔/한 잔!", effect: "" },
+    { title: "🎭 말투 고정 3분", desc: "3분 동안 애교체 / 사극체 / 존댓말 중 시청자가 고른 말투 유지!", effect: "" },
   ];
 
   let bound = false;
@@ -120,8 +120,8 @@
       lastLapNotice: "",
       tileOrder: makeRandomTileOrder(),
       players: [
-        { id: 1, name: "체온", icon: "🩷", color: "#ec4899", pos: 0, laps: 0, pendingBack: false, keepAlcohol: 0, shields: 0 },
-        { id: 2, name: "참가자2", icon: "💚", color: "#22c55e", pos: 0, laps: 0, pendingBack: false, keepAlcohol: 0, shields: 0 },
+        { id: 1, name: "체온", icon: "🩷", color: "#ec4899", pos: 0, laps: 0, pendingBack: false, inIsland: false, skipTurn: false, keepAlcohol: 0, shields: 0 },
+        { id: 2, name: "참가자2", icon: "💚", color: "#22c55e", pos: 0, laps: 0, pendingBack: false, inIsland: false, skipTurn: false, keepAlcohol: 0, shields: 0 },
       ],
     };
   }
@@ -154,6 +154,8 @@
               pos: ((Number(p.pos) || 0) % SLOT_COORDS.length + SLOT_COORDS.length) % SLOT_COORDS.length,
               laps: Math.max(0, Number(p.laps) || 0),
               pendingBack: Boolean(p.pendingBack),
+              inIsland: Boolean(p.inIsland),
+              skipTurn: Boolean(p.skipTurn),
               keepAlcohol: Math.max(0, Number(p.keepAlcohol) || 0),
               shields: Math.max(0, Number(p.shields) || 0),
             })),
@@ -286,6 +288,7 @@
             if (hit) {
               p.pos = hit.idx;
               p.pendingBack = hit.kind === "back";
+              p.inIsland = hit.kind === "island";
               saveState();
               renderAll();
               renderTileInfo(hit.idx, hit.kind === "back" ? `⬅️ ${p.name} 뒤로 N칸 대기 → ` : `🖐️ ${p.name} 직접 이동 → `);
@@ -311,7 +314,7 @@
       btn.type = "button";
       btn.className = `jm-player-chip${idx === st.activePlayerIdx ? " active" : ""}`;
       btn.style.borderColor = p.color;
-      btn.innerHTML = `<span>${p.icon}</span><strong>${p.name}</strong><span class="muted small">${p.laps}바퀴</span>`;
+      btn.innerHTML = `<span>${p.icon}</span><strong>${p.name}</strong><span class="muted small">${p.laps}바퀴${p.inIsland ? " 🏝️무인도" : p.skipTurn ? " ⏸️1턴쉼" : ""}</span>`;
       btn.addEventListener("click", () => {
         if (rolling) return;
         st.activePlayerIdx = idx;
@@ -380,6 +383,22 @@
 
       card.appendChild(makeRow("🍾", "킵된 술", "keepAlcohol"));
       card.appendChild(makeRow("🛡️", "1회 방어권", "shields"));
+      if (p.inIsland || p.skipTurn) {
+        const escBtn = document.createElement("button");
+        escBtn.type = "button";
+        escBtn.className = "btn btn-pink btn-xs";
+        escBtn.disabled = Number(p.shields || 0) <= 0;
+        escBtn.textContent = p.inIsland ? "🛡️ 방어권으로 무인도 탈출" : "🛡️ 방어권으로 1턴 쉬기 면제";
+        escBtn.addEventListener("click", () => {
+          if (rolling || Number(p.shields || 0) <= 0) return;
+          p.shields -= 1;
+          p.inIsland = false;
+          p.skipTurn = false;
+          saveState();
+          renderAll();
+        });
+        card.appendChild(escBtn);
+      }
       host.appendChild(card);
     });
   }
@@ -412,6 +431,7 @@
         if (!p) return;
         p.pos = t.idx;
         p.pendingBack = t.kind === "back";
+        p.inIsland = t.kind === "island";
         saveState();
         renderAll();
         renderTileInfo(t.idx, t.kind === "back" ? `⬅️ ${p.name} 뒤로 N칸 대기 → ` : `📍 ${p.name} 이동 → `);
@@ -512,20 +532,32 @@
     const fsRollBtn = document.getElementById("jm-fs-roll-fab");
     const curP = st.players[st.activePlayerIdx] || st.players[0];
     if (rollBtn) {
-      rollBtn.textContent = curP && curP.pendingBack
-        ? `⬅️ ${curP.name} 뒤로 갈 주사위 굴리기!`
-        : "🎲 주사위 굴리기";
+      rollBtn.textContent = curP && curP.inIsland
+        ? `🏝️ ${curP.name} 무인도 탈출 주사위! (더블)`
+        : curP && curP.skipTurn
+          ? `⏸️ ${curP.name} 1턴 쉬기 (다음 턴)`
+          : curP && curP.pendingBack
+            ? `⬅️ ${curP.name} 뒤로 갈 주사위 굴리기!`
+            : "🎲 주사위 굴리기";
     }
     if (fsRollBtn) {
-      fsRollBtn.textContent = curP && curP.pendingBack
-        ? `⬅️ ${curP.name} 뒤로 굴리기`
-        : "🎲 주사위";
+      fsRollBtn.textContent = curP && curP.inIsland
+        ? `🏝️ 더블 탈출`
+        : curP && curP.skipTurn
+          ? `⏸️ 1턴 쉬기`
+          : curP && curP.pendingBack
+            ? `⬅️ 뒤로 굴리기`
+            : "🎲 주사위";
     }
     if (curP) {
       document.querySelectorAll(".jm-cell").forEach((c) => {
         c.classList.toggle("current", Number(c.dataset.tileIdx) === curP.pos);
       });
-      if (curP.pendingBack) {
+      if (curP.inIsland) {
+        renderTileInfo(curP.pos, `🏝️ ${curP.name} 무인도 표류 중 (더블 또는 방어권 탈출): `);
+      } else if (curP.skipTurn) {
+        renderTileInfo(curP.pos, `⏸️ ${curP.name} 1턴 쉬기 대기 중: `);
+      } else if (curP.pendingBack) {
         renderTileInfo(curP.pos, `⬅️ ${curP.name} 뒤로 N칸 대기: `);
       } else {
         renderTileInfo(curP.pos, `현재 위치 (${curP.name}): `);
@@ -550,19 +582,29 @@
     playTone(783.99, 0.08, "triangle", 0.08, 0.07);
     playTone(1046.5, 0.16, "triangle", 0.09, 0.14);
 
-    if (curP && card.title.includes("면제권")) {
-      curP.shields = Number(curP.shields || 0) + 1;
-      saveState();
-      renderInventoryBar();
-    }
-    if (curP && card.move) {
-      const prev = curP.pos;
-      const nextPos = ((prev + card.move) % TILES.length + TILES.length) % TILES.length;
-      if (card.move > 0 && (nextPos < prev || nextPos === 0)) {
-        curP.laps += 1;
+    if (curP) {
+      if (card.effect === "clear_keep") {
+        curP.keepAlcohol = 0;
+      } else if (card.effect === "add_shields_2") {
+        curP.shields = Number(curP.shields || 0) + 2;
+      } else if (card.effect === "warp_start") {
+        curP.pos = 0;
+        curP.laps = Number(curP.laps || 0) + 1;
+        curP.inIsland = false;
+        curP.pendingBack = false;
         st.lastLapNotice = `🎉 ${curP.name} ${curP.laps}바퀴 돌았습니다!`;
+      } else if (card.effect === "skip_turn") {
+        curP.skipTurn = true;
+      } else if (card.effect === "double_keep") {
+        const curK = Number(curP.keepAlcohol || 0);
+        curP.keepAlcohol = curK > 0 ? curK * 2 : 1;
+      } else if (card.effect === "lose_shield") {
+        if (Number(curP.shields || 0) > 0) {
+          curP.shields -= 1;
+        } else if (descEl) {
+          descEl.textContent = `[${curP.name}] 방어권이 없어 소주 반 잔 벌칙! 🍶`;
+        }
       }
-      curP.pos = nextPos;
       saveState();
       renderAll();
     }
@@ -704,7 +746,23 @@
     if (rollBtn) rollBtn.disabled = true;
     if (fsRollBtn) fsRollBtn.disabled = true;
 
-    const count = st.diceCount;
+    if (p.skipTurn) {
+      p.skipTurn = false;
+      const skipTile = { icon: "⏸️", title: "1턴 쉬기 완료", desc: "이번 턴을 쉬고 다음 턴부터 다시 굴립니다!" };
+      showCenterResult(p, skipTile, "1턴 휴식");
+      if (st.players.length > 1) {
+        st.activePlayerIdx = (st.activePlayerIdx + 1) % st.players.length;
+      }
+      saveState();
+      renderAll();
+      rolling = false;
+      if (rollBtn) rollBtn.disabled = false;
+      if (fsRollBtn) fsRollBtn.disabled = false;
+      return;
+    }
+
+    const wasInIsland = Boolean(p.inIsland);
+    const count = wasInIsland ? Math.max(2, st.diceCount) : st.diceCount;
     const finalDice = Array.from({ length: count }, () => Math.floor(Math.random() * 6) + 1);
     st.lastDice = finalDice;
     const steps = finalDice.reduce((a, b) => a + b, 0);
@@ -714,6 +772,23 @@
     playTone(520, 0.07, "triangle", 0.07, 0.18);
     await throwCenter3DDice(finalDice);
     renderDiceDisplay(finalDice);
+
+    if (wasInIsland) {
+      const isDouble = finalDice.length >= 2 && finalDice.every((v) => v === finalDice[0]);
+      if (!isDouble) {
+        showCenterResult(p, TILES[p.pos], `더블 실패 (${finalDice.join(", ")}) · 탈출 못함!`);
+        if (st.players.length > 1) {
+          st.activePlayerIdx = (st.activePlayerIdx + 1) % st.players.length;
+        }
+        saveState();
+        renderAll();
+        rolling = false;
+        if (rollBtn) rollBtn.disabled = false;
+        if (fsRollBtn) fsRollBtn.disabled = false;
+        return;
+      }
+      p.inIsland = false;
+    }
 
     const isBack = Boolean(p.pendingBack);
     p.pendingBack = false;
@@ -725,7 +800,14 @@
     } else if (landedTile.kind === "shield") {
       p.shields = Number(p.shields || 0) + 1;
     }
-    if (landedTile.kind === "back" && !isBack) {
+    if (landedTile.kind === "island") {
+      p.inIsland = true;
+      renderTileInfo(p.pos, `🏝️ ${p.name} (${steps}칸 이동) → 무인도 표류! · `);
+      showCenterResult(p, landedTile, `${steps}칸 이동 · 더블/방어권 탈출`);
+      if (st.players.length > 1) {
+        st.activePlayerIdx = (st.activePlayerIdx + 1) % st.players.length;
+      }
+    } else if (landedTile.kind === "back" && !isBack) {
       // "뒤로 N칸 (다음 숫자만큼)": keep turn & roll once more to go backward
       p.pendingBack = true;
       renderTileInfo(p.pos, `⬅️ ${p.name} (${steps}칸 이동) → 주사위 1번 더 굴려 뒤로 이동! · `);
@@ -826,6 +908,8 @@
           pos: 0,
           laps: 0,
           pendingBack: false,
+          inIsland: false,
+          skipTurn: false,
           keepAlcohol: 0,
           shields: 0,
         });
@@ -859,6 +943,8 @@
           p.pos = 0;
           p.laps = 0;
           p.pendingBack = false;
+          p.inIsland = false;
+          p.skipTurn = false;
           p.keepAlcohol = 0;
           p.shields = 0;
         });
