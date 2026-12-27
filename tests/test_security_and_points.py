@@ -982,6 +982,28 @@ MK저격러
         self.assertEqual(len(cleaned), 2)
         self.assertEqual(cleaned[0]["kind"], "audio")
 
+    def test_admin_board_tabs_add_post_delete(self) -> None:
+        mgr = ApiClient(self.base_url)
+        s_m, d_m = mgr.request("POST", "/api/auth/login", {"username": "manager", "password": "Manager!1234"})
+        self.assertEqual(s_m, 200)
+        mgr.csrf_token = d_m["csrf_token"]
+
+        s_add, d_add = mgr.request("POST", "/api/admin/board-tabs", {"label": "🎵 음악 추천"})
+        self.assertEqual(s_add, 200)
+        new_id = d_add["id"]
+        self.assertTrue(any(t["id"] == new_id and t["label"] == "🎵 음악 추천" for t in d_add["tabs"]))
+
+        s_post, _ = mgr.request(
+            "POST",
+            "/api/posts",
+            {"tab": new_id, "title": "추천곡", "content": "좋은 노래입니다"},
+        )
+        self.assertEqual(s_post, 200)
+
+        s_del, d_del = mgr.request("DELETE", f"/api/admin/board-tabs/{new_id}")
+        self.assertEqual(s_del, 200)
+        self.assertFalse(any(t["id"] == new_id for t in d_del["tabs"]))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1105,7 +1105,7 @@
         <button type="button" class="pill" data-atab="members">👥 회원 · SOOP</button>
         <button type="button" class="pill" data-atab="balances">💰 포인트 잔고</button>
         <button type="button" class="pill" data-atab="shop">🎁 선물 · 상점</button>
-        <button type="button" class="pill" data-atab="content">✨ 시그 · 일정</button>
+        <button type="button" class="pill" data-atab="content">✨ 게시판 · 시그 · 일정</button>
         <button type="button" class="pill" data-atab="playlist">🎵 플리 관리</button>
         <a href="https://web-production-05faea67.up.railway.app/" target="_blank" rel="noopener noreferrer" class="pill" style="text-decoration:none">📊 엑셀 ↗</a>
       </div>
@@ -1304,8 +1304,16 @@
         </div>
       </div>
 
-      <!-- TAB 6: 시그 · 일정 -->
+      <!-- TAB 6: 게시판 · 시그 · 일정 -->
       <div id="admin-tab-content" class="hidden">
+        <div class="card mb-12" style="margin-bottom:16px">
+          <h3>🗂️ 게시판 추가 / 삭제</h3>
+          <form id="admin-board-tab-form" class="search-form mt-12">
+            <input type="text" id="adm-btab-label" placeholder="새 게시판 이름 (예: 🎵 음악 추천)" maxlength="24" required />
+            <button type="submit" class="btn btn-pink btn-sm">➕ 게시판 추가</button>
+          </form>
+          <div id="adm-board-tabs-list" class="row-gap mt-12" style="flex-wrap:wrap"></div>
+        </div>
         <div class="grid-2">
           <div class="card">
             <h3>✨ 시그니처 추가</h3>
@@ -1851,6 +1859,6 @@
   <script src="/static/rps.js?v=20261224a" defer></script>
   <script src="/static/jurumable.js?v=20261226a" defer></script>
   <script src="/static/playlist.js?v=20261213m" defer></script>
-  <script src="/static/app.js?v=20261228a" defer></script>
+  <script src="/static/app.js?v=20261228b" defer></script>
 </body>
 </html>

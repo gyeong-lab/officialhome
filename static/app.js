@@ -13,6 +13,13 @@
     sigSort: "asc",
     sigKeyword: "",
     allSignatures: [],
+    boardTabs: [
+      { id: "free", label: "자유게시판" },
+      { id: "fanart", label: "팬아트" },
+      { id: "clip", label: "레전드 클립" },
+      { id: "qna", label: "질문/건의" },
+      { id: "emoticon", label: "😊 이모티콘" },
+    ],
     calYear: _initNow.getFullYear(),
     calMonth: _initNow.getMonth() + 1, // 1-12
     streamStatus: null,
@@ -2557,13 +2564,7 @@
     const tabSelect = el("select", {}, [
       ...(lockNotice ? [el("option", { value: "notice", textContent: "공지사항" })] : []),
       ...(!lockNotice
-        ? [
-            el("option", { value: "free", textContent: "자유게시판" }),
-            el("option", { value: "fanart", textContent: "팬아트" }),
-            el("option", { value: "clip", textContent: "레전드 클립" }),
-            el("option", { value: "qna", textContent: "질문/건의" }),
-            el("option", { value: "emoticon", textContent: "이모티콘 게시판" }),
-          ]
+        ? (state.boardTabs || []).map((t) => el("option", { value: t.id, textContent: t.label }))
         : []),
     ]);
     tabSelect.value = activeDefault;
@@ -4815,9 +4816,87 @@
     });
   }
 
+  function renderBoardTabs() {
+    const wrap = document.getElementById("board-tabs");
+    if (!wrap) return;
+    const validIds = new Set((state.boardTabs || []).map((t) => t.id));
+    if (state.boardTab !== "all" && !validIds.has(state.boardTab)) {
+      state.boardTab = "all";
+    }
+    clear(wrap);
+    const items = [{ id: "all", label: "전체" }, ...(state.boardTabs || [])];
+    items.forEach((t) => {
+      const btn = el("button", {
+        type: "button",
+        className: `pill${state.boardTab === t.id ? " active" : ""}`,
+        dataset: { tab: t.id },
+        textContent: t.label,
+        onClick: () => {
+          document.querySelectorAll("#board-tabs .pill").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          state.boardTab = t.id;
+          loadBoard();
+        },
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function renderAdminBoardTabs() {
+    const listWrap = document.getElementById("adm-board-tabs-list");
+    if (!listWrap) return;
+    clear(listWrap);
+    const tabs = state.boardTabs || [];
+    tabs.forEach((t) => {
+      listWrap.appendChild(
+        el("div", { className: "row-gap", style: "background:var(--bg-soft, #fdf2f8); border:1px solid var(--border, #fbcfe8); border-radius:999px; padding:4px 10px" }, [
+          el("span", { style: "font-weight:700; font-size:0.86rem", textContent: t.label }),
+          el("button", {
+            type: "button",
+            className: "btn btn-danger btn-xs",
+            textContent: "삭제",
+            disabled: tabs.length <= 1,
+            onClick: async () => {
+              if (!confirm(`'${t.label}' 게시판을 삭제할까요? (기존 글은 '전체'에서 계속 볼 수 있습니다)`)) return;
+              try {
+                const res = await api(`/api/admin/board-tabs/${encodeURIComponent(t.id)}`, { method: "DELETE" });
+                applyBoardTabs(res.tabs);
+                showToast(`🗑️ '${t.label}' 게시판이 삭제되었습니다.`);
+              } catch (err) {
+                showToast(err.message || "게시판 삭제에 실패했습니다.");
+              }
+            },
+          }),
+        ])
+      );
+    });
+  }
+
+  function applyBoardTabs(tabs) {
+    if (!Array.isArray(tabs) || !tabs.length) return;
+    state.boardTabs = tabs;
+    Object.keys(TAB_LABELS).forEach((k) => {
+      if (k !== "notice") delete TAB_LABELS[k];
+    });
+    TAB_LABELS.notice = "공지";
+    tabs.forEach((t) => {
+      TAB_LABELS[t.id] = t.label;
+    });
+    renderBoardTabs();
+    renderAdminBoardTabs();
+  }
+
+  async function loadBoardTabs() {
+    try {
+      const res = await api("/api/board-tabs");
+      if (res && Array.isArray(res.tabs)) applyBoardTabs(res.tabs);
+    } catch (_) {}
+  }
+
   // Admin
   async function loadAdminPage() {
     if (!state.user || !["admin", "staff"].includes(state.user.role)) return;
+    loadBoardTabs();
     const [stream, redRes, usersRes] = await Promise.all([
       api("/api/stream/status").catch((e) => ({ _err: e.message || "stream error" })),
       api("/api/admin/redemptions").catch((e) => ({ _err: e.message || "redemptions error", redemptions: [] })),
@@ -5408,14 +5487,7 @@
       openModal("포인트 상점 상품 추가", form);
     });
 
-    document.querySelectorAll("#board-tabs .pill").forEach((pill) => {
-      pill.addEventListener("click", () => {
-        document.querySelectorAll("#board-tabs .pill").forEach((p) => p.classList.remove("active"));
-        pill.classList.add("active");
-        state.boardTab = pill.dataset.tab;
-        loadBoard();
-      });
-    });
+    renderBoardTabs();
 
     document.getElementById("board-search-form").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -5745,6 +5817,24 @@
     document.getElementById("adm-user-search").addEventListener("input", () => {
       loadAdminPage();
     });
+
+    const btabForm = document.getElementById("admin-board-tab-form");
+    if (btabForm) {
+      btabForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("adm-btab-label");
+        const label = (inp?.value || "").trim();
+        if (!label) return;
+        try {
+          const res = await api("/api/admin/board-tabs", { method: "POST", body: { label } });
+          if (inp) inp.value = "";
+          applyBoardTabs(res.tabs);
+          showToast(`➕ '${label}' 게시판이 추가되었습니다.`);
+        } catch (err) {
+          showToast(err.message || "게시판 추가에 실패했습니다.");
+        }
+      });
+    }
 
     document.getElementById("admin-sig-form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -6542,6 +6632,7 @@
       window.ChaeonPlaylist.init(api, showToast);
     }
     await Promise.all([
+      loadBoardTabs(),
       refreshMe().then(() => {
         if (state.user && state.page === "admin") loadAdminPage();
         else if (state.user && state.page === "account") loadAccountPage();

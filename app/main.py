@@ -257,12 +257,17 @@ class SoopChatEventBody(BaseModel):
 
 
 class PostCreateBody(BaseModel):
-    tab: Literal["notice", "free", "fanart", "clip", "qna", "emoticon"]
+    tab: str = Field(min_length=1, max_length=32)
     title: str = Field(min_length=1, max_length=120)
     content: str = Field(min_length=1, max_length=5000)
     is_pinned: bool = False
     is_anonymous: bool = False
     attachments: list[dict] = Field(default_factory=list, max_length=4)
+
+
+class BoardTabCreateBody(BaseModel):
+    label: str = Field(min_length=1, max_length=24)
+    id: str = Field(default="", max_length=24)
 
 
 class EmoticonCreateBody(BaseModel):
@@ -1812,6 +1817,85 @@ def _validate_emoticon_usage(conn: Any, user_id: int, text_val: str) -> None:
             )
 
 
+DEFAULT_BOARD_TABS: list[dict[str, str]] = [
+    {"id": "free", "label": "자유게시판"},
+    {"id": "fanart", "label": "팬아트"},
+    {"id": "clip", "label": "레전드 클립"},
+    {"id": "qna", "label": "질문/건의"},
+    {"id": "emoticon", "label": "😊 이모티콘"},
+]
+
+
+def _get_board_tabs(conn: Any) -> list[dict[str, str]]:
+    row = conn.execute("SELECT value FROM site_settings WHERE key = 'board_tabs'").fetchone()
+    if row and row["value"]:
+        try:
+            parsed = json.loads(row["value"])
+            if isinstance(parsed, list) and parsed:
+                cleaned: list[dict[str, str]] = []
+                for it in parsed:
+                    if isinstance(it, dict) and str(it.get("id", "")).strip() and str(it.get("label", "")).strip():
+                        cleaned.append({"id": clean_text(str(it["id"]), 24), "label": clean_text(str(it["label"]), 24)})
+                if cleaned:
+                    return cleaned
+        except Exception:
+            pass
+    return [dict(x) for x in DEFAULT_BOARD_TABS]
+
+
+@app.get("/api/board-tabs")
+def get_board_tabs():
+    conn = get_connection()
+    try:
+        return {"tabs": _get_board_tabs(conn)}
+    finally:
+        conn.close()
+
+
+@app.post("/api/admin/board-tabs")
+def admin_add_board_tab(body: BoardTabCreateBody, admin: dict = Depends(require_admin)):
+    label = clean_text(body.label, 24)
+    if not label:
+        raise HTTPException(status_code=400, detail="게시판 이름을 입력해 주세요.")
+    raw_id = re.sub(r"[^a-zA-Z0-9_-]", "", (body.id or "").strip().lower())
+    with transaction() as conn:
+        tabs = _get_board_tabs(conn)
+        existing_ids = {t["id"] for t in tabs}
+        if not raw_id or raw_id in ("all", "notice") or raw_id in existing_ids:
+            raw_id = f"b_{uuid.uuid4().hex[:6]}"
+        tabs.append({"id": raw_id, "label": label})
+        conn.execute(
+            """
+            INSERT INTO site_settings (key, value, updated_at)
+            VALUES ('board_tabs', ?, ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+            """,
+            (json.dumps(tabs, ensure_ascii=False), utc_now_iso()),
+        )
+    return {"ok": True, "id": raw_id, "tabs": tabs}
+
+
+@app.delete("/api/admin/board-tabs/{tab_id}")
+def admin_delete_board_tab(tab_id: str, admin: dict = Depends(require_admin)):
+    tid = tab_id.strip()
+    with transaction() as conn:
+        tabs = _get_board_tabs(conn)
+        new_tabs = [t for t in tabs if t["id"] != tid]
+        if len(new_tabs) == len(tabs):
+            raise HTTPException(status_code=404, detail="게시판을 찾을 수 없습니다.")
+        if not new_tabs:
+            raise HTTPException(status_code=400, detail="최소 1개의 게시판은 남겨두어야 합니다.")
+        conn.execute(
+            """
+            INSERT INTO site_settings (key, value, updated_at)
+            VALUES ('board_tabs', ?, ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+            """,
+            (json.dumps(new_tabs, ensure_ascii=False), utc_now_iso()),
+        )
+    return {"ok": True, "tabs": new_tabs}
+
+
 @app.post("/api/posts")
 def create_post(body: PostCreateBody, session: dict = Depends(require_csrf)):
     if not rate_limiter.allow(f"post:{session['id']}", limit=10, window_seconds=300):
@@ -1830,6 +1914,9 @@ def create_post(body: PostCreateBody, session: dict = Depends(require_csrf)):
 
     now = utc_now_iso()
     with transaction() as conn:
+        valid_tabs = {t["id"] for t in _get_board_tabs(conn)} | {"notice"}
+        if body.tab not in valid_tabs:
+            raise HTTPException(status_code=400, detail="존재하지 않는 게시판입니다.")
         _validate_emoticon_usage(conn, session["id"], content)
         cur = conn.execute(
             """

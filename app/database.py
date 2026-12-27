@@ -227,13 +227,13 @@ def apply_point_delta(
 
 
 def _migrate_posts_tab_check_if_needed() -> None:
-    """Recreate posts table if its CHECK constraint does not yet allow 'emoticon'."""
+    """Recreate posts table without hardcoded tab CHECK constraint so dynamic board tabs work."""
     conn = get_connection()
     try:
         row = conn.execute(
             "SELECT sql FROM sqlite_master WHERE type='table' AND name='posts'"
         ).fetchone()
-        if not row or "'emoticon'" in (row["sql"] or ""):
+        if not row or "CHECK" not in (row["sql"] or "").upper():
             return
         conn.execute("PRAGMA foreign_keys = OFF")
         conn.execute("BEGIN IMMEDIATE")
@@ -241,7 +241,7 @@ def _migrate_posts_tab_check_if_needed() -> None:
             """
             CREATE TABLE posts_new (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                tab TEXT NOT NULL CHECK(tab IN ('notice', 'free', 'fanart', 'clip', 'qna', 'emoticon')),
+                tab TEXT NOT NULL,
                 title TEXT NOT NULL,
                 content TEXT NOT NULL,
                 author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -303,7 +303,7 @@ _PG_SCHEMA_STATEMENTS = [
     """
     CREATE TABLE IF NOT EXISTS posts (
         id SERIAL PRIMARY KEY,
-        tab TEXT NOT NULL CHECK(tab IN ('notice', 'free', 'fanart', 'clip', 'qna', 'emoticon')),
+        tab TEXT NOT NULL,
         title TEXT NOT NULL,
         content TEXT NOT NULL,
         author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -665,6 +665,7 @@ _PG_SCHEMA_STATEMENTS = [
 def _init_pg_schema(conn: Any) -> None:
     for stmt in _PG_SCHEMA_STATEMENTS:
         conn.execute(stmt)
+    conn.execute("ALTER TABLE posts DROP CONSTRAINT IF EXISTS posts_tab_check")
     conn.execute("ALTER TABLE gifts DROP CONSTRAINT IF EXISTS gifts_gift_type_check")
     conn.execute(
         "ALTER TABLE gifts ADD CONSTRAINT gifts_gift_type_check CHECK (gift_type IN ('point', 'item', 'emoticon', 'voucher'))"
@@ -799,7 +800,7 @@ def init_db() -> None:
 
             CREATE TABLE IF NOT EXISTS posts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                tab TEXT NOT NULL CHECK(tab IN ('notice', 'free', 'fanart', 'clip', 'qna', 'emoticon')),
+                tab TEXT NOT NULL,
                 title TEXT NOT NULL,
                 content TEXT NOT NULL,
                 author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
