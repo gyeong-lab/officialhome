@@ -1571,7 +1571,7 @@ async def upload_media(files: list[UploadFile] = File(...), session: dict = Depe
             max_bytes = 60 * 1024 * 1024
         elif ext in ALLOWED_AUDIO_EXTS:
             kind = "audio"
-            max_bytes = 30 * 1024 * 1024
+            max_bytes = 100 * 1024 * 1024
         else:
             raise HTTPException(
                 status_code=400,
