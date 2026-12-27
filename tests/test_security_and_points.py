@@ -1004,6 +1004,14 @@ MK저격러
         self.assertEqual(s_del, 200)
         self.assertFalse(any(t["id"] == new_id for t in d_del["tabs"]))
 
+    def test_live_start_time_recorded_in_broadcast_days(self) -> None:
+        from app.main import _merge_broadcast_days, _on_soop_live_started
+
+        _on_soop_live_started("leeso0403", "999888777")
+        merged = _merge_broadcast_days([])
+        self.assertTrue(len(merged) >= 1)
+        self.assertRegex(merged[0]["start_time"], r"^\d{2}:\d{2}$")
+
 
 if __name__ == "__main__":
     unittest.main()
