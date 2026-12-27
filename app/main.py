@@ -1510,6 +1510,10 @@ ALLOWED_VIDEO_EXTS = {
     ".webm": "video/webm",
     ".mov": "video/quicktime",
 }
+ALLOWED_AUDIO_EXTS = {
+    ".mp3": "audio/mpeg",
+    ".wav": "audio/wav",
+}
 
 
 def _verify_magic_bytes(ext: str, head: bytes) -> bool:
@@ -1525,6 +1529,10 @@ def _verify_magic_bytes(ext: str, head: bytes) -> bool:
         return b"ftyp" in head[:16]
     if ext == ".webm":
         return head.startswith(b"\x1a\x45\xdf\xa3")
+    if ext == ".mp3":
+        return head.startswith(b"ID3") or (len(head) >= 2 and head[0] == 0xFF and (head[1] & 0xE0) == 0xE0)
+    if ext == ".wav":
+        return head.startswith(b"RIFF") and head[8:12] == b"WAVE"
     return False
 
 
@@ -1538,7 +1546,7 @@ def _sanitize_attachments(raw_list: list[dict]) -> list[dict]:
         name = clean_text(str(item.get("name", "file")), 80)
         if not re.fullmatch(r"/uploads/[a-f0-9]{32}\.[a-z0-9]{2,5}", url):
             continue
-        if kind not in ("image", "video"):
+        if kind not in ("image", "video", "audio"):
             continue
         cleaned.append({"url": url, "kind": kind, "name": name})
     return cleaned
@@ -1561,10 +1569,13 @@ async def upload_media(files: list[UploadFile] = File(...), session: dict = Depe
         elif ext in ALLOWED_VIDEO_EXTS:
             kind = "video"
             max_bytes = 60 * 1024 * 1024
+        elif ext in ALLOWED_AUDIO_EXTS:
+            kind = "audio"
+            max_bytes = 30 * 1024 * 1024
         else:
             raise HTTPException(
                 status_code=400,
-                detail="허용되지 않는 파일 형식입니다. (이미지: jpg/png/gif/webp, 영상: mp4/webm/mov)",
+                detail="허용되지 않는 파일 형식입니다. (이미지: jpg/png/gif/webp, 영상: mp4/webm/mov, 오디오: mp3/wav)",
             )
 
         data = await uf.read()
@@ -1574,7 +1585,7 @@ async def upload_media(files: list[UploadFile] = File(...), session: dict = Depe
             raise HTTPException(status_code=400, detail="파일 내용이 확장자와 일치하지 않습니다.")
 
         safe_filename = f"{uuid.uuid4().hex}{ext}"
-        content_type = ALLOWED_IMAGE_EXTS.get(ext) or ALLOWED_VIDEO_EXTS.get(ext) or "application/octet-stream"
+        content_type = ALLOWED_IMAGE_EXTS.get(ext) or ALLOWED_VIDEO_EXTS.get(ext) or ALLOWED_AUDIO_EXTS.get(ext) or "application/octet-stream"
         (UPLOAD_DIR / safe_filename).write_bytes(data)
         with transaction() as conn:
             conn.execute(

@@ -1720,6 +1720,13 @@
           attachWrap.appendChild(el("img", { className: "attach-img", src: att.url, alt: att.name || "첨부 이미지" }));
         } else if (att.kind === "video") {
           attachWrap.appendChild(el("video", { className: "attach-video", src: att.url, controls: "true", playsinline: "true" }));
+        } else if (att.kind === "audio") {
+          attachWrap.appendChild(
+            el("div", { className: "card", style: "padding:10px 12px; width:100%" }, [
+              el("div", { className: "muted small", style: "margin-bottom:6px; font-weight:700", textContent: `🎵 ${att.name || "첨부 오디오"}` }),
+              el("audio", { src: att.url, controls: "true", preload: "metadata", style: "width:100%" }),
+            ])
+          );
         }
       });
 
@@ -2624,7 +2631,7 @@
     const fileInput = el("input", {
       type: "file",
       multiple: "true",
-      accept: "image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime",
+      accept: "image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,.mp3,.wav,audio/mpeg,audio/wav,audio/x-wav",
       className: "hidden",
     });
 
@@ -2634,9 +2641,16 @@
       previewGrid.classList.toggle("hidden", selectedFiles.length === 0);
       selectedFiles.forEach((f, idx) => {
         const objUrl = URL.createObjectURL(f);
-        const mediaNode = f.type.startsWith("video/")
-          ? el("video", { src: objUrl, muted: "true" })
-          : el("img", { src: objUrl, alt: f.name });
+        const isAudio = f.type.startsWith("audio/") || /\.(mp3|wav)$/i.test(f.name || "");
+        const mediaNode = isAudio
+          ? el("div", { style: "padding:8px; display:flex; flex-direction:column; gap:4px; align-items:center; justify-content:center; width:100%; height:100%; background:#fdf2f8" }, [
+              el("span", { style: "font-size:1.4rem", textContent: "🎵" }),
+              el("span", { className: "small", style: "font-size:0.72rem; font-weight:700; word-break:break-all; text-align:center", textContent: f.name }),
+              el("audio", { src: objUrl, controls: "true", style: "width:100%; height:28px" }),
+            ])
+          : f.type.startsWith("video/")
+            ? el("video", { src: objUrl, muted: "true" })
+            : el("img", { src: objUrl, alt: f.name });
         previewGrid.appendChild(
           el("div", { className: "preview-item" }, [
             mediaNode,
@@ -2661,8 +2675,9 @@
           showToast("파일은 최대 4개까지 첨부할 수 있습니다.");
           break;
         }
-        if (!f.type.startsWith("image/") && !f.type.startsWith("video/")) {
-          showToast("사진 또는 영상 파일만 첨부할 수 있습니다.");
+        const isAudio = f.type.startsWith("audio/") || /\.(mp3|wav)$/i.test(f.name || "");
+        if (!f.type.startsWith("image/") && !f.type.startsWith("video/") && !isAudio) {
+          showToast("사진, 영상, 또는 MP3/WAV 오디오 파일만 첨부할 수 있습니다.");
           continue;
         }
         selectedFiles.push(f);
@@ -2676,7 +2691,7 @@
     });
 
     const uploadBar = el("div", { className: "pw-upload-bar" }, [
-      el("span", { textContent: "⬆️ 클릭하거나 파일을 끌어다 놓아 올려요 (사진·영상 최대 4개)" }),
+      el("span", { textContent: "⬆️ 클릭하거나 파일을 끌어다 놓아 올려요 (사진·영상·MP3/WAV 최대 4개)" }),
       countLabel,
     ]);
     uploadBar.addEventListener("click", () => fileInput.click());

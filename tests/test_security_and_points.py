@@ -966,6 +966,22 @@ MK저격러
         self.assertEqual(d_dup2["inserted_count"], 0)
         self.assertEqual(d_dup2["skipped_duplicate"], 1)
 
+    def test_audio_upload_validation_mp3_wav(self) -> None:
+        from app.main import _sanitize_attachments, _verify_magic_bytes
+
+        self.assertTrue(_verify_magic_bytes(".mp3", b"ID3\x03\x00\x00\x00\x00\x00\x00"))
+        self.assertTrue(_verify_magic_bytes(".mp3", b"\xff\xfb\x90\x00" + b"\x00" * 16))
+        self.assertFalse(_verify_magic_bytes(".mp3", b"NOT_MP3_DATA"))
+        self.assertTrue(_verify_magic_bytes(".wav", b"RIFF\x24\x00\x00\x00WAVEfmt "))
+        self.assertFalse(_verify_magic_bytes(".wav", b"RIFF\x24\x00\x00\x00WEBP"))
+
+        cleaned = _sanitize_attachments([
+            {"url": "/uploads/" + ("a" * 32) + ".mp3", "kind": "audio", "name": "song.mp3"},
+            {"url": "/uploads/" + ("b" * 32) + ".wav", "kind": "audio", "name": "voice.wav"},
+        ])
+        self.assertEqual(len(cleaned), 2)
+        self.assertEqual(cleaned[0]["kind"], "audio")
+
 
 if __name__ == "__main__":
     unittest.main()
