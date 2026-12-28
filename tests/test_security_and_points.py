@@ -993,12 +993,20 @@ MK저격러
         new_id = d_add["id"]
         self.assertTrue(any(t["id"] == new_id and t["label"] == "🎵 음악 추천" for t in d_add["tabs"]))
 
-        s_post, _ = mgr.request(
+        s_post, d_post = mgr.request(
             "POST",
             "/api/posts",
             {"tab": new_id, "title": "추천곡", "content": "좋은 노래입니다"},
         )
         self.assertEqual(s_post, 200)
+        pid = d_post["id"]
+
+        s_mv, d_mv = mgr.request("POST", f"/api/posts/{pid}/move", {"tab": "free"})
+        self.assertEqual(s_mv, 200)
+        self.assertEqual(d_mv["tab"], "free")
+        s_get, d_get = mgr.request("GET", f"/api/posts/{pid}")
+        self.assertEqual(s_get, 200)
+        self.assertEqual(d_get["post"]["tab"], "free")
 
         s_del, d_del = mgr.request("DELETE", f"/api/admin/board-tabs/{new_id}")
         self.assertEqual(s_del, 200)

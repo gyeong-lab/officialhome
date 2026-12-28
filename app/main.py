@@ -2066,6 +2066,25 @@ def update_post(post_id: int, body: PostCreateBody, admin: dict = Depends(requir
     return {"ok": True}
 
 
+class PostMoveBody(BaseModel):
+    tab: str = Field(min_length=1, max_length=32)
+
+
+@app.post("/api/posts/{post_id}/move")
+def move_post_board(post_id: int, body: PostMoveBody, admin: dict = Depends(require_admin)):
+    next_tab = body.tab.strip()
+    now = utc_now_iso()
+    with transaction() as conn:
+        valid_tabs = {t["id"] for t in _get_board_tabs(conn)} | {"notice"}
+        if next_tab not in valid_tabs:
+            raise HTTPException(status_code=400, detail="존재하지 않는 게시판입니다.")
+        row = conn.execute("SELECT id FROM posts WHERE id = ?", (post_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="게시글을 찾을 수 없습니다.")
+        conn.execute("UPDATE posts SET tab = ?, updated_at = ? WHERE id = ?", (next_tab, now, post_id))
+    return {"ok": True, "id": post_id, "tab": next_tab}
+
+
 @app.post("/api/posts/{post_id}/hide")
 def toggle_post_hidden(post_id: int, admin: dict = Depends(require_admin)):
     with transaction() as conn:

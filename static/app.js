@@ -1687,6 +1687,46 @@
       if (adminMode) {
         topActions.appendChild(
           el("button", {
+            type: "button",
+            className: "btn btn-outline btn-sm",
+            textContent: "📂 이동",
+            onClick: () => {
+              const allTargets = [
+                { id: "notice", label: "📢 공지사항" },
+                ...(state.boardTabs || []),
+              ];
+              const sel = el(
+                "select",
+                {},
+                allTargets.map((t) => el("option", { value: t.id, textContent: t.label }))
+              );
+              sel.value = allTargets.some((t) => t.id === p.tab) ? p.tab : allTargets[0].id;
+              const form = el("form", { className: "form-stack" }, [
+                el("label", {}, ["이동할 게시판 선택", sel]),
+                el("div", { className: "row-gap", style: "justify-content:flex-end" }, [
+                  el("button", { type: "submit", className: "btn btn-pink btn-sm", textContent: "이동하기" }),
+                ]),
+              ]);
+              form.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const nextTab = sel.value;
+                try {
+                  await api(`/api/posts/${p.id}/move`, { method: "POST", body: { tab: nextTab } });
+                  closeModal();
+                  showToast(`📂 '${TAB_LABELS[nextTab] || nextTab}' 게시판으로 이동되었습니다.`);
+                  loadBoard();
+                  loadNotices();
+                  openPostDetail(p.id, false);
+                } catch (err) {
+                  showToast(err.message || "게시글 이동에 실패했습니다.");
+                }
+              });
+              openModal("게시물 이동", form);
+            },
+          })
+        );
+        topActions.appendChild(
+          el("button", {
             className: "btn btn-outline btn-sm",
             textContent: p.is_hidden ? "공개로 전환" : "비공개",
             onClick: async () => {
