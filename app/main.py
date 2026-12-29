@@ -55,10 +55,18 @@ from app.push import PUSH_SUPPORTED, get_vapid_keys, send_push_notification
 from app.soop_collector import collector_state, get_collector_status, start_collector
 
 
-def _record_live_broadcast_day(conn: Any, channel_id: str, chat_no: str = "", title: str = "🔴 생방송") -> None:
+def _record_live_broadcast_day(
+    conn: Any,
+    channel_id: str,
+    chat_no: str = "",
+    title: str = "🔴 생방송",
+    btime: int = 0,
+) -> None:
     kst_now = datetime.now(timezone(timedelta(hours=9)))
-    d_str = kst_now.strftime("%Y-%m-%d")
-    t_str = kst_now.strftime("%H:%M")
+    elapsed = max(0, int(btime or 0))
+    start_dt = kst_now - timedelta(seconds=elapsed) if elapsed > 0 else kst_now
+    d_str = start_dt.strftime("%Y-%m-%d")
+    t_str = start_dt.strftime("%H:%M")
     row = conn.execute("SELECT value FROM site_settings WHERE key = 'soop_live_days'").fetchone()
     days: list[dict] = []
     if row and row["value"]:
@@ -68,6 +76,14 @@ def _record_live_broadcast_day(conn: Any, channel_id: str, chat_no: str = "", ti
                 days = [x for x in parsed if isinstance(x, dict) and x.get("date")]
         except Exception:
             days = []
+    chat_no_str = str(chat_no or "").strip()
+    existing_by_chat = (
+        next((x for x in days if chat_no_str and str(x.get("chat_no") or "") == chat_no_str), None)
+        if chat_no_str
+        else None
+    )
+    if existing_by_chat:
+        return
     existing = next((x for x in days if x.get("date") == d_str), None)
     if not existing:
         days.insert(
@@ -75,8 +91,9 @@ def _record_live_broadcast_day(conn: Any, channel_id: str, chat_no: str = "", ti
             {
                 "date": d_str,
                 "start_time": t_str,
+                "chat_no": chat_no_str,
                 "title": clean_text(title, 80) or "🔴 생방송",
-                "url": f"https://play.sooplive.com/{channel_id}/{chat_no}" if chat_no else f"https://ch.sooplive.com/{channel_id}",
+                "url": f"https://play.sooplive.com/{channel_id}/{chat_no_str}" if chat_no_str else f"https://ch.sooplive.com/{channel_id}",
             },
         )
         days = days[:60]
@@ -108,9 +125,21 @@ def _merge_broadcast_days(vod_days: list[dict], conn: Any | None = None) -> list
         if own_conn:
             conn.close()
 
+    vod_dates = {vd.get("date") for vd in (vod_days or []) if vd.get("date")}
     by_date: dict[str, dict] = {}
     for ld in live_days:
-        by_date[ld["date"]] = dict(ld)
+        ld_date = ld.get("date") or ""
+        ld_time = ld.get("start_time") or "00:00"
+        ld_at = f"{ld_date} {ld_time}"
+        # Skip false midnight-reconnect entry if an earlier VOD spans across this timestamp
+        if ld_date not in vod_dates and any(
+            (vd.get("date") or "") < ld_date
+            and vd.get("end_at")
+            and f"{vd.get('date')} {vd.get('start_time') or '00:00'}" <= ld_at <= str(vd.get("end_at"))
+            for vd in (vod_days or [])
+        ):
+            continue
+        by_date[ld_date] = dict(ld)
     for vd in vod_days or []:
         d = vd.get("date") or ""
         if not d:
@@ -127,10 +156,10 @@ def _merge_broadcast_days(vod_days: list[dict], conn: Any | None = None) -> list
     return merged
 
 
-def _on_soop_live_started(channel_id: str, chat_no: str) -> None:
+def _on_soop_live_started(channel_id: str, chat_no: str, btime: int = 0) -> None:
     now = utc_now_iso()
     with transaction() as conn:
-        _record_live_broadcast_day(conn, channel_id, str(chat_no))
+        _record_live_broadcast_day(conn, channel_id, str(chat_no), btime=btime)
         row = conn.execute("SELECT value FROM site_settings WHERE key = 'last_live_push_chat_no'").fetchone()
         if row and row["value"] == str(chat_no):
             return
@@ -1389,6 +1418,7 @@ def _refresh_soop_vods_sync() -> dict:
             duration_ms = int(ucc.get("total_file_duration") or 0)
             started_date = reg_date_str[:10]
             started_time = reg_date_str[11:16] if len(reg_date_str) >= 16 else ""
+            end_at = ""
             if reg_date_str:
                 norm_dt = reg_date_str.replace(".", "-")[:19]
                 for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
@@ -1397,6 +1427,7 @@ def _refresh_soop_vods_sync() -> dict:
                         start_dt = reg_dt - timedelta(milliseconds=duration_ms) if duration_ms > 0 else reg_dt
                         started_date = start_dt.strftime("%Y-%m-%d")
                         started_time = start_dt.strftime("%H:%M")
+                        end_at = reg_dt.strftime("%Y-%m-%d %H:%M")
                         break
                     except Exception:
                         continue
@@ -1419,6 +1450,7 @@ def _refresh_soop_vods_sync() -> dict:
                     {
                         "date": started_date,
                         "start_time": started_time,
+                        "end_at": end_at,
                         "title": title,
                         "url": vod_url,
                     }

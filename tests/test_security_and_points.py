@@ -1013,12 +1013,39 @@ MK저격러
         self.assertFalse(any(t["id"] == new_id for t in d_del["tabs"]))
 
     def test_live_start_time_recorded_in_broadcast_days(self) -> None:
+        from datetime import datetime, timedelta, timezone
+        from app.database import transaction
         from app.main import _merge_broadcast_days, _on_soop_live_started
 
         _on_soop_live_started("leeso0403", "999888777")
         merged = _merge_broadcast_days([])
         self.assertTrue(len(merged) >= 1)
         self.assertRegex(merged[0]["start_time"], r"^\d{2}:\d{2}$")
+
+        # Midnight-crossing reconnect artifact (e.g. 2026-12-29 00:00) should be suppressed
+        # when an earlier VOD (2026-12-28 23:34 ~ 2026-12-29 01:38) spans across it.
+        with transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO site_settings (key, value, updated_at)
+                VALUES ('soop_live_days', ?, ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+                """,
+                (
+                    json.dumps([{"date": "2026-12-29", "start_time": "00:00", "title": "🔴 생방송", "url": "https://play.sooplive.com/leeso0403/1"}], ensure_ascii=False),
+                    datetime.now(timezone.utc).isoformat(),
+                ),
+            )
+        merged2 = _merge_broadcast_days(
+            [{"date": "2026-12-28", "start_time": "23:34", "end_at": "2026-12-29 01:38", "title": "40만 고맙습니다", "url": "https://vod.sooplive.com/player/216617785"}]
+        )
+        self.assertEqual([d["date"] for d in merged2], ["2026-12-28"])
+
+        # Elapsed btime shifts start time back accurately
+        _on_soop_live_started("leeso0403", "999888778", btime=7200)
+        kst_2h_ago = (datetime.now(timezone(timedelta(hours=9))) - timedelta(seconds=7200)).strftime("%Y-%m-%d")
+        merged3 = _merge_broadcast_days([])
+        self.assertTrue(any(d["date"] == kst_2h_ago for d in merged3))
 
 
 if __name__ == "__main__":

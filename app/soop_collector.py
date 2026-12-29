@@ -80,6 +80,7 @@ def _fetch_live_chat_creds(channel_id: str) -> dict | None:
         "chat_no": str(chat_no),
         "ch_domain": str(ch_domain).lower(),
         "ch_pt": int(ch_pt),
+        "btime": int(ch.get("BTIME") or 0),
     }
 
 
@@ -136,7 +137,7 @@ def _parse_balloon_frame(raw: bytes | str, channel_id: str = "") -> tuple[str, s
 
 async def _run_collector_loop(
     on_chat_message: Callable[[str, str], dict],
-    on_live_started: Callable[[str, str], None] | None = None,
+    on_live_started: Callable[[str, str, int], None] | None = None,
     on_balloon_donation: Callable[[str, str, int], None] | None = None,
 ) -> None:
     while True:
@@ -177,7 +178,12 @@ async def _run_collector_loop(
                 collector_state["last_updated"] = time.time()
                 if on_live_started:
                     try:
-                        await asyncio.to_thread(on_live_started, channel_id, creds["chat_no"])
+                        await asyncio.to_thread(
+                            on_live_started,
+                            channel_id,
+                            creds["chat_no"],
+                            int(creds.get("btime") or 0),
+                        )
                     except Exception:
                         pass
 
@@ -259,7 +265,7 @@ async def _run_collector_loop(
 
 def start_collector(
     on_chat_message: Callable[[str, str], dict],
-    on_live_started: Callable[[str, str], None] | None = None,
+    on_live_started: Callable[[str, str, int], None] | None = None,
     on_balloon_donation: Callable[[str, str, int], None] | None = None,
 ) -> None:
     global _collector_task
