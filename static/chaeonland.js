@@ -110,6 +110,26 @@
     });
   }
 
+  function spawnConfetti() {
+    const layer = document.getElementById("cl-confetti-layer");
+    if (!layer) return;
+    layer.innerHTML = "";
+    const colors = ["#fde047", "#f472b6", "#60a5fa", "#4ade80", "#ffffff"];
+    for (let i = 0; i < 18; i++) {
+      const dot = document.createElement("span");
+      dot.className = "cl-confetti-piece";
+      dot.style.left = `${15 + Math.random() * 70}%`;
+      dot.style.background = colors[i % colors.length];
+      dot.style.setProperty("--tx", `${(Math.random() - 0.5) * 160}px`);
+      dot.style.setProperty("--ty", `${-40 - Math.random() * 90}px`);
+      dot.style.animationDelay = `${Math.random() * 0.12}s`;
+      layer.appendChild(dot);
+    }
+    setTimeout(() => {
+      if (layer) layer.innerHTML = "";
+    }, 950);
+  }
+
   function rollDice() {
     if (rolling) return;
     if (!selectedPick) {
@@ -122,6 +142,9 @@
     const cubeEl = document.getElementById("cl-dice-cube");
     const resultEl = document.getElementById("cl-result-pill");
     const bannerEl = document.getElementById("cl-status-banner");
+    const feltEl = document.getElementById("cl-dice-felt");
+
+    if (feltEl) feltEl.classList.remove("celebrate");
 
     const rolled = Math.floor(Math.random() * 6) + 1;
     const isOdd = rolled % 2 === 1;
@@ -163,6 +186,8 @@
           bannerEl.className = "cl-status-banner win";
           bannerEl.textContent = `🎉 적중! ${rolled}(${rolledLabel}) · 현재 ${st.streak}연승!`;
         }
+        if (feltEl) feltEl.classList.add("celebrate");
+        spawnConfetti();
         playSfx("win");
       } else {
         const prevStreak = st.streak;

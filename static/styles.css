@@ -5995,3 +5995,162 @@ body.dark-mode .jm-shell > .card {
     min-height: 108px;
   }
 }
+
+/* ===== 체온랜드 데코레이션 & 마스코트 ===== */
+.cl-shell {
+  position: relative;
+  overflow: hidden;
+}
+.cl-marquee-lights {
+  height: 10px;
+  margin: -10px -10px 12px;
+  background-image: radial-gradient(circle, #fef08a 3px, transparent 3.5px);
+  background-size: 22px 10px;
+  opacity: 0.85;
+  animation: clLightsTwinkle 1.6s ease-in-out infinite alternate;
+}
+@keyframes clLightsTwinkle {
+  0% { opacity: 0.55; filter: drop-shadow(0 0 2px #fde047); }
+  100% { opacity: 1; filter: drop-shadow(0 0 6px #fef08a); }
+}
+.cl-emblem-photo {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  padding: 3px;
+  background: linear-gradient(135deg, #fef08a, #f59e0b, #fde047);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  flex-shrink: 0;
+}
+.cl-emblem-photo img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #fff1f2;
+  display: block;
+}
+.cl-emblem-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #991b1b;
+  border: 1.5px solid #fef08a;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+}
+.cl-pick-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(254, 240, 138, 0.35);
+}
+.cl-dice-felt {
+  position: relative;
+  overflow: hidden;
+}
+.cl-dice-stage-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+.cl-dice-halo {
+  position: absolute;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(253, 224, 71, 0.28) 0%, rgba(253, 224, 71, 0) 70%);
+  pointer-events: none;
+}
+.cl-click-hint {
+  position: absolute;
+  right: -28px;
+  bottom: -6px;
+  font-size: 1.4rem;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+  animation: clHintBob 1.3s ease-in-out infinite;
+}
+@keyframes clHintBob {
+  0%, 100% { transform: translate(0, 0) rotate(-10deg); }
+  50% { transform: translate(-3px, -5px) rotate(-18deg); }
+}
+.cl-mascot {
+  position: absolute;
+  bottom: -4px;
+  width: 70px;
+  height: 70px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+  transition: transform 0.25s ease;
+  z-index: 1;
+}
+.cl-mascot-left {
+  left: 4px;
+  transform: rotate(-6deg);
+}
+.cl-mascot-right {
+  right: 4px;
+  transform: rotate(6deg);
+}
+.cl-dice-felt.celebrate .cl-mascot-left {
+  animation: clMascotJumpL 0.45s ease infinite alternate;
+}
+.cl-dice-felt.celebrate .cl-mascot-right {
+  animation: clMascotJumpR 0.45s ease infinite alternate;
+}
+@keyframes clMascotJumpL {
+  from { transform: translateY(0) rotate(-6deg); }
+  to { transform: translateY(-9px) rotate(-2deg); }
+}
+@keyframes clMascotJumpR {
+  from { transform: translateY(0) rotate(6deg); }
+  to { transform: translateY(-9px) rotate(2deg); }
+}
+.cl-sparkle {
+  position: absolute;
+  color: #fde047;
+  font-size: 0.95rem;
+  pointer-events: none;
+  opacity: 0.75;
+  animation: clLightsTwinkle 1.4s ease-in-out infinite alternate;
+}
+.cl-sparkle.s1 { top: 12px; left: 16px; }
+.cl-sparkle.s2 { top: 14px; right: 18px; animation-delay: 0.4s; }
+.cl-sparkle.s3 { top: 44%; left: 20px; font-size: 0.75rem; animation-delay: 0.8s; }
+.cl-confetti-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 3;
+}
+.cl-confetti-piece {
+  position: absolute;
+  bottom: 42%;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  animation: clConfettiBurst 0.85s ease-out forwards;
+}
+@keyframes clConfettiBurst {
+  0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) scale(0.6) rotate(240deg); opacity: 0; }
+}
+@media (max-width: 640px) {
+  .cl-mascot {
+    width: 54px;
+    height: 54px;
+  }
+}

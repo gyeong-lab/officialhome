@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=Nanum+Myeongjo:wght@700&family=Noto+Sans+KR:wght@600;700&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=Nanum+Myeongjo:wght@700&family=Noto+Sans+KR:wght@600;700&display=swap" /></noscript>
-  <link rel="stylesheet" href="/static/styles.css?v=20270101a" />
+  <link rel="stylesheet" href="/static/styles.css?v=20270101b" />
 </head>
 <body>
   <header class="navbar">
@@ -1003,11 +1003,15 @@
 
       <div id="game-panel-chaeonland" class="hidden">
         <div class="cl-shell">
+          <div class="cl-marquee-lights" aria-hidden="true"></div>
           <div class="cl-header">
             <div class="cl-title-group">
-              <div class="cl-emblem">🎲</div>
+              <div class="cl-emblem-photo">
+                <img src="/static/images/avatars/av1.png" alt="체온 마스코트" />
+                <span class="cl-emblem-badge">🎲</span>
+              </div>
               <div>
-                <h2 class="cl-title">체온랜드</h2>
+                <h2 class="cl-title">✨ 체온랜드 ✨</h2>
                 <p class="cl-subtitle">홀수 또는 짝수를 고른 후 주사위를 굴려 연승에 도전하세요!</p>
               </div>
             </div>
@@ -1018,51 +1022,65 @@
             <div class="cl-left-col">
               <div class="cl-pick-grid">
                 <button type="button" class="cl-pick-card cl-pick-odd selected" data-pick="odd" aria-pressed="true">
+                  <span class="cl-pick-tag">ODD</span>
                   <span class="cl-pick-main">홀</span>
-                  <span class="cl-pick-sub">ODD · 1·3·5</span>
+                  <span class="cl-pick-sub">1 · 3 · 5</span>
                 </button>
                 <button type="button" class="cl-pick-card cl-pick-even" data-pick="even" aria-pressed="false">
+                  <span class="cl-pick-tag">EVEN</span>
                   <span class="cl-pick-main">짝</span>
-                  <span class="cl-pick-sub">EVEN · 2·4·6</span>
+                  <span class="cl-pick-sub">2 · 4 · 6</span>
                 </button>
               </div>
 
               <div class="cl-stats-grid">
                 <div class="cl-stat-box">
-                  <span class="cl-stat-label">현재 연승</span>
+                  <span class="cl-stat-label">🔥 현재 연승</span>
                   <span class="cl-stat-val" id="cl-streak-val">0연승</span>
                 </div>
                 <div class="cl-stat-box cl-stat-best">
-                  <span class="cl-stat-label">최고 연승</span>
+                  <span class="cl-stat-label">👑 최고 연승</span>
                   <span class="cl-stat-val" id="cl-best-val">0연승</span>
                 </div>
               </div>
             </div>
 
             <div class="cl-right-col">
-              <div class="cl-dice-felt">
-                <div class="cl-dice-scene" id="cl-dice-cube-wrap" title="클릭해서 주사위 굴리기">
-                  <div class="cl-dice-cube" id="cl-dice-cube">
-                    <div class="cl-face cl-face-1">
-                      <span class="cl-pip p5 cl-pip-red"></span>
-                    </div>
-                    <div class="cl-face cl-face-2">
-                      <span class="cl-pip p1"></span><span class="cl-pip p9"></span>
-                    </div>
-                    <div class="cl-face cl-face-3">
-                      <span class="cl-pip p1"></span><span class="cl-pip p5"></span><span class="cl-pip p9"></span>
-                    </div>
-                    <div class="cl-face cl-face-4">
-                      <span class="cl-pip p1"></span><span class="cl-pip p3"></span><span class="cl-pip p7"></span><span class="cl-pip p9"></span>
-                    </div>
-                    <div class="cl-face cl-face-5">
-                      <span class="cl-pip p1"></span><span class="cl-pip p3"></span><span class="cl-pip p5 cl-pip-red"></span><span class="cl-pip p7"></span><span class="cl-pip p9"></span>
-                    </div>
-                    <div class="cl-face cl-face-6">
-                      <span class="cl-pip p1"></span><span class="cl-pip p3"></span><span class="cl-pip p4"></span><span class="cl-pip p6"></span><span class="cl-pip p7"></span><span class="cl-pip p9"></span>
+              <div class="cl-dice-felt" id="cl-dice-felt">
+                <span class="cl-sparkle s1" aria-hidden="true">✦</span>
+                <span class="cl-sparkle s2" aria-hidden="true">✨</span>
+                <span class="cl-sparkle s3" aria-hidden="true">✦</span>
+                <img class="cl-mascot cl-mascot-left" src="/static/images/avatars/av1.png" alt="" aria-hidden="true" />
+                <img class="cl-mascot cl-mascot-right" src="/static/images/avatars/av2.png" alt="" aria-hidden="true" />
+                <div class="cl-confetti-layer" id="cl-confetti-layer" aria-hidden="true"></div>
+
+                <div class="cl-dice-stage-row">
+                  <div class="cl-dice-halo"></div>
+                  <div class="cl-dice-scene" id="cl-dice-cube-wrap" title="클릭해서 주사위 굴리기">
+                    <div class="cl-dice-cube" id="cl-dice-cube">
+                      <div class="cl-face cl-face-1">
+                        <span class="cl-pip p5 cl-pip-red"></span>
+                      </div>
+                      <div class="cl-face cl-face-2">
+                        <span class="cl-pip p1"></span><span class="cl-pip p9"></span>
+                      </div>
+                      <div class="cl-face cl-face-3">
+                        <span class="cl-pip p1"></span><span class="cl-pip p5"></span><span class="cl-pip p9"></span>
+                      </div>
+                      <div class="cl-face cl-face-4">
+                        <span class="cl-pip p1"></span><span class="cl-pip p3"></span><span class="cl-pip p7"></span><span class="cl-pip p9"></span>
+                      </div>
+                      <div class="cl-face cl-face-5">
+                        <span class="cl-pip p1"></span><span class="cl-pip p3"></span><span class="cl-pip p5 cl-pip-red"></span><span class="cl-pip p7"></span><span class="cl-pip p9"></span>
+                      </div>
+                      <div class="cl-face cl-face-6">
+                        <span class="cl-pip p1"></span><span class="cl-pip p3"></span><span class="cl-pip p4"></span><span class="cl-pip p6"></span><span class="cl-pip p7"></span><span class="cl-pip p9"></span>
+                      </div>
                     </div>
                   </div>
+                  <span class="cl-click-hint" aria-hidden="true">👆</span>
                 </div>
+
                 <div class="cl-result-pill" id="cl-result-pill">주사위를 클릭하거나 아래 버튼을 누르세요</div>
               </div>
 
@@ -1942,7 +1960,7 @@
   <script src="/static/streamer.js?v=20261213m" defer></script>
   <script src="/static/duckrace.js?v=20261213g" defer></script>
   <script src="/static/rps.js?v=20261224a" defer></script>
-  <script src="/static/chaeonland.js?v=20270101a" defer></script>
+  <script src="/static/chaeonland.js?v=20270101b" defer></script>
   <script src="/static/jurumable.js?v=20261226a" defer></script>
   <script src="/static/playlist.js?v=20261213m" defer></script>
   <script src="/static/app.js?v=20270101a" defer></script>
