@@ -217,8 +217,12 @@
     });
     const wrap2 = document.getElementById("cl-dice-cube-wrap-2");
     const stageRow = document.getElementById("cl-dice-stage-row");
+    const oddSub = document.getElementById("cl-odd-sub");
+    const evenSub = document.getElementById("cl-even-sub");
     if (wrap2) wrap2.classList.toggle("hidden", diceCount !== 2);
     if (stageRow) stageRow.classList.toggle("two-dice", diceCount === 2);
+    if (oddSub) oddSub.textContent = diceCount === 2 ? "3 · 5 · 7 · 9 · 11" : "1 · 3 · 5";
+    if (evenSub) evenSub.textContent = diceCount === 2 ? "2 · 4 · 6 · 8 · 10 · 12" : "2 · 4 · 6";
   }
 
   function setControlsDisabled(disabled) {
@@ -295,7 +299,9 @@
     }
     if (bannerEl) {
       bannerEl.className = "cl-status-banner";
-      bannerEl.textContent = `선택: ${selectedPick === "odd" ? "홀 (1·3·5)" : "짝 (2·4·6)"} · 행운을 빕니다!`;
+      const oddNums = diceCount === 2 ? "3·5·7·9·11" : "1·3·5";
+      const evenNums = diceCount === 2 ? "2·4·6·8·10·12" : "2·4·6";
+      bannerEl.textContent = `선택: ${selectedPick === "odd" ? `홀 (${oddNums})` : `짝 (${evenNums})`} · 행운을 빕니다!`;
     }
 
     spinCount += 1;
