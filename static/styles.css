@@ -6003,6 +6003,16 @@ body.dark-mode .jm-shell > .card {
   opacity: 0.6;
   cursor: not-allowed;
 }
+.cl-last-streak-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(253, 224, 71, 0.35);
+  color: #fde68a;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
 .cl-record-sub {
   font-size: 0.82rem;
   color: #fde68a;

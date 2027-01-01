@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=Nanum+Myeongjo:wght@700&family=Noto+Sans+KR:wght@600;700&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=Nanum+Myeongjo:wght@700&family=Noto+Sans+KR:wght@600;700&display=swap" /></noscript>
-  <link rel="stylesheet" href="/static/styles.css?v=20270101e" />
+  <link rel="stylesheet" href="/static/styles.css?v=20270102a" />
 </head>
 <body>
   <header class="navbar">
@@ -1118,10 +1118,13 @@
             <div class="cl-status-banner" id="cl-status-banner">홀 또는 짝을 고른 후 레버나 주사위를 클릭하세요!</div>
 
             <div class="cl-footer-row">
-              <div class="cl-dice-count-wrap" role="group" aria-label="주사위 개수 선택">
-                <span class="cl-dice-count-label">🎲 주사위</span>
-                <button type="button" class="cl-count-btn active" data-dcount="1">1개</button>
-                <button type="button" class="cl-count-btn" data-dcount="2">2개</button>
+              <div class="row-gap" style="gap:8px; flex-wrap:wrap">
+                <div class="cl-dice-count-wrap" role="group" aria-label="주사위 개수 선택">
+                  <span class="cl-dice-count-label">🎲 주사위</span>
+                  <button type="button" class="cl-count-btn active" data-dcount="1">1개</button>
+                  <button type="button" class="cl-count-btn" data-dcount="2">2개</button>
+                </div>
+                <span class="cl-last-streak-pill" id="cl-last-streak-val">🏁 직전 최종: -</span>
               </div>
               <div class="row-gap" style="gap:6px">
                 <button type="button" class="cl-mini-btn" id="cl-sound-btn">🔊 효과음 ON</button>
@@ -2000,7 +2003,7 @@
   <script src="/static/streamer.js?v=20261213m" defer></script>
   <script src="/static/duckrace.js?v=20261213g" defer></script>
   <script src="/static/rps.js?v=20261224a" defer></script>
-  <script src="/static/chaeonland.js?v=20270102a" defer></script>
+  <script src="/static/chaeonland.js?v=20270102b" defer></script>
   <script src="/static/jurumable.js?v=20261226a" defer></script>
   <script src="/static/playlist.js?v=20261213m" defer></script>
   <script src="/static/app.js?v=20270101a" defer></script>

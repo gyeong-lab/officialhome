@@ -34,12 +34,13 @@
         return {
           streak: Math.max(0, Number(p.streak) || 0),
           best: Math.max(0, Number(p.best) || 0),
+          lastFinal: typeof p.lastFinal === "number" ? Math.max(0, p.lastFinal) : null,
           wins: Math.max(0, Number(p.wins) || 0),
           games: Math.max(0, Number(p.games) || 0),
         };
       }
     } catch (_) {}
-    return { streak: 0, best: 0, wins: 0, games: 0 };
+    return { streak: 0, best: 0, lastFinal: null, wins: 0, games: 0 };
   }
 
   function saveStats(st) {
@@ -197,9 +198,16 @@
     const streakEl = document.getElementById("cl-streak-val");
     const bestEl = document.getElementById("cl-best-val");
     const stagePillEl = document.getElementById("cl-stage-pill");
+    const lastStreakEl = document.getElementById("cl-last-streak-val");
     if (streakEl) streakEl.textContent = `${st.streak}연승`;
     if (bestEl) bestEl.textContent = `${st.best}연승`;
     if (stagePillEl) stagePillEl.textContent = `🎲 ${st.streak}연승 도전중`;
+    if (lastStreakEl) {
+      lastStreakEl.textContent =
+        st.lastFinal === null || st.lastFinal === undefined
+          ? "🏁 직전 최종: -"
+          : `🏁 직전 최종: ${st.lastFinal}연승`;
+    }
     renderRewardsList();
   }
 
@@ -338,6 +346,7 @@
         playSfx("win");
       } else {
         const prevStreak = st.streak;
+        st.lastFinal = prevStreak;
         st.streak = 0;
         if (resultEl) {
           resultEl.className = "cl-result-pill lose";
@@ -345,10 +354,7 @@
         }
         if (bannerEl) {
           bannerEl.className = "cl-status-banner lose";
-          bannerEl.textContent =
-            prevStreak > 0
-              ? `💥 빗나감! (${sumText} ${rolledLabel}) · ${prevStreak}연승에서 초기화`
-              : `💥 빗나감! (${sumText} ${rolledLabel}) · 다시 도전해보세요!`;
+          bannerEl.textContent = `💥 빗나감! (${sumText} ${rolledLabel}) · 직전 최종 ${prevStreak}연승`;
         }
         playSfx("lose");
       }
