@@ -6276,7 +6276,7 @@ body.dark-mode .jm-shell > .card {
 
 /* 우측 1~10연승 보상 패널 */
 .cl-rewards-panel {
-  flex: 0 0 290px;
+  flex: 0 0 310px;
   margin-left: 14px;
   padding: 16px 14px;
   border-radius: 22px;
@@ -6298,11 +6298,15 @@ body.dark-mode .jm-shell > .card {
 }
 .cl-rewards-title {
   margin: 0;
-  font-size: 1.08rem;
+  font-size: 1.02rem;
   color: #fde047;
+  min-width: 0;
+  white-space: nowrap;
 }
 .cl-save-rewards-btn {
-  padding: 5px 11px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 5px 12px;
   border-radius: 999px;
   border: 1.5px solid #fef08a;
   background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
