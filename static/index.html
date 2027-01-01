@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=Nanum+Myeongjo:wght@700&family=Noto+Sans+KR:wght@600;700&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=Nanum+Myeongjo:wght@700&family=Noto+Sans+KR:wght@600;700&display=swap" /></noscript>
-  <link rel="stylesheet" href="/static/styles.css?v=20270101d" />
+  <link rel="stylesheet" href="/static/styles.css?v=20270101e" />
 </head>
 <body>
   <header class="navbar">
@@ -1035,10 +1035,32 @@
                   <span class="cl-sparkle s3" aria-hidden="true">✦</span>
                   <div class="cl-confetti-layer" id="cl-confetti-layer" aria-hidden="true"></div>
 
-                  <div class="cl-dice-stage-row">
+                  <div class="cl-dice-stage-row" id="cl-dice-stage-row">
                     <div class="cl-dice-halo"></div>
                     <div class="cl-dice-scene" id="cl-dice-cube-wrap" title="클릭해서 주사위 굴리기">
                       <div class="cl-dice-cube" id="cl-dice-cube">
+                        <div class="cl-face cl-face-1">
+                          <span class="cl-pip p5 cl-pip-red"></span>
+                        </div>
+                        <div class="cl-face cl-face-2">
+                          <span class="cl-pip p1"></span><span class="cl-pip p9"></span>
+                        </div>
+                        <div class="cl-face cl-face-3">
+                          <span class="cl-pip p1"></span><span class="cl-pip p5"></span><span class="cl-pip p9"></span>
+                        </div>
+                        <div class="cl-face cl-face-4">
+                          <span class="cl-pip p1"></span><span class="cl-pip p3"></span><span class="cl-pip p7"></span><span class="cl-pip p9"></span>
+                        </div>
+                        <div class="cl-face cl-face-5">
+                          <span class="cl-pip p1"></span><span class="cl-pip p3"></span><span class="cl-pip p5 cl-pip-red"></span><span class="cl-pip p7"></span><span class="cl-pip p9"></span>
+                        </div>
+                        <div class="cl-face cl-face-6">
+                          <span class="cl-pip p1"></span><span class="cl-pip p3"></span><span class="cl-pip p4"></span><span class="cl-pip p6"></span><span class="cl-pip p7"></span><span class="cl-pip p9"></span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="cl-dice-scene hidden" id="cl-dice-cube-wrap-2" title="클릭해서 주사위 굴리기">
+                      <div class="cl-dice-cube" id="cl-dice-cube-2">
                         <div class="cl-face cl-face-1">
                           <span class="cl-pip p5 cl-pip-red"></span>
                         </div>
@@ -1098,6 +1120,11 @@
             <div class="cl-status-banner" id="cl-status-banner">홀 또는 짝을 고른 후 레버나 주사위를 클릭하세요!</div>
 
             <div class="cl-footer-row">
+              <div class="cl-dice-count-wrap" role="group" aria-label="주사위 개수 선택">
+                <span class="cl-dice-count-label">🎲 주사위</span>
+                <button type="button" class="cl-count-btn active" data-dcount="1">1개</button>
+                <button type="button" class="cl-count-btn" data-dcount="2">2개</button>
+              </div>
               <div class="row-gap" style="gap:6px">
                 <button type="button" class="cl-mini-btn" id="cl-sound-btn">🔊 효과음 ON</button>
                 <button type="button" class="cl-mini-btn" id="cl-reset-btn">🔄 연승 초기화</button>
@@ -1975,7 +2002,7 @@
   <script src="/static/streamer.js?v=20261213m" defer></script>
   <script src="/static/duckrace.js?v=20261213g" defer></script>
   <script src="/static/rps.js?v=20261224a" defer></script>
-  <script src="/static/chaeonland.js?v=20270101d" defer></script>
+  <script src="/static/chaeonland.js?v=20270101e" defer></script>
   <script src="/static/jurumable.js?v=20261226a" defer></script>
   <script src="/static/playlist.js?v=20261213m" defer></script>
   <script src="/static/app.js?v=20270101a" defer></script>

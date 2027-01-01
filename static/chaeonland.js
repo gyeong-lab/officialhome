@@ -15,6 +15,7 @@
   let soundOn = true;
   let audioCtx = null;
   let selectedPick = "odd"; // "odd" | "even"
+  let diceCount = 1; // 1 | 2
   let spinCount = 0;
   let ctxRef = null;
   let rewardsCache = Array(10).fill("");
@@ -210,14 +211,26 @@
     });
   }
 
+  function renderDiceCount() {
+    document.querySelectorAll(".cl-count-btn").forEach((btn) => {
+      btn.classList.toggle("active", Number(btn.dataset.dcount) === diceCount);
+    });
+    const wrap2 = document.getElementById("cl-dice-cube-wrap-2");
+    const stageRow = document.getElementById("cl-dice-stage-row");
+    if (wrap2) wrap2.classList.toggle("hidden", diceCount !== 2);
+    if (stageRow) stageRow.classList.toggle("two-dice", diceCount === 2);
+  }
+
   function setControlsDisabled(disabled) {
     const rollBtn = document.getElementById("cl-roll-btn");
     const leverBtn = document.getElementById("cl-lever-btn");
     const cubeBtn = document.getElementById("cl-dice-cube-wrap");
+    const cubeBtn2 = document.getElementById("cl-dice-cube-wrap-2");
     if (rollBtn) rollBtn.disabled = disabled;
     if (leverBtn) leverBtn.disabled = disabled;
     if (cubeBtn) cubeBtn.classList.toggle("rolling", disabled);
-    document.querySelectorAll(".cl-pick-card").forEach((b) => {
+    if (cubeBtn2) cubeBtn2.classList.toggle("rolling", disabled);
+    document.querySelectorAll(".cl-pick-card, .cl-count-btn").forEach((b) => {
       b.disabled = disabled;
     });
   }
@@ -264,13 +277,17 @@
     animateLeverPull();
 
     const cubeEl = document.getElementById("cl-dice-cube");
+    const cubeEl2 = document.getElementById("cl-dice-cube-2");
     const resultEl = document.getElementById("cl-result-pill");
     const bannerEl = document.getElementById("cl-status-banner");
 
-    const rolled = Math.floor(Math.random() * 6) + 1;
-    const isOdd = rolled % 2 === 1;
+    const rolled1 = Math.floor(Math.random() * 6) + 1;
+    const rolled2 = diceCount === 2 ? Math.floor(Math.random() * 6) + 1 : 0;
+    const total = rolled1 + rolled2;
+    const isOdd = total % 2 === 1;
     const rolledType = isOdd ? "odd" : "even";
     const rolledLabel = isOdd ? "홀" : "짝";
+    const sumText = diceCount === 2 ? `${rolled1} + ${rolled2} = ${total}` : `${rolled1}`;
 
     if (resultEl) {
       resultEl.className = "cl-result-pill";
@@ -282,11 +299,15 @@
     }
 
     spinCount += 1;
-    const targetRot = FACE_ROTATIONS[rolled];
+    const targetRot1 = FACE_ROTATIONS[rolled1];
     const extraX = spinCount * 720;
     const extraY = spinCount * 1080;
     if (cubeEl) {
-      cubeEl.style.transform = `rotateX(${extraX + targetRot.x}deg) rotateY(${extraY + targetRot.y}deg)`;
+      cubeEl.style.transform = `rotateX(${extraX + targetRot1.x}deg) rotateY(${extraY + targetRot1.y}deg)`;
+    }
+    if (diceCount === 2 && cubeEl2) {
+      const targetRot2 = FACE_ROTATIONS[rolled2];
+      cubeEl2.style.transform = `rotateX(${extraX + 360 + targetRot2.x}deg) rotateY(${extraY + 360 + targetRot2.y}deg)`;
     }
     playSfx("roll");
 
@@ -301,11 +322,11 @@
         if (st.streak > st.best) st.best = st.streak;
         if (resultEl) {
           resultEl.className = "cl-result-pill win";
-          resultEl.textContent = `결과: ${rolled} (${rolledLabel}) · 성공!`;
+          resultEl.textContent = `결과: ${sumText} (${rolledLabel}) · 성공!`;
         }
         if (bannerEl) {
           bannerEl.className = "cl-status-banner win";
-          bannerEl.textContent = `🎉 적중! ${rolled}(${rolledLabel}) · 현재 ${st.streak}연승!`;
+          bannerEl.textContent = `🎉 적중! ${sumText}(${rolledLabel}) · 현재 ${st.streak}연승!`;
         }
         spawnConfetti();
         playSfx("win");
@@ -314,14 +335,14 @@
         st.streak = 0;
         if (resultEl) {
           resultEl.className = "cl-result-pill lose";
-          resultEl.textContent = `결과: ${rolled} (${rolledLabel}) · 아쉽다!`;
+          resultEl.textContent = `결과: ${sumText} (${rolledLabel}) · 아쉽다!`;
         }
         if (bannerEl) {
           bannerEl.className = "cl-status-banner lose";
           bannerEl.textContent =
             prevStreak > 0
-              ? `💥 빗나감! (${rolled} ${rolledLabel}) · ${prevStreak}연승에서 초기화`
-              : `💥 빗나감! (${rolled} ${rolledLabel}) · 다시 도전해보세요!`;
+              ? `💥 빗나감! (${sumText} ${rolledLabel}) · ${prevStreak}연승에서 초기화`
+              : `💥 빗나감! (${sumText} ${rolledLabel}) · 다시 도전해보세요!`;
         }
         playSfx("lose");
       }
@@ -354,6 +375,18 @@
 
     const cubeWrap = document.getElementById("cl-dice-cube-wrap");
     if (cubeWrap) cubeWrap.addEventListener("click", rollDice);
+
+    const cubeWrap2 = document.getElementById("cl-dice-cube-wrap-2");
+    if (cubeWrap2) cubeWrap2.addEventListener("click", rollDice);
+
+    document.querySelectorAll(".cl-count-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (rolling) return;
+        diceCount = Number(btn.dataset.dcount) === 2 ? 2 : 1;
+        renderDiceCount();
+        playSfx("pick");
+      });
+    });
 
     const saveRewardsBtn = document.getElementById("cl-save-rewards-btn");
     if (saveRewardsBtn) saveRewardsBtn.addEventListener("click", saveRewardsToServer);
@@ -388,6 +421,7 @@
       ctxRef = ctx || ctxRef;
       bindEvents();
       renderPickButtons();
+      renderDiceCount();
       renderStats(loadStats());
       loadRewardsFromServer();
     },

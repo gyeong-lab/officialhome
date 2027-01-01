@@ -5962,9 +5962,46 @@ body.dark-mode .jm-shell > .card {
   margin-top: 12px;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+}
+.cl-dice-stage-row.two-dice {
+  gap: 20px;
+}
+.cl-dice-count-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(253, 224, 71, 0.35);
+}
+.cl-dice-count-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fde68a;
+  padding: 0 4px;
+}
+.cl-count-btn {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #fef3c7;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cl-count-btn.active {
+  background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+  color: #450a0a;
+  border-color: #fffbeb;
+}
+.cl-count-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 .cl-record-sub {
   font-size: 0.82rem;
