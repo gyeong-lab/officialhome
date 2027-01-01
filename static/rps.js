@@ -86,13 +86,8 @@
   function renderStats(st) {
     const streakEl = document.getElementById("rps-streak-val");
     const bestEl = document.getElementById("rps-best-val");
-    const recordEl = document.getElementById("rps-record-sub");
     if (streakEl) streakEl.textContent = `${st.streak}승`;
     if (bestEl) bestEl.textContent = `최고 ${st.best}연승`;
-    if (recordEl) {
-      const rate = st.games > 0 ? Math.round((st.wins / st.games) * 100) : 0;
-      recordEl.textContent = `전적 ${st.games}전 ${st.wins}승 (승률 ${rate}%)`;
-    }
   }
 
   function setButtonsDisabled(disabled) {
