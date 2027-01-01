@@ -543,6 +543,7 @@
         <button type="button" class="pill" data-gtab="streamer">🎤 여캠 키우기</button>
         <button type="button" class="pill" data-gtab="duckrace">🦆 오리배 달리기</button>
         <button type="button" class="pill" data-gtab="rps">✌️ 가위바위보</button>
+        <button type="button" class="pill" data-gtab="chaeonland">🎲 체온랜드</button>
         <button type="button" class="pill" data-gtab="jurumable">🎲 주루마블</button>
       </div>
 
@@ -996,6 +997,87 @@
           <div class="rps-footer-row">
             <button type="button" class="btn btn-outline btn-xs" id="rps-sound-btn">🔊 효과음 ON</button>
             <button type="button" class="btn btn-outline btn-xs" id="rps-reset-btn">🔄 연승 초기화</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="game-panel-chaeonland" class="hidden">
+        <div class="cl-shell">
+          <div class="cl-header">
+            <div class="cl-title-group">
+              <div class="cl-emblem">🎲</div>
+              <div>
+                <h2 class="cl-title">체온랜드</h2>
+                <p class="cl-subtitle">홀수 또는 짝수를 고른 후 주사위를 굴려 연승에 도전하세요!</p>
+              </div>
+            </div>
+            <div class="cl-stage-pill" id="cl-stage-pill">🎲 0연승 도전중</div>
+          </div>
+
+          <div class="cl-main-grid">
+            <div class="cl-left-col">
+              <div class="cl-pick-grid">
+                <button type="button" class="cl-pick-card cl-pick-odd selected" data-pick="odd" aria-pressed="true">
+                  <span class="cl-pick-main">홀</span>
+                  <span class="cl-pick-sub">ODD · 1·3·5</span>
+                </button>
+                <button type="button" class="cl-pick-card cl-pick-even" data-pick="even" aria-pressed="false">
+                  <span class="cl-pick-main">짝</span>
+                  <span class="cl-pick-sub">EVEN · 2·4·6</span>
+                </button>
+              </div>
+
+              <div class="cl-stats-grid">
+                <div class="cl-stat-box">
+                  <span class="cl-stat-label">현재 연승</span>
+                  <span class="cl-stat-val" id="cl-streak-val">0연승</span>
+                </div>
+                <div class="cl-stat-box cl-stat-best">
+                  <span class="cl-stat-label">최고 연승</span>
+                  <span class="cl-stat-val" id="cl-best-val">0연승</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="cl-right-col">
+              <div class="cl-dice-felt">
+                <div class="cl-dice-scene" id="cl-dice-cube-wrap" title="클릭해서 주사위 굴리기">
+                  <div class="cl-dice-cube" id="cl-dice-cube">
+                    <div class="cl-face cl-face-1">
+                      <span class="cl-pip p5 cl-pip-red"></span>
+                    </div>
+                    <div class="cl-face cl-face-2">
+                      <span class="cl-pip p1"></span><span class="cl-pip p9"></span>
+                    </div>
+                    <div class="cl-face cl-face-3">
+                      <span class="cl-pip p1"></span><span class="cl-pip p5"></span><span class="cl-pip p9"></span>
+                    </div>
+                    <div class="cl-face cl-face-4">
+                      <span class="cl-pip p1"></span><span class="cl-pip p3"></span><span class="cl-pip p7"></span><span class="cl-pip p9"></span>
+                    </div>
+                    <div class="cl-face cl-face-5">
+                      <span class="cl-pip p1"></span><span class="cl-pip p3"></span><span class="cl-pip p5 cl-pip-red"></span><span class="cl-pip p7"></span><span class="cl-pip p9"></span>
+                    </div>
+                    <div class="cl-face cl-face-6">
+                      <span class="cl-pip p1"></span><span class="cl-pip p3"></span><span class="cl-pip p4"></span><span class="cl-pip p6"></span><span class="cl-pip p7"></span><span class="cl-pip p9"></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="cl-result-pill" id="cl-result-pill">주사위를 클릭하거나 아래 버튼을 누르세요</div>
+              </div>
+
+              <button type="button" class="cl-roll-btn" id="cl-roll-btn">🎲 주사위 굴리기</button>
+            </div>
+          </div>
+
+          <div class="cl-status-banner" id="cl-status-banner">홀 또는 짝을 고른 후 주사위를 클릭해서 굴리세요!</div>
+
+          <div class="cl-footer-row">
+            <span class="cl-record-sub" id="cl-record-sub">전적 0전 0승 (승률 0%)</span>
+            <div class="row-gap" style="gap:6px">
+              <button type="button" class="cl-mini-btn" id="cl-sound-btn">🔊 효과음 ON</button>
+              <button type="button" class="cl-mini-btn" id="cl-reset-btn">🔄 연승 초기화</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1823,6 +1905,9 @@
           <button type="button" class="md-link-item" data-menu-page="game" data-menu-gtab="rps">
             <span class="md-item-ico">✌️</span><span>가위바위보</span>
           </button>
+          <button type="button" class="md-link-item" data-menu-page="game" data-menu-gtab="chaeonland">
+            <span class="md-item-ico">🎲</span><span>체온랜드</span>
+          </button>
           <button type="button" class="md-link-item" data-menu-page="game" data-menu-gtab="jurumable">
             <span class="md-item-ico">🎲</span><span>주루마블</span>
           </button>
@@ -1857,8 +1942,9 @@
   <script src="/static/streamer.js?v=20261213m" defer></script>
   <script src="/static/duckrace.js?v=20261213g" defer></script>
   <script src="/static/rps.js?v=20261224a" defer></script>
+  <script src="/static/chaeonland.js?v=20270101a" defer></script>
   <script src="/static/jurumable.js?v=20261226a" defer></script>
   <script src="/static/playlist.js?v=20261213m" defer></script>
-  <script src="/static/app.js?v=20261228c" defer></script>
+  <script src="/static/app.js?v=20270101a" defer></script>
 </body>
 </html>

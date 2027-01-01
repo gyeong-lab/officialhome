@@ -3844,7 +3844,7 @@
     };
 
     const showGameTab = (tabName) => {
-      activeGameTab = ["omok", "memory", "streamer", "duckrace", "rps", "jurumable"].includes(tabName) ? tabName : "suika";
+      activeGameTab = ["omok", "memory", "streamer", "duckrace", "rps", "chaeonland", "jurumable"].includes(tabName) ? tabName : "suika";
       document.querySelectorAll("#game-tabs .pill").forEach((b) => {
         b.classList.toggle("active", b.dataset.gtab === activeGameTab);
       });
@@ -3854,6 +3854,7 @@
       const streamerPanel = document.getElementById("game-panel-streamer");
       const duckracePanel = document.getElementById("game-panel-duckrace");
       const rpsPanel = document.getElementById("game-panel-rps");
+      const chaeonlandPanel = document.getElementById("game-panel-chaeonland");
       const jurumablePanel = document.getElementById("game-panel-jurumable");
       if (suikaPanel) suikaPanel.classList.toggle("hidden", activeGameTab !== "suika");
       if (omokPanel) omokPanel.classList.toggle("hidden", activeGameTab !== "omok");
@@ -3861,6 +3862,7 @@
       if (streamerPanel) streamerPanel.classList.toggle("hidden", activeGameTab !== "streamer");
       if (duckracePanel) duckracePanel.classList.toggle("hidden", activeGameTab !== "duckrace");
       if (rpsPanel) rpsPanel.classList.toggle("hidden", activeGameTab !== "rps");
+      if (chaeonlandPanel) chaeonlandPanel.classList.toggle("hidden", activeGameTab !== "chaeonland");
       if (jurumablePanel) jurumablePanel.classList.toggle("hidden", activeGameTab !== "jurumable");
 
       if (activeGameTab === "suika" && window.ChaeonSuika) {
@@ -3875,6 +3877,8 @@
         window.ChaeonDuckRace.initPage(gameCtx);
       } else if (activeGameTab === "rps" && window.ChaeonRps) {
         window.ChaeonRps.initPage(gameCtx);
+      } else if (activeGameTab === "chaeonland" && window.ChaeonLand) {
+        window.ChaeonLand.initPage(gameCtx);
       } else if (activeGameTab === "jurumable" && window.ChaeonJurumable) {
         window.ChaeonJurumable.initPage(gameCtx);
       }
