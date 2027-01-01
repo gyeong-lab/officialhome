@@ -16,6 +16,14 @@
   let audioCtx = null;
   let selectedPick = "odd"; // "odd" | "even"
   let spinCount = 0;
+  let ctxRef = null;
+  let rewardsCache = Array(10).fill("");
+  let savingRewards = false;
+
+  function isManager() {
+    const u = ctxRef && typeof ctxRef.getUser === "function" ? ctxRef.getUser() : null;
+    return Boolean(u && (u.role === "admin" || u.role === "staff"));
+  }
 
   function loadStats() {
     try {
@@ -78,6 +86,112 @@
     }
   }
 
+  function renderRewardsList() {
+    const listEl = document.getElementById("cl-rewards-list");
+    const saveBtn = document.getElementById("cl-save-rewards-btn");
+    if (!listEl) return;
+
+    const editable = isManager();
+    if (saveBtn) saveBtn.classList.toggle("hidden", !editable);
+
+    const st = loadStats();
+    listEl.innerHTML = "";
+
+    for (let i = 0; i < 10; i++) {
+      const tier = i + 1;
+      const val = rewardsCache[i] || "";
+      const isCurrent = st.streak === tier;
+
+      const row = document.createElement("div");
+      row.className = `cl-reward-row${isCurrent ? " active" : ""}`;
+
+      const badge = document.createElement("span");
+      badge.className = "cl-reward-tier";
+      badge.textContent = `${tier}연승`;
+      row.appendChild(badge);
+
+      if (editable) {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "cl-reward-input";
+        input.maxLength = 60;
+        input.value = val;
+        input.placeholder = `${tier}연승 보상 입력`;
+        input.dataset.tierIdx = String(i);
+        input.addEventListener("input", () => {
+          rewardsCache[i] = input.value;
+        });
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            saveRewardsToServer();
+          }
+        });
+        row.appendChild(input);
+      } else {
+        const txt = document.createElement("span");
+        txt.className = `cl-reward-text${val ? "" : " empty"}`;
+        txt.textContent = val || "미정";
+        row.appendChild(txt);
+      }
+
+      if (isCurrent) {
+        const arrow = document.createElement("span");
+        arrow.className = "cl-reward-arrow";
+        arrow.textContent = "◀";
+        row.appendChild(arrow);
+      }
+
+      listEl.appendChild(row);
+    }
+  }
+
+  async function loadRewardsFromServer() {
+    if (!ctxRef || typeof ctxRef.api !== "function") {
+      renderRewardsList();
+      return;
+    }
+    try {
+      const res = await ctxRef.api("/api/games/chaeonland/rewards");
+      if (res && Array.isArray(res.rewards)) {
+        rewardsCache = Array.from({ length: 10 }, (_, idx) => String(res.rewards[idx] || ""));
+      }
+    } catch (_) {
+      // Keep existing cache on transient network errors
+    }
+    renderRewardsList();
+  }
+
+  async function saveRewardsToServer() {
+    if (savingRewards || !isManager() || !ctxRef || typeof ctxRef.api !== "function") return;
+    savingRewards = true;
+    const saveBtn = document.getElementById("cl-save-rewards-btn");
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.textContent = "저장 중...";
+    }
+    try {
+      const payload = Array.from({ length: 10 }, (_, idx) => String(rewardsCache[idx] || "").trim().slice(0, 60));
+      const res = await ctxRef.api("/api/games/chaeonland/rewards", {
+        method: "PUT",
+        body: JSON.stringify({ rewards: payload }),
+      });
+      if (res && Array.isArray(res.rewards)) {
+        rewardsCache = Array.from({ length: 10 }, (_, idx) => String(res.rewards[idx] || ""));
+      }
+      renderRewardsList();
+      if (ctxRef.showToast) ctxRef.showToast("체온랜드 1~10연승 보상이 저장되었습니다.");
+    } catch (err) {
+      if (ctxRef.showToast) ctxRef.showToast(err.message || "보상 저장에 실패했습니다.");
+    } finally {
+      savingRewards = false;
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "💾 저장";
+      }
+    }
+  }
+
   function renderStats(st) {
     const streakEl = document.getElementById("cl-streak-val");
     const bestEl = document.getElementById("cl-best-val");
@@ -90,6 +204,7 @@
       const rate = st.games > 0 ? Math.round((st.wins / st.games) * 100) : 0;
       recordEl.textContent = `전적 ${st.games}전 ${st.wins}승 (승률 ${rate}%)`;
     }
+    renderRewardsList();
   }
 
   function renderPickButtons() {
@@ -102,12 +217,25 @@
 
   function setControlsDisabled(disabled) {
     const rollBtn = document.getElementById("cl-roll-btn");
+    const leverBtn = document.getElementById("cl-lever-btn");
     const cubeBtn = document.getElementById("cl-dice-cube-wrap");
     if (rollBtn) rollBtn.disabled = disabled;
+    if (leverBtn) leverBtn.disabled = disabled;
     if (cubeBtn) cubeBtn.classList.toggle("rolling", disabled);
     document.querySelectorAll(".cl-pick-card").forEach((b) => {
       b.disabled = disabled;
     });
+  }
+
+  function animateLeverPull() {
+    const leverUnit = document.getElementById("cl-lever-unit");
+    if (!leverUnit) return;
+    leverUnit.classList.remove("pulling");
+    void leverUnit.offsetWidth;
+    leverUnit.classList.add("pulling");
+    setTimeout(() => {
+      leverUnit.classList.remove("pulling");
+    }, 620);
   }
 
   function spawnConfetti() {
@@ -138,13 +266,11 @@
     }
     rolling = true;
     setControlsDisabled(true);
+    animateLeverPull();
 
     const cubeEl = document.getElementById("cl-dice-cube");
     const resultEl = document.getElementById("cl-result-pill");
     const bannerEl = document.getElementById("cl-status-banner");
-    const feltEl = document.getElementById("cl-dice-felt");
-
-    if (feltEl) feltEl.classList.remove("celebrate");
 
     const rolled = Math.floor(Math.random() * 6) + 1;
     const isOdd = rolled % 2 === 1;
@@ -186,7 +312,6 @@
           bannerEl.className = "cl-status-banner win";
           bannerEl.textContent = `🎉 적중! ${rolled}(${rolledLabel}) · 현재 ${st.streak}연승!`;
         }
-        if (feltEl) feltEl.classList.add("celebrate");
         spawnConfetti();
         playSfx("win");
       } else {
@@ -227,14 +352,16 @@
     });
 
     const rollBtn = document.getElementById("cl-roll-btn");
-    if (rollBtn) {
-      rollBtn.addEventListener("click", rollDice);
-    }
+    if (rollBtn) rollBtn.addEventListener("click", rollDice);
+
+    const leverBtn = document.getElementById("cl-lever-btn");
+    if (leverBtn) leverBtn.addEventListener("click", rollDice);
 
     const cubeWrap = document.getElementById("cl-dice-cube-wrap");
-    if (cubeWrap) {
-      cubeWrap.addEventListener("click", rollDice);
-    }
+    if (cubeWrap) cubeWrap.addEventListener("click", rollDice);
+
+    const saveRewardsBtn = document.getElementById("cl-save-rewards-btn");
+    if (saveRewardsBtn) saveRewardsBtn.addEventListener("click", saveRewardsToServer);
 
     const soundBtn = document.getElementById("cl-sound-btn");
     if (soundBtn) {
@@ -255,17 +382,19 @@
         const bannerEl = document.getElementById("cl-status-banner");
         if (bannerEl) {
           bannerEl.className = "cl-status-banner";
-          bannerEl.textContent = "홀 또는 짝을 고른 후 주사위를 클릭해서 굴리세요!";
+          bannerEl.textContent = "홀 또는 짝을 고른 후 레버나 주사위를 클릭하세요!";
         }
       });
     }
   }
 
   window.ChaeonLand = {
-    initPage() {
+    initPage(ctx) {
+      ctxRef = ctx || ctxRef;
       bindEvents();
       renderPickButtons();
       renderStats(loadStats());
+      loadRewardsFromServer();
     },
   };
 })();

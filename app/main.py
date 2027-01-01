@@ -5218,6 +5218,51 @@ def get_my_streamer_careers(session: dict = Depends(require_user)):
         conn.close()
 
 
+class ChaeonLandRewardsBody(BaseModel):
+    rewards: list[str] = Field(min_length=10, max_length=10)
+
+
+def _load_chaeonland_rewards(conn: Any) -> list[str]:
+    row = conn.execute("SELECT value FROM site_settings WHERE key = 'chaeonland_rewards'").fetchone()
+    items: list[str] = []
+    if row and row["value"]:
+        try:
+            parsed = json.loads(row["value"])
+            if isinstance(parsed, list):
+                items = [clean_text(str(x or ""), 60) for x in parsed[:10]]
+        except Exception:
+            items = []
+    while len(items) < 10:
+        items.append("")
+    return items[:10]
+
+
+@app.get("/api/games/chaeonland/rewards")
+def get_chaeonland_rewards():
+    conn = get_connection()
+    try:
+        return {"rewards": _load_chaeonland_rewards(conn)}
+    finally:
+        conn.close()
+
+
+@app.put("/api/games/chaeonland/rewards")
+def update_chaeonland_rewards(body: ChaeonLandRewardsBody, admin: dict = Depends(require_admin)):
+    cleaned = [clean_text(str(x or ""), 60) for x in body.rewards[:10]]
+    while len(cleaned) < 10:
+        cleaned.append("")
+    with transaction() as conn:
+        conn.execute(
+            """
+            INSERT INTO site_settings (key, value, updated_at)
+            VALUES ('chaeonland_rewards', ?, ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+            """,
+            (json.dumps(cleaned, ensure_ascii=False), utc_now_iso()),
+        )
+    return {"rewards": cleaned}
+
+
 @app.post("/api/games/streamer/finish")
 def finish_streamer_career(body: StreamerCareerFinishBody, session: dict = Depends(require_csrf)):
     if not rate_limiter.allow(f"streamer_finish:{session['id']}", limit=10, window_seconds=120):

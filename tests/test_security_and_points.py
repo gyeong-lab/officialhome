@@ -1047,6 +1047,33 @@ MK저격러
         merged3 = _merge_broadcast_days([])
         self.assertTrue(any(d["date"] == kst_2h_ago for d in merged3))
 
+    def test_chaeonland_rewards_rbac_and_persistence(self) -> None:
+        fan = ApiClient(self.base_url)
+        s_reg, d_reg = fan.request(
+            "POST",
+            "/api/auth/register",
+            {"username": "clfan1", "password": "Password!123", "nickname": "체온랜드팬"},
+        )
+        self.assertEqual(s_reg, 200)
+        fan.csrf_token = d_reg["csrf_token"]
+
+        s_fan, _ = fan.request("PUT", "/api/games/chaeonland/rewards", {"rewards": [f"{i}승" for i in range(1, 11)]})
+        self.assertEqual(s_fan, 403)
+
+        mgr = ApiClient(self.base_url)
+        s_m, d_m = mgr.request("POST", "/api/auth/login", {"username": "manager", "password": "Manager!1234"})
+        self.assertEqual(s_m, 200)
+        mgr.csrf_token = d_m["csrf_token"]
+
+        rewards = ["랜덤시그", "역팬 10", "랜덤시그2", "플러스구독", "간단방셀", "역팬 100", "정성방셀", "움짤방셀", "비밀방셀", "체온카톡"]
+        s_put, d_put = mgr.request("PUT", "/api/games/chaeonland/rewards", {"rewards": rewards})
+        self.assertEqual(s_put, 200)
+        self.assertEqual(d_put["rewards"], rewards)
+
+        s_get, d_get = fan.request("GET", "/api/games/chaeonland/rewards")
+        self.assertEqual(s_get, 200)
+        self.assertEqual(d_get["rewards"], rewards)
+
 
 if __name__ == "__main__":
     unittest.main()

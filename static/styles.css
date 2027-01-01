@@ -6154,3 +6154,244 @@ body.dark-mode .jm-shell > .card {
     height: 54px;
   }
 }
+
+/* ===== 체온랜드 레이아웃(레버 + 본체 + 1~10연승 보상) & 예쁜 글꼴 ===== */
+.cl-arcade-wrap {
+  max-width: 1040px;
+  margin: 0 auto;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+  font-family: "Jua", "Noto Sans KR", sans-serif;
+}
+.cl-arcade-wrap .cl-shell {
+  flex: 1 1 620px;
+  max-width: 640px;
+  margin: 0;
+  border-top-left-radius: 18px;
+  border-bottom-left-radius: 18px;
+}
+.cl-title,
+.cl-pick-main,
+.cl-stat-val,
+.cl-roll-btn,
+.cl-stage-pill,
+.cl-rewards-title,
+.cl-reward-tier {
+  font-family: "Jua", "Noto Sans KR", sans-serif;
+  letter-spacing: 0.01em;
+}
+.cl-dice-col,
+.cl-select-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* 좌측 슬롯머신 레버 */
+.cl-lever-unit {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 0;
+  margin-right: -3px;
+  z-index: 2;
+}
+.cl-lever-btn {
+  position: relative;
+  width: 58px;
+  height: 190px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.cl-lever-btn:disabled {
+  cursor: wait;
+}
+.cl-lever-base {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 68px;
+  border-radius: 10px 0 0 10px;
+  background: linear-gradient(180deg, #fde047 0%, #b45309 50%, #78350f 100%);
+  border: 2px solid #fef08a;
+  border-right: 0;
+  box-shadow: -3px 4px 10px rgba(0, 0, 0, 0.45);
+}
+.cl-lever-arm {
+  position: absolute;
+  right: 14px;
+  bottom: 94px;
+  width: 10px;
+  height: 92px;
+  transform-origin: bottom center;
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.cl-lever-shaft {
+  width: 9px;
+  flex: 1;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #e5e7eb 0%, #ffffff 45%, #9ca3af 100%);
+  border: 1.5px solid #4b5563;
+}
+.cl-lever-knob {
+  width: 30px;
+  height: 30px;
+  margin-bottom: -4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #fecaca 0%, #ef4444 45%, #991b1b 100%);
+  border: 2px solid #fef08a;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+.cl-lever-btn:hover:not(:disabled) .cl-lever-arm {
+  transform: rotate(-12deg) scaleY(1.03);
+}
+.cl-lever-unit.pulling .cl-lever-arm {
+  transform: rotate(-165deg) scaleY(0.92);
+}
+.cl-lever-label {
+  position: absolute;
+  bottom: 14px;
+  right: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #991b1b;
+  border: 1.5px solid #fde047;
+  color: #fef08a;
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-family: "Jua", "Noto Sans KR", sans-serif;
+}
+
+/* 우측 1~10연승 보상 패널 */
+.cl-rewards-panel {
+  flex: 0 0 290px;
+  margin-left: 14px;
+  padding: 16px 14px;
+  border-radius: 22px;
+  background: radial-gradient(circle at top center, #7f1d1d 0%, #450a0a 65%, #2a0608 100%);
+  border: 3px solid #f59e0b;
+  box-shadow: 0 16px 36px rgba(69, 10, 10, 0.45), inset 0 0 0 2px rgba(253, 224, 71, 0.2);
+  color: #fffbeb;
+  display: flex;
+  flex-direction: column;
+}
+.cl-rewards-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 2px dashed rgba(253, 224, 71, 0.35);
+}
+.cl-rewards-title {
+  margin: 0;
+  font-size: 1.08rem;
+  color: #fde047;
+}
+.cl-save-rewards-btn {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.5px solid #fef08a;
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cl-save-rewards-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.cl-rewards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  justify-content: space-between;
+}
+.cl-reward-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1.5px solid rgba(253, 224, 71, 0.22);
+}
+.cl-reward-row.active {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: #fde047;
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.2);
+}
+.cl-reward-tier {
+  flex-shrink: 0;
+  min-width: 44px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fde047, #d97706);
+  color: #450a0a;
+  font-size: 0.76rem;
+  font-weight: 900;
+  text-align: center;
+}
+.cl-reward-text {
+  flex: 1;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #fffbeb;
+  word-break: break-word;
+}
+.cl-reward-text.empty {
+  color: rgba(253, 230, 138, 0.45);
+}
+.cl-reward-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(253, 224, 71, 0.45);
+  background: rgba(0, 0, 0, 0.45);
+  color: #fffbeb;
+  font-size: 0.84rem;
+  font-family: "Noto Sans KR", sans-serif;
+}
+.cl-reward-input:focus {
+  outline: none;
+  border-color: #fef08a;
+  background: rgba(0, 0, 0, 0.65);
+}
+.cl-reward-arrow {
+  color: #fde047;
+  font-size: 0.82rem;
+  flex-shrink: 0;
+}
+@media (max-width: 920px) {
+  .cl-arcade-wrap {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .cl-lever-unit {
+    display: none;
+  }
+  .cl-arcade-wrap .cl-shell {
+    max-width: 100%;
+  }
+  .cl-rewards-panel {
+    flex: none;
+    margin-left: 0;
+  }
+}
