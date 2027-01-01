@@ -196,14 +196,9 @@
     const streakEl = document.getElementById("cl-streak-val");
     const bestEl = document.getElementById("cl-best-val");
     const stagePillEl = document.getElementById("cl-stage-pill");
-    const recordEl = document.getElementById("cl-record-sub");
     if (streakEl) streakEl.textContent = `${st.streak}연승`;
     if (bestEl) bestEl.textContent = `${st.best}연승`;
     if (stagePillEl) stagePillEl.textContent = `🎲 ${st.streak}연승 도전중`;
-    if (recordEl) {
-      const rate = st.games > 0 ? Math.round((st.wins / st.games) * 100) : 0;
-      recordEl.textContent = `전적 ${st.games}전 ${st.wins}승 (승률 ${rate}%)`;
-    }
     renderRewardsList();
   }
 

@@ -5962,7 +5962,7 @@ body.dark-mode .jm-shell > .card {
   margin-top: 12px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
   flex-wrap: wrap;
 }
