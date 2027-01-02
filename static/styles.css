@@ -6013,6 +6013,50 @@ body.dark-mode .jm-shell > .card {
   font-weight: 800;
   white-space: nowrap;
 }
+.cl-nick-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1.5px solid rgba(253, 224, 71, 0.4);
+}
+.cl-nick-label {
+  flex-shrink: 0;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #fde68a;
+}
+.cl-nick-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(253, 224, 71, 0.35);
+  background: rgba(0, 0, 0, 0.45);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-family: "Noto Sans KR", sans-serif;
+}
+.cl-nick-input::placeholder {
+  color: rgba(253, 230, 138, 0.55);
+}
+.cl-nick-input:focus {
+  outline: none;
+  border-color: #fef08a;
+}
+.cl-nick-input.cl-nick-error {
+  border-color: #f87171;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.35);
+  animation: clShake 0.32s ease;
+}
+@keyframes clShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
 .cl-record-sub {
   font-size: 0.82rem;
   color: #fde68a;

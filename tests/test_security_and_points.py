@@ -1087,7 +1087,7 @@ MK저격러
         s_log, d_log = fan.request(
             "POST",
             "/api/games/chaeonland/log",
-            {"dice_count": 2, "pick": "odd", "dice_values": [3, 4], "total": 7, "outcome": "win", "streak": 2},
+            {"nickname": "후원시청자", "dice_count": 2, "pick": "odd", "dice_values": [3, 4], "total": 7, "outcome": "win", "streak": 2},
         )
         self.assertEqual(s_log, 200)
         self.assertTrue(d_log["ok"])
@@ -1102,7 +1102,7 @@ MK저격러
 
         s_adm, d_adm = mgr.request("GET", "/api/admin/chaeonland/logs")
         self.assertEqual(s_adm, 200)
-        self.assertTrue(any(item["nickname"] == "주사위팬" and item["total"] == 7 for item in d_adm["logs"]))
+        self.assertTrue(any(item["nickname"] == "후원시청자" and item["total"] == 7 and item.get("kst_time") for item in d_adm["logs"]))
 
 
 if __name__ == "__main__":

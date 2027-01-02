@@ -4099,7 +4099,7 @@
             : "-";
         tbody.appendChild(
           el("tr", {}, [
-            el("td", { className: "small muted", textContent: formatDate(row.created_at) }),
+            el("td", { className: "small muted", textContent: row.kst_time || formatDate(row.created_at) }),
             el("td", { textContent: who }),
             el("td", { textContent: `${row.dice_count}개` }),
             el("td", { textContent: row.pick === "odd" ? "홀" : "짝" }),

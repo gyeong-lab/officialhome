@@ -5264,6 +5264,7 @@ def update_chaeonland_rewards(body: ChaeonLandRewardsBody, admin: dict = Depends
 
 
 class ChaeonLandLogBody(BaseModel):
+    nickname: str = Field(default="", max_length=40)
     dice_count: int = Field(ge=1, le=2)
     pick: Literal["odd", "even"]
     dice_values: list[int] = Field(min_length=1, max_length=2)
@@ -5291,7 +5292,8 @@ def record_chaeonland_log(
     cutoff_iso = (now_dt - timedelta(hours=24)).isoformat()
 
     user_id = session["id"] if session else None
-    nickname = clean_text(session["nickname"], 40) if session else "비회원"
+    entered_nick = clean_text(body.nickname, 40)
+    nickname = entered_nick or (clean_text(session["nickname"], 40) if session else "비회원")
     username = clean_text(session["username"], 40) if session else ""
 
     with transaction() as conn:
@@ -5351,6 +5353,13 @@ def get_admin_chaeonland_logs(
             d["dice_values"] = json.loads(d.get("dice_values") or "[]")
         except Exception:
             d["dice_values"] = []
+        try:
+            dt_utc = datetime.fromisoformat(str(d.get("created_at") or ""))
+            if dt_utc.tzinfo is None:
+                dt_utc = dt_utc.replace(tzinfo=timezone.utc)
+            d["kst_time"] = dt_utc.astimezone(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M:%S")
+        except Exception:
+            d["kst_time"] = str(d.get("created_at") or "")[:19].replace("T", " ")
         if d["outcome"] == "win":
             wins += 1
             if int(d.get("streak") or 0) > max_streak:

@@ -280,6 +280,25 @@
 
   function rollDice() {
     if (rolling) return;
+    const nickInput = document.getElementById("cl-nickname-input");
+    const playerNick = nickInput ? nickInput.value.trim() : "";
+    if (!playerNick) {
+      if (nickInput) {
+        nickInput.classList.remove("cl-nick-error");
+        void nickInput.offsetWidth;
+        nickInput.classList.add("cl-nick-error");
+        nickInput.focus();
+      }
+      const bannerEl = document.getElementById("cl-status-banner");
+      if (bannerEl) {
+        bannerEl.className = "cl-status-banner lose";
+        bannerEl.textContent = "⚠️ 닉네임을 입력해야 주사위를 돌릴 수 있습니다!";
+      }
+      if (ctxRef && typeof ctxRef.showToast === "function") {
+        ctxRef.showToast("닉네임을 먼저 입력해주세요!");
+      }
+      return;
+    }
     if (!selectedPick) {
       selectedPick = "odd";
       renderPickButtons();
@@ -366,6 +385,7 @@
           .api("/api/games/chaeonland/log", {
             method: "POST",
             body: {
+              nickname: playerNick,
               dice_count: diceCount,
               pick: selectedPick,
               dice_values: diceCount === 2 ? [rolled1, rolled2] : [rolled1],
@@ -374,7 +394,9 @@
               streak: won ? st.streak : st.lastFinal || 0,
             },
           })
-          .catch(() => {});
+          .catch((err) => {
+            if (typeof console !== "undefined") console.warn("ChaeonLand log error:", err);
+          });
       }
       rolling = false;
       setControlsDisabled(false);
@@ -405,6 +427,19 @@
 
     const cubeWrap2 = document.getElementById("cl-dice-cube-wrap-2");
     if (cubeWrap2) cubeWrap2.addEventListener("click", rollDice);
+
+    const nickInput = document.getElementById("cl-nickname-input");
+    if (nickInput) {
+      nickInput.addEventListener("input", () => {
+        nickInput.classList.remove("cl-nick-error");
+      });
+      nickInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          rollDice();
+        }
+      });
+    }
 
     document.querySelectorAll(".cl-count-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
