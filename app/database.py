@@ -32,6 +32,7 @@ _TABLES_WITH_ID = {
     "playlists",
     "playlist_tracks",
     "comment_likes",
+    "chaeonland_logs",
 }
 
 _INSERT_TABLE_RE = re.compile(r"^\s*INSERT\s+INTO\s+([a-zA-Z_][a-zA-Z0-9_]*)\b", re.IGNORECASE)
@@ -656,6 +657,21 @@ _PG_SCHEMA_STATEMENTS = [
         youtube_id TEXT NOT NULL DEFAULT '',
         sort_order INTEGER NOT NULL DEFAULT 0,
         created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS chaeonland_logs (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        nickname TEXT NOT NULL DEFAULT '비회원',
+        username TEXT NOT NULL DEFAULT '',
+        dice_count INTEGER NOT NULL DEFAULT 1,
+        pick TEXT NOT NULL,
+        dice_values TEXT NOT NULL,
+        total INTEGER NOT NULL,
+        outcome TEXT NOT NULL,
+        streak INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL
     )
     """,

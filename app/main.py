@@ -5274,10 +5274,13 @@ class ChaeonLandLogBody(BaseModel):
 
 
 def _ensure_chaeonland_logs_table(conn: Any) -> None:
+    from app.database import _is_postgres
+
+    id_col = "id SERIAL PRIMARY KEY" if _is_postgres() else "id INTEGER PRIMARY KEY AUTOINCREMENT"
     conn.execute(
-        """
+        f"""
         CREATE TABLE IF NOT EXISTS chaeonland_logs (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            {id_col},
             user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
             nickname TEXT NOT NULL DEFAULT '비회원',
             username TEXT NOT NULL DEFAULT '',
