@@ -1074,6 +1074,36 @@ MK저격러
         self.assertEqual(s_get, 200)
         self.assertEqual(d_get["rewards"], rewards)
 
+    def test_chaeonland_24h_logs_admin_only(self) -> None:
+        fan = ApiClient(self.base_url)
+        s_reg, d_reg = fan.request(
+            "POST",
+            "/api/auth/register",
+            {"username": "cllogfan", "password": "Password!123", "nickname": "주사위팬"},
+        )
+        self.assertEqual(s_reg, 200)
+        fan.csrf_token = d_reg["csrf_token"]
+
+        s_log, d_log = fan.request(
+            "POST",
+            "/api/games/chaeonland/log",
+            {"dice_count": 2, "pick": "odd", "dice_values": [3, 4], "total": 7, "outcome": "win", "streak": 2},
+        )
+        self.assertEqual(s_log, 200)
+        self.assertTrue(d_log["ok"])
+
+        s_deny, _ = fan.request("GET", "/api/admin/chaeonland/logs")
+        self.assertEqual(s_deny, 403)
+
+        mgr = ApiClient(self.base_url)
+        s_m, d_m = mgr.request("POST", "/api/auth/login", {"username": "manager", "password": "Manager!1234"})
+        self.assertEqual(s_m, 200)
+        mgr.csrf_token = d_m["csrf_token"]
+
+        s_adm, d_adm = mgr.request("GET", "/api/admin/chaeonland/logs")
+        self.assertEqual(s_adm, 200)
+        self.assertTrue(any(item["nickname"] == "주사위팬" and item["total"] == 7 for item in d_adm["logs"]))
+
 
 if __name__ == "__main__":
     unittest.main()

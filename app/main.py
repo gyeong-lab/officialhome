@@ -5263,6 +5263,127 @@ def update_chaeonland_rewards(body: ChaeonLandRewardsBody, admin: dict = Depends
     return {"rewards": cleaned}
 
 
+class ChaeonLandLogBody(BaseModel):
+    dice_count: int = Field(ge=1, le=2)
+    pick: Literal["odd", "even"]
+    dice_values: list[int] = Field(min_length=1, max_length=2)
+    total: int = Field(ge=1, le=12)
+    outcome: Literal["win", "lose"]
+    streak: int = Field(ge=0, le=999)
+
+
+@app.post("/api/games/chaeonland/log")
+def record_chaeonland_log(
+    body: ChaeonLandLogBody,
+    request: Request,
+    session: dict | None = Depends(get_current_session),
+):
+    vals = [int(v) for v in body.dice_values[: body.dice_count]]
+    if len(vals) != body.dice_count or any(v < 1 or v > 6 for v in vals):
+        raise HTTPException(status_code=400, detail="유효하지 않은 주사위 값입니다.")
+
+    client_key = str(session["id"]) if session else (request.client.host if request.client else "guest")
+    if not rate_limiter.allow(f"chaeonland_log:{client_key}", limit=120, window_seconds=60):
+        raise HTTPException(status_code=429, detail="요청이 너무 빠릅니다.")
+
+    now_dt = datetime.now(timezone.utc)
+    now_iso = now_dt.isoformat()
+    cutoff_iso = (now_dt - timedelta(hours=24)).isoformat()
+
+    user_id = session["id"] if session else None
+    nickname = clean_text(session["nickname"], 40) if session else "비회원"
+    username = clean_text(session["username"], 40) if session else ""
+
+    with transaction() as conn:
+        conn.execute("DELETE FROM chaeonland_logs WHERE created_at < ?", (cutoff_iso,))
+        conn.execute(
+            """
+            INSERT INTO chaeonland_logs
+            (user_id, nickname, username, dice_count, pick, dice_values, total, outcome, streak, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                user_id,
+                nickname,
+                username,
+                body.dice_count,
+                body.pick,
+                json.dumps(vals),
+                sum(vals),
+                body.outcome,
+                body.streak,
+                now_iso,
+            ),
+        )
+    return {"ok": True}
+
+
+@app.get("/api/admin/chaeonland/logs")
+def get_admin_chaeonland_logs(
+    q: str = "",
+    outcome: str = "",
+    admin: dict = Depends(require_admin),
+):
+    cutoff_iso = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+    with transaction() as conn:
+        conn.execute("DELETE FROM chaeonland_logs WHERE created_at < ?", (cutoff_iso,))
+        rows = conn.execute(
+            """
+            SELECT id, user_id, nickname, username, dice_count, pick, dice_values, total, outcome, streak, created_at
+            FROM chaeonland_logs
+            WHERE created_at >= ?
+            ORDER BY id DESC
+            LIMIT 300
+            """,
+            (cutoff_iso,),
+        ).fetchall()
+
+    q_norm = q.strip().lower()
+    out_norm = outcome.strip().lower()
+    items = []
+    wins = 0
+    losses = 0
+    max_streak = 0
+
+    for r in rows:
+        d = dict(r)
+        try:
+            d["dice_values"] = json.loads(d.get("dice_values") or "[]")
+        except Exception:
+            d["dice_values"] = []
+        if d["outcome"] == "win":
+            wins += 1
+            if int(d.get("streak") or 0) > max_streak:
+                max_streak = int(d["streak"])
+        else:
+            losses += 1
+
+        if out_norm in ("win", "lose") and d["outcome"] != out_norm:
+            continue
+        if q_norm:
+            hay = f"{d.get('nickname', '')} {d.get('username', '')}".lower()
+            if q_norm not in hay:
+                continue
+        items.append(d)
+
+    return {
+        "logs": items,
+        "summary": {
+            "total": wins + losses,
+            "wins": wins,
+            "losses": losses,
+            "max_streak": max_streak,
+        },
+    }
+
+
+@app.delete("/api/admin/chaeonland/logs")
+def clear_admin_chaeonland_logs(admin: dict = Depends(require_admin)):
+    with transaction() as conn:
+        conn.execute("DELETE FROM chaeonland_logs")
+    return {"ok": True}
+
+
 @app.post("/api/games/streamer/finish")
 def finish_streamer_career(body: StreamerCareerFinishBody, session: dict = Depends(require_csrf)):
     if not rate_limiter.allow(f"streamer_finish:{session['id']}", limit=10, window_seconds=120):

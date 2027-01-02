@@ -1249,6 +1249,7 @@
         <button type="button" class="pill" data-atab="shop">🎁 선물 · 상점</button>
         <button type="button" class="pill" data-atab="content">✨ 게시판 · 시그 · 일정</button>
         <button type="button" class="pill" data-atab="playlist">🎵 플리 관리</button>
+        <button type="button" class="pill" data-atab="chaeonland">🎲 체온랜드 기록</button>
         <a href="https://web-production-05faea67.up.railway.app/" target="_blank" rel="noopener noreferrer" class="pill" style="text-decoration:none">📊 엑셀 ↗</a>
       </div>
 
@@ -1571,6 +1572,50 @@
         <div class="card">
           <h3 id="adm-pl-tracks-heading">📜 선택한 플레이리스트 수록곡</h3>
           <div id="adm-playlist-tracks" class="list-stack mt-12"></div>
+        </div>
+      </div>
+
+      <div id="admin-tab-chaeonland" class="hidden">
+        <div class="card">
+          <div class="row-between" style="flex-wrap:wrap; gap:10px">
+            <div>
+              <h3 style="margin:0">🎲 체온랜드 최근 24시간 기록</h3>
+              <p class="muted small" style="margin:4px 0 0">최근 24시간 동안 진행된 체온랜드 주사위 기록만 관리자 전용으로 보관됩니다.</p>
+            </div>
+            <div class="row-gap" style="flex-wrap:wrap; gap:6px">
+              <span class="badge-pink" id="adm-cl-summary">총 0회 · 성공 0 · 실패 0</span>
+              <button type="button" class="btn btn-outline btn-sm" id="adm-cl-refresh-btn">🔄 새로고침</button>
+              <button type="button" class="btn btn-outline btn-sm" id="adm-cl-clear-btn">🗑️ 기록 비우기</button>
+            </div>
+          </div>
+
+          <div class="row-gap mt-12" style="flex-wrap:wrap; gap:8px">
+            <input type="text" id="adm-cl-search" placeholder="닉네임 또는 아이디 검색" style="max-width:220px" />
+            <select id="adm-cl-outcome" style="max-width:140px">
+              <option value="">전체 결과</option>
+              <option value="win">성공만</option>
+              <option value="lose">실패만</option>
+            </select>
+          </div>
+
+          <div class="table-wrap mt-12">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>시간</th>
+                  <th>닉네임 (아이디)</th>
+                  <th>주사위</th>
+                  <th>선택</th>
+                  <th>결과 눈금</th>
+                  <th>승패</th>
+                  <th>연승</th>
+                </tr>
+              </thead>
+              <tbody id="adm-cl-tbody">
+                <tr><td colspan="7" class="muted" style="text-align:center">불러오는 중...</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -2002,9 +2047,9 @@
   <script src="/static/streamer.js?v=20261213m" defer></script>
   <script src="/static/duckrace.js?v=20261213g" defer></script>
   <script src="/static/rps.js?v=20270102a" defer></script>
-  <script src="/static/chaeonland.js?v=20270102c" defer></script>
+  <script src="/static/chaeonland.js?v=20270102d" defer></script>
   <script src="/static/jurumable.js?v=20261226a" defer></script>
   <script src="/static/playlist.js?v=20261213m" defer></script>
-  <script src="/static/app.js?v=20270101a" defer></script>
+  <script src="/static/app.js?v=20270102a" defer></script>
 </body>
 </html>

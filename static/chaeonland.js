@@ -361,6 +361,21 @@
 
       saveStats(st);
       renderStats(st);
+      if (ctxRef && typeof ctxRef.api === "function") {
+        ctxRef
+          .api("/api/games/chaeonland/log", {
+            method: "POST",
+            body: {
+              dice_count: diceCount,
+              pick: selectedPick,
+              dice_values: diceCount === 2 ? [rolled1, rolled2] : [rolled1],
+              total,
+              outcome: won ? "win" : "lose",
+              streak: won ? st.streak : st.lastFinal || 0,
+            },
+          })
+          .catch(() => {});
+      }
       rolling = false;
       setControlsDisabled(false);
     }, 760);

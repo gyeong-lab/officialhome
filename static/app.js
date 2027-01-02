@@ -4027,13 +4027,98 @@
       shop: document.getElementById("admin-tab-shop"),
       content: document.getElementById("admin-tab-content"),
       playlist: document.getElementById("admin-tab-playlist"),
+      chaeonland: document.getElementById("admin-tab-chaeonland"),
     };
     Object.entries(panels).forEach(([k, node]) => {
       if (node) node.classList.toggle("hidden", k !== tabName);
     });
     if (tabName === "broadcast") loadAdminBroadcastTab();
+    if (tabName === "chaeonland") loadAdminChaeonLandTab();
     if (tabName === "playlist" && window.ChaeonPlaylist) {
       window.ChaeonPlaylist.refresh();
+    }
+  }
+
+  let admChaeonLandBound = false;
+
+  async function loadAdminChaeonLandTab() {
+    if (!isStaffOrAdmin()) return;
+    const tbody = document.getElementById("adm-cl-tbody");
+    const summaryEl = document.getElementById("adm-cl-summary");
+    const searchEl = document.getElementById("adm-cl-search");
+    const outcomeEl = document.getElementById("adm-cl-outcome");
+    if (!tbody) return;
+
+    if (!admChaeonLandBound) {
+      admChaeonLandBound = true;
+      const refreshBtn = document.getElementById("adm-cl-refresh-btn");
+      const clearBtn = document.getElementById("adm-cl-clear-btn");
+      if (refreshBtn) refreshBtn.addEventListener("click", () => loadAdminChaeonLandTab());
+      if (searchEl) searchEl.addEventListener("input", () => loadAdminChaeonLandTab());
+      if (outcomeEl) outcomeEl.addEventListener("change", () => loadAdminChaeonLandTab());
+      if (clearBtn) {
+        clearBtn.addEventListener("click", async () => {
+          if (!confirm("체온랜드 24시간 기록을 모두 비우시겠습니까?")) return;
+          await api("/api/admin/chaeonland/logs", { method: "DELETE" });
+          showToast("체온랜드 기록을 비웠습니다.");
+          loadAdminChaeonLandTab();
+        });
+      }
+    }
+
+    const q = searchEl ? searchEl.value.trim() : "";
+    const outcome = outcomeEl ? outcomeEl.value : "";
+    const qs = new URLSearchParams();
+    if (q) qs.set("q", q);
+    if (outcome) qs.set("outcome", outcome);
+
+    try {
+      const data = await api(`/api/admin/chaeonland/logs${qs.toString() ? `?${qs.toString()}` : ""}`);
+      const sm = data.summary || { total: 0, wins: 0, losses: 0, max_streak: 0 };
+      if (summaryEl) {
+        summaryEl.textContent = `24시간 총 ${sm.total}회 · 성공 ${sm.wins} · 실패 ${sm.losses} · 최고 ${sm.max_streak}연승`;
+      }
+      const logs = data.logs || [];
+      clear(tbody);
+      if (!logs.length) {
+        tbody.appendChild(
+          el("tr", {}, [el("td", { colSpan: 7, className: "muted", style: "text-align:center", textContent: "최근 24시간 기록이 없습니다." })])
+        );
+        return;
+      }
+      logs.forEach((row) => {
+        const who = row.username ? `${row.nickname} (${row.username})` : row.nickname || "비회원";
+        const vals = Array.isArray(row.dice_values) ? row.dice_values : [];
+        const rollDesc = vals.length === 2 ? `${vals[0]} + ${vals[1]} = ${row.total}` : `${row.total}`;
+        const parity = row.total % 2 === 1 ? "홀" : "짝";
+        const isWin = row.outcome === "win";
+        const streakTxt = isWin
+          ? `${row.streak}연승`
+          : row.streak > 0
+            ? `종료 (직전 ${row.streak}연승)`
+            : "-";
+        tbody.appendChild(
+          el("tr", {}, [
+            el("td", { className: "small muted", textContent: formatDate(row.created_at) }),
+            el("td", { textContent: who }),
+            el("td", { textContent: `${row.dice_count}개` }),
+            el("td", { textContent: row.pick === "odd" ? "홀" : "짝" }),
+            el("td", { textContent: `${rollDesc} (${parity})` }),
+            el("td", {}, [
+              el("span", {
+                className: isWin ? "badge-pink" : "muted small",
+                textContent: isWin ? "성공" : "실패",
+              }),
+            ]),
+            el("td", { textContent: streakTxt }),
+          ])
+        );
+      });
+    } catch (err) {
+      clear(tbody);
+      tbody.appendChild(
+        el("tr", {}, [el("td", { colSpan: 7, className: "muted", style: "text-align:center", textContent: err.message || "불러오기 실패" })])
+      );
     }
   }
 
