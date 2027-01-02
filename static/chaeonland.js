@@ -33,14 +33,14 @@
         const p = JSON.parse(raw);
         return {
           streak: Math.max(0, Number(p.streak) || 0),
-          best: Math.max(0, Number(p.best) || 0),
+          best: Math.max(7, Number(p.best) || 0),
           lastFinal: typeof p.lastFinal === "number" ? Math.max(0, p.lastFinal) : null,
           wins: Math.max(0, Number(p.wins) || 0),
           games: Math.max(0, Number(p.games) || 0),
         };
       }
     } catch (_) {}
-    return { streak: 0, best: 0, lastFinal: null, wins: 0, games: 0 };
+    return { streak: 0, best: 7, lastFinal: null, wins: 0, games: 0 };
   }
 
   function saveStats(st) {
