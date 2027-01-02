@@ -176,7 +176,7 @@
       const payload = Array.from({ length: 10 }, (_, idx) => String(rewardsCache[idx] || "").trim().slice(0, 60));
       const res = await ctxRef.api("/api/games/chaeonland/rewards", {
         method: "PUT",
-        body: JSON.stringify({ rewards: payload }),
+        body: { rewards: payload },
       });
       if (res && Array.isArray(res.rewards)) {
         rewardsCache = Array.from({ length: 10 }, (_, idx) => String(res.rewards[idx] || ""));
