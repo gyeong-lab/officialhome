@@ -5273,6 +5273,26 @@ class ChaeonLandLogBody(BaseModel):
     streak: int = Field(ge=0, le=999)
 
 
+def _ensure_chaeonland_logs_table(conn: Any) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS chaeonland_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            nickname TEXT NOT NULL DEFAULT '비회원',
+            username TEXT NOT NULL DEFAULT '',
+            dice_count INTEGER NOT NULL DEFAULT 1,
+            pick TEXT NOT NULL,
+            dice_values TEXT NOT NULL,
+            total INTEGER NOT NULL,
+            outcome TEXT NOT NULL,
+            streak INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+        )
+        """
+    )
+
+
 @app.post("/api/games/chaeonland/log")
 def record_chaeonland_log(
     body: ChaeonLandLogBody,
@@ -5297,6 +5317,7 @@ def record_chaeonland_log(
     username = clean_text(session["username"], 40) if session else ""
 
     with transaction() as conn:
+        _ensure_chaeonland_logs_table(conn)
         conn.execute("DELETE FROM chaeonland_logs WHERE created_at < ?", (cutoff_iso,))
         conn.execute(
             """
@@ -5328,6 +5349,7 @@ def get_admin_chaeonland_logs(
 ):
     cutoff_iso = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
     with transaction() as conn:
+        _ensure_chaeonland_logs_table(conn)
         conn.execute("DELETE FROM chaeonland_logs WHERE created_at < ?", (cutoff_iso,))
         rows = conn.execute(
             """
@@ -5389,6 +5411,7 @@ def get_admin_chaeonland_logs(
 @app.delete("/api/admin/chaeonland/logs")
 def clear_admin_chaeonland_logs(admin: dict = Depends(require_admin)):
     with transaction() as conn:
+        _ensure_chaeonland_logs_table(conn)
         conn.execute("DELETE FROM chaeonland_logs")
     return {"ok": True}
 

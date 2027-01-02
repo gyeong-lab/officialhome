@@ -96,7 +96,7 @@
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      let msg = "요청 처리 중 오류가 발생했습니다.";
+      let msg = `요청 처리 중 오류가 발생했습니다. (HTTP ${res.status})`;
       if (typeof data.detail === "string") msg = data.detail;
       else if (Array.isArray(data.detail)) msg = data.detail.map((d) => d.msg || JSON.stringify(d)).join(", ");
       throw new Error(msg);
